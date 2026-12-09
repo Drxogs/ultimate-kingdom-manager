@@ -13,7 +13,18 @@
         "Allowed": "Allowed",
         "Disabled": "Disabled"
       },
-      "PinResolved": {
+      "ArtFolder": {
+      "Name": "Panorama art folder",
+      "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-2.webp, homes-1-c.png …) replaces it; anything missing uses the pixel art. The names and sizes are listed in the module's art/panorama/CREDITS.md. Leave empty to use the pixel art. Images added later are picked up next time the GM logs in.",
+      "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
+      "Found": "Panorama art: {n} of your images replace the pixel art."
+    },
+    "ArtScale": {
+      "Name": "Panorama art scale",
+      "Hint": "How many pixels of your art make one pixel of the 576 × 120 panorama. Auto works it out from your backgrounds (a 2304-wide background is 4). Set it yourself if you only replace buildings.",
+      "Auto": "Auto"
+    },
+    "PinResolved": {
         "Name": "Resolved event pins",
         "Hint": "What happens to a map pin once its event is over.",
         "Remove": "Remove it",
@@ -171,6 +182,12 @@
       "PickEvent": "Pick an event",
       "PickEventHint": "Put any event from the monthly deck on its desk now, instead of waiting for the draw to turn it up.",
       "PickEventGo": "Put it on the desk",
+      "StorySendAgain": "Send again",
+      "StoryMarkDone": "Mark done",
+      "StoryUndo": "Undo",
+      "StoryDone": "Done",
+      "StoryHideDone": "Hide done",
+      "StoryAllDone": "Every story event in this chapter is done. Untick Hide done to see them.",
       "PickEventProblem": "problem",
       "PickEventOpportunity": "opportunity",
       "StoryEventsHint": "These come from the adventure's story, not the monthly draw. Put one on its desk when the story reaches it.",

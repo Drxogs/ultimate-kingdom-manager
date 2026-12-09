@@ -1,6 +1,6 @@
-import { MODULE_ID } from "../constants.js";
 import { NONE, PINNACLE, trackStage } from "../realm/tracks.js";
 import { ART_SIZES } from "./panorama-art.js";
+import { artSize, artSrc, customArt } from "./panorama-custom.js";
 
 /*
  * The settlement panorama: a far-off landscape view of a settlement, drawn as SVG from its tracks.
@@ -287,14 +287,16 @@ export const PX_GROUND = 92;
  * shows the whole landscape, so a village is a little cluster of huts on a big field.
  */
 const PX_VIEW = [{ zoom: 1, top: 0 }, { zoom: 1, top: 0 }, { zoom: 1, top: 0 }, { zoom: 1, top: 0 }, { zoom: 1, top: 0 }];
-const artUrl = (name) => `modules/${MODULE_ID}/art/panorama/${name}.png`;
+/** A sprite's image URL, safe inside a quoted style attribute. */
+const artUrl = (name) => artSrc(name).replace(/'/g, "%27").replace(/"/g, "%22");
 const pct = (v, of) => `${+((v / of) * 100).toFixed(4)}%`;
 
 /** One sprite box. x and y are grid pixels: x is the left edge, y the bottom edge. */
-export function pxSprite(name, x, y, { flip = false, cls = "" } = {}) {
-  const size = ART_SIZES[name];
+export function pxSprite(name, x, y, { flip = false, cls = "", width = null, height = null } = {}) {
+  const size = artSize(name);
   if (!size) return "";
-  const [w, h] = size;
+  const w = width ?? size[0];
+  const h = height ?? size[1];
   const style = [
     `left:${pct(Math.round(x), PX_W)}`,
     `top:${pct(Math.round(y) - h, PX_H)}`,
@@ -303,7 +305,9 @@ export function pxSprite(name, x, y, { flip = false, cls = "" } = {}) {
     `background-image:url('${artUrl(name)}')`
   ];
   if (flip) style.push("transform:scaleX(-1)");
-  return `<i class="ukm-px${cls ? ` ${cls}` : ""}" style="${style.join(";")}"></i>`;
+  // The GM's own art may not be pixel art, so it's scaled smoothly rather than kept blocky.
+  const own = customArt(name) ? " ukm-px-custom" : "";
+  return `<i class="ukm-px${own}${cls ? ` ${cls}` : ""}" style="${style.join(";")}"></i>`;
 }
 
 /** How the view is framed for this settlement (see PX_VIEW). */
@@ -313,8 +317,9 @@ export function pxView(settlement) {
 
 /** The far layer: the terrain's background and, for a waterside settlement, the river along the bottom. */
 function pxBackdrop(settlement, key) {
-  let out = pxSprite(`bg-${key}`, 0, PX_H, { cls: "ukm-px-bg" });
-  if (settlement.waterside) out += pxSprite("water", 0, PX_H, { cls: "ukm-px-water" });
+  // Backgrounds always fill the frame and the river always spans it, whatever size the GM's own files are.
+  let out = pxSprite(`bg-${key}`, 0, PX_H, { cls: "ukm-px-bg", width: PX_W, height: PX_H });
+  if (settlement.waterside) out += pxSprite("water", 0, PX_H, { cls: "ukm-px-water", width: PX_W });
   return out;
 }
 
@@ -329,7 +334,7 @@ const PX_DEPTH_SCALE = [1, 1, 1, 1, 1.5];
 export function pxPlot(settlement, trackId, stage) {
   const plot = PLOTS[trackId];
   const homes = trackStage(settlement, "homes");
-  const [w] = ART_SIZES[`${trackId}-${stage}`] ?? [0];
+  const [w] = artSize(`${trackId}-${stage}`) ?? [0];
   const cx = PX_W / 2 + plot.x * PX_SPREAD[homes + 1];
   // In a village everything stands a little further back, so small things peek over the huts' roofs.
   const depth = (PX_DEPTH[plot.back] ?? 0) * (plot.back > 0 ? PX_DEPTH_SCALE[homes + 1] : 1) + (homes <= 0 ? 6 : 0);
@@ -374,7 +379,7 @@ export function pxHomes(settlement, { left = PX_W / 2 - 40, right = PX_W / 2 + 4
       const inFront = (cx) => keepClear.some(([a, b]) => cx > a && cx < b);
       const pick = r === 0 && inFront(x + 8) ? low : names;
       const name = pick[Math.floor(rnd() * pick.length)];
-      const [w] = ART_SIZES[name];
+      const [w] = artSize(name);
       const blocked = r > 0 && inFront(x + w / 2);
       if (blocked || (r > 0 && rnd() < shape.gap)) {
         x += Math.round(w * 0.7);
@@ -395,7 +400,7 @@ function pxTracks(settlement) {
     .sort((a, b) => b.back - a.back)
     .map(({ trackId, stage, back }) => {
       const { x, y } = pxPlot(settlement, trackId, stage);
-      const [w] = ART_SIZES[`${trackId}-${stage}`] ?? [0];
+      const [w] = artSize(`${trackId}-${stage}`) ?? [0];
       return { back, x, w, html: pxSprite(`${trackId}-${stage}`, x, y, { cls: `ukm-px-${trackId}` }) };
     });
 }
@@ -412,7 +417,7 @@ function pxKeep(settlement) {
   const homes = trackStage(settlement, "homes");
   const x = Math.round(PX_W / 2 - (PX_SPREAD[homes + 1] + 14) * 0.8 - 16);
   const y = PX_GROUND - Math.round(6 * PX_DEPTH_SCALE[homes + 1]);
-  return { x, w: ART_SIZES["walls-3-keep"][0], html: pxSprite("walls-3-keep", x, y, { cls: "ukm-px-keep" }) };
+  return { x, w: artSize("walls-3-keep")[0], html: pxSprite("walls-3-keep", x, y, { cls: "ukm-px-keep" }) };
 }
 
 /**
@@ -426,17 +431,17 @@ export function pxWalls(settlement, { left, right } = {}) {
   left = Math.round(left ?? PX_W / 2 - half);
   right = Math.round(right ?? PX_W / 2 + half);
   const tile = `walls-${stage}-tile`;
-  const [tw] = ART_SIZES[tile];
+  const [tw] = artSize(tile);
   const wallY = pxWallY(settlement);
   let wall = "";
   for (let x = left; x < right; x += tw) wall += pxSprite(tile, Math.min(x, right - tw), wallY, { cls: "ukm-px-wall" });
   if (stage === 1) {
-    wall += pxSprite("walls-1-cap-left", left - ART_SIZES["walls-1-cap-left"][0] + 2, wallY, { cls: "ukm-px-wall" });
+    wall += pxSprite("walls-1-cap-left", left - artSize("walls-1-cap-left")[0] + 2, wallY, { cls: "ukm-px-wall" });
     wall += pxSprite("walls-1-cap-right", right - 2, wallY, { cls: "ukm-px-wall" });
   }
   if (stage >= 2) {
     const tower = `walls-${stage}-tower`;
-    const [ow] = ART_SIZES[tower];
+    const [ow] = artSize(tower);
     // A tower at each end and about every 120 pixels between.
     const gaps = Math.max(1, Math.round((right - left) / 120));
     for (let i = 0; i <= gaps; i++) {
@@ -453,8 +458,8 @@ function pxPinnacleList(settlement) {
   const edge = PX_W / 2 - PX_W / (2 * zoom);
   return (settlement.pinnacles ?? []).map((trackId, i) => {
     const name = `${trackId}-pinnacle`;
-    if (!ART_SIZES[name]) return null;
-    const [w] = ART_SIZES[name];
+    if (!artSize(name)) return null;
+    const [w] = artSize(name);
     const step = Math.floor(i / 2) * 60;
     const x = Math.round(i % 2 === 0 ? edge + 6 + step : PX_W - edge - 6 - w - step);
     return { x, w, html: pxSprite(name, x, PX_GROUND + 3, { cls: "ukm-px-pinnacle" }) };

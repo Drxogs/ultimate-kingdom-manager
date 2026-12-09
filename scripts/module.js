@@ -21,6 +21,7 @@ import { StoryImportApp } from "./apps/story-import-app.js";
 import { bindFlatButtons } from "./realm/flat.js";
 import { clearAdventureLinks } from "./content/adventure-links.js";
 import { announceAnarchy, noteUnrest } from "./realm/standing.js";
+import { scanCustomArt } from "./apps/panorama-custom.js";
 
 const TEMPLATES = [
   "setup/setup.hbs",
@@ -68,6 +69,8 @@ Hooks.once("ready", async () => {
     noteUnrest();
     await tick();
     await ensureHandbook().catch((err) => console.error(`${MODULE_ID} |`, err));
+    // Pick up any images the GM added to their panorama art folder since last time.
+    await scanCustomArt({ quiet: true }).catch((err) => console.error(`${MODULE_ID} |`, err));
   }
 
   if (game.modules.get("pf2e-kingmaker-tools")?.active && !getSetting(SETTINGS.toolsNotice)) {

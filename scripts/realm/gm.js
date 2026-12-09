@@ -153,10 +153,22 @@ const OPS = {
     await updateRealm((realm) => {
       card = createCard(event);
       realm.cards.push(card);
+      realm.storyDone = { ...(realm.storyDone ?? {}), [eventId]: game.time.worldTime };
       addLog(realm, { type: "event-drawn", card: card.id, seat: card.seat, text: card.name });
     });
     await syncPins();
     return { notice: drawnNotice(card) };
+  },
+  /** Mark a story event as happened (it played out at the table) or undo that. */
+  storyDone: async ({ eventId, done }) => {
+    if (!getStoryEvents().some((e) => e.id === eventId)) return { ok: false, reason: "Unknown" };
+    await updateRealm((realm) => {
+      const marks = { ...(realm.storyDone ?? {}) };
+      if (done) marks[eventId] = game.time.worldTime;
+      else delete marks[eventId];
+      realm.storyDone = marks;
+    });
+    return {};
   },
   deckEvent: async ({ eventId }) => {
     const event = getEvents().find((e) => e.id === eventId);

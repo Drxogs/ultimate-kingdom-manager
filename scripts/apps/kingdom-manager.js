@@ -163,6 +163,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       drawEvents: KingdomManager.#drawEvents,
       drawMatter: KingdomManager.#drawMatter,
       storyEvent: KingdomManager.#storyEvent,
+      storyDone: KingdomManager.#storyDone,
       deckEvent: KingdomManager.#deckEvent,
       openSetup: KingdomManager.#openSetup,
       delegate: KingdomManager.#delegate,
@@ -368,6 +369,11 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const fold of this.element.querySelectorAll("details[data-fold]")) {
       fold.addEventListener("toggle", () => writeFold(fold.dataset.fold, fold.open));
     }
+    // GM tab: hide the story events already done (this viewer's choice).
+    this.element.querySelector("input[name=ukm-story-hide-done]")?.addEventListener("change", (ev) => {
+      writeFold("story-hide-done", ev.target.checked);
+      this.render();
+    });
     // GM tab: picking a chapter shows its story events.
     this.element.querySelector("select[name=ukm-story-chapter]")?.addEventListener("change", async (ev) => {
       if (game.user.isGM) await setSetting(SETTINGS.chapter, Number(ev.target.value));
@@ -1203,13 +1209,16 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     const chapter = Number(getSetting(SETTINGS.chapter)) || 4;
     const noteKey = `UKM.Manager.StoryNotes.${chapter}`;
     const kinds = { problem: L("PickEventProblem"), opportunity: L("PickEventOpportunity") };
+    const done = getRealm().storyDone ?? {};
     return {
       story: {
         chapters: Array.from({ length: 11 }, (_, i) => ({ n: i + 1, label: game.i18n.localize(`UKM.Manager.StoryChapters.${i + 1}`), selected: i + 1 === chapter })),
         note: game.i18n.has(noteKey) ? game.i18n.localize(noteKey) : "",
+        hideDone: readFold("story-hide-done"),
         events: getStoryEvents()
           .filter((e) => storyChapter(e) === chapter)
-          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null }))
+          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] !== undefined, doneDate: done[e.id] !== undefined ? formatDate(done[e.id]) : "" }))
+          .filter((e) => !(e.done && readFold("story-hide-done")))
       },
       deckEvents: getEvents()
         .slice()
@@ -1221,6 +1230,12 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #storyEvent(event, target) {
     const eventId = target.dataset.eventId;
     if (eventId) await sendRequest("gm", { op: "storyEvent", eventId });
+  }
+
+  /** Mark a story event as happened without sending it, or undo the mark. */
+  static async #storyDone(event, target) {
+    const eventId = target.dataset.eventId;
+    if (eventId) await sendRequest("gm", { op: "storyDone", eventId, done: target.dataset.done === "1" });
   }
 
   /** Put the event picked in the GM tab's list on its desk. */

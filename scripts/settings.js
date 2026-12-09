@@ -1,5 +1,6 @@
 import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
+import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -96,6 +97,32 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: false
+  });
+
+  // The GM's own panorama art (see panorama-custom.js): a folder, its scale, and what was found in it.
+  world(ART_SETTINGS.folder, {
+    name: "UKM.Settings.ArtFolder.Name",
+    hint: "UKM.Settings.ArtFolder.Hint",
+    config: true,
+    type: String,
+    filePicker: "folder",
+    default: "",
+    onChange: () => scanCustomArt()
+  });
+  world(ART_SETTINGS.scale, {
+    name: "UKM.Settings.ArtScale.Name",
+    hint: "UKM.Settings.ArtScale.Hint",
+    config: true,
+    type: Number,
+    choices: { 0: "UKM.Settings.ArtScale.Auto", 1: "1", 2: "2", 3: "3", 4: "4", 6: "6", 8: "8" },
+    default: 0,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(ART_SETTINGS.found, {
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
   });
 
   world(SETTINGS.pinResolved, {

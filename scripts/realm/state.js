@@ -22,6 +22,7 @@ export function defaultRealm() {
     tradeAgreements: [],
     scheduled: [],
     gmTasks: [],
+    storyDone: {},
     structures: [],
     settlements: [],
     levelModBoosts: {},
