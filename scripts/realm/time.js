@@ -54,3 +54,9 @@ function pf2eDate(worldTime) {
     return null;
   }
 }
+
+/** A Chronicle date: some whole days before now (0 is today, never in the future). */
+export function chronicleTime(daysAgo, now = game.time.worldTime) {
+  const days = Math.max(0, Math.round(Number(daysAgo) || 0));
+  return now - days * secondsPerDay();
+}

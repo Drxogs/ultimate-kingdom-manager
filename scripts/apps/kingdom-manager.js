@@ -45,7 +45,7 @@ import {
   isResting,
   seatsOf
 } from "../realm/resolve.js";
-import { daysUntil, formatDate } from "../realm/time.js";
+import { daysUntil, formatDate, secondsPerDay } from "../realm/time.js";
 import { getSetting, setSetting, SETTINGS } from "../settings.js";
 import { SetupWizard } from "./setup-wizard.js";
 import { StoryImportApp } from "./story-import-app.js";
@@ -164,6 +164,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       drawMatter: KingdomManager.#drawMatter,
       storyEvent: KingdomManager.#storyEvent,
       storyDone: KingdomManager.#storyDone,
+      logEdit: KingdomManager.#logEdit,
+      logDelete: KingdomManager.#logDelete,
+      logAdd: KingdomManager.#logAdd,
+      logClear: KingdomManager.#logClear,
       deckEvent: KingdomManager.#deckEvent,
       openSetup: KingdomManager.#openSetup,
       delegate: KingdomManager.#delegate,
@@ -357,10 +361,12 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       : [];
     context.openTasks = context.gmTasks.filter((t) => !t.done).length;
     if (game.user.isGM) Object.assign(context, this.#prepareGmTools());
+    const firstShown = Math.max(0, realm.log.length - LOG_SHOWN);
     context.log = realm.log
-      .slice(-LOG_SHOWN)
-      .reverse()
-      .map((entry) => ({ ...entry, date: formatDate(entry.time), text: this.#logText(entry) }));
+      .slice(firstShown)
+      .map((entry, i) => ({ ...entry, index: firstShown + i, date: formatDate(entry.time), text: this.#logText(entry) }))
+      .reverse();
+    context.logMore = Math.max(0, realm.log.length - LOG_SHOWN);
     return context;
   }
 
@@ -1230,6 +1236,57 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #storyEvent(event, target) {
     const eventId = target.dataset.eventId;
     if (eventId) await sendRequest("gm", { op: "storyEvent", eventId });
+  }
+
+  /** The Chronicle entry a button belongs to: its place in the log and its time, which guards against a log that moved. */
+  static #logEntry(target) {
+    const li = target.closest("[data-log-index]");
+    if (!li) return null;
+    const index = Number(li.dataset.logIndex);
+    const time = Number(li.dataset.logTime);
+    const entry = getRealm().log[index];
+    return entry && entry.time === time ? { index, time, entry } : null;
+  }
+
+  /** The GM's form for a Chronicle entry: its text and how many days ago it happened. */
+  static async #logForm(title, { text = "", daysAgo = 0 } = {}) {
+    const L = (k) => game.i18n.localize(`UKM.Log.Edit.${k}`);
+    const esc = Handlebars.escapeExpression;
+    return UkmDialog.prompt({
+      window: { title },
+      content: `<div class="form-group stacked"><label>${L("Text")}</label><textarea name="text" rows="3">${esc(text)}</textarea></div>
+        <div class="form-group"><label>${L("DaysAgo")}</label><input type="number" name="daysAgo" min="0" step="1" value="${daysAgo}"></div>
+        <p class="hint">${L("DaysAgoHint")}</p>`,
+      ok: { label: L("Save"), callback: (event, button) => ({ text: button.form.elements.text.value, daysAgo: Number(button.form.elements.daysAgo.value) || 0 }) },
+      rejectClose: false
+    });
+  }
+
+  static async #logEdit(event, target) {
+    const found = KingdomManager.#logEntry(target);
+    if (!found) return;
+    const daysAgo = Math.max(0, Math.round((game.time.worldTime - found.time) / secondsPerDay()));
+    const result = await KingdomManager.#logForm(game.i18n.localize("UKM.Log.Edit.EditTitle"), { text: KingdomManager.#instance?.#logText(found.entry) ?? found.entry.text ?? "", daysAgo });
+    if (result) await sendRequest("gm", { op: "logEdit", index: found.index, time: found.time, text: result.text, daysAgo: result.daysAgo });
+  }
+
+  static async #logDelete(event, target) {
+    const found = KingdomManager.#logEntry(target);
+    if (found) await sendRequest("gm", { op: "logDelete", index: found.index, time: found.time });
+  }
+
+  static async #logAdd() {
+    const result = await KingdomManager.#logForm(game.i18n.localize("UKM.Log.Edit.AddTitle"));
+    if (result?.text?.trim()) await sendRequest("gm", { op: "logAdd", text: result.text, daysAgo: result.daysAgo });
+  }
+
+  static async #logClear() {
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Log.Edit.ClearTitle") },
+      content: `<p>${game.i18n.localize("UKM.Log.Edit.ClearConfirm")}</p>`,
+      rejectClose: false
+    });
+    if (yes) await sendRequest("gm", { op: "logClear" });
   }
 
   /** Mark a story event as happened without sending it, or undo the mark. */

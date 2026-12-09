@@ -11,6 +11,7 @@ import { getKingdom } from "../integrations/party.js";
 import { applyStartingPoint } from "./midcampaign.js";
 import { completeGmTask, dismissCard, endCard, recordOutcome, rollCard } from "./resolve.js";
 import { addLog, getRealm, updateRealm } from "./state.js";
+import { chronicleTime } from "./time.js";
 
 function drawnNotice(card) {
   return card ? game.i18n.format("UKM.Manager.MatterDrawn", { name: card.name }) : game.i18n.localize("UKM.Manager.MatterNone");
@@ -158,6 +159,48 @@ const OPS = {
     });
     await syncPins();
     return { notice: drawnNotice(card) };
+  },
+  /** Chronicle: change an entry's text or date (days before today). index/time name the entry. */
+  logEdit: async ({ index, time, text, daysAgo }) => {
+    let found = false;
+    await updateRealm((realm) => {
+      const entry = realm.log[index];
+      if (!entry || entry.time !== time) return;
+      found = true;
+      if (typeof text === "string" && text.trim()) {
+        entry.text = text.trim();
+        entry.type = "custom";
+      }
+      if (Number.isFinite(Number(daysAgo))) entry.time = chronicleTime(daysAgo);
+      realm.log.sort((a, b) => a.time - b.time);
+    });
+    return found ? {} : { ok: false, reason: "Gone" };
+  },
+  /** Chronicle: remove one entry. */
+  logDelete: async ({ index, time }) => {
+    let found = false;
+    await updateRealm((realm) => {
+      if (realm.log[index]?.time !== time) return;
+      realm.log.splice(index, 1);
+      found = true;
+    });
+    return found ? {} : { ok: false, reason: "Gone" };
+  },
+  /** Chronicle: add the GM's own entry, dated some days before today. */
+  logAdd: async ({ text, daysAgo }) => {
+    if (typeof text !== "string" || !text.trim()) return { ok: false, reason: "Empty" };
+    await updateRealm((realm) => {
+      realm.log.push({ time: chronicleTime(daysAgo), type: "custom", text: text.trim() });
+      realm.log.sort((a, b) => a.time - b.time);
+    });
+    return {};
+  },
+  /** Chronicle: wipe it, e.g. after testing. */
+  logClear: async () => {
+    await updateRealm((realm) => {
+      realm.log = [];
+    });
+    return {};
   },
   /** Mark a story event as happened (it played out at the table) or undo that. */
   storyDone: async ({ eventId, done }) => {

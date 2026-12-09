@@ -556,6 +556,12 @@
 
 .ukm-sheet .ukm-log-list { list-style: none; margin: 0; padding: 0; }
 .ukm-sheet .ukm-log-list li { display: grid; grid-template-columns: 11rem 1fr; gap: 0.5rem; padding: 0.2rem 0; border-bottom: 1px solid var(--ukm-divider); }
+.ukm-sheet .ukm-log-list li:has(.ukm-log-edit) { grid-template-columns: 11rem 1fr auto; }
+.ukm-sheet .ukm-log-edit { display: inline-flex; gap: 0.5rem; opacity: 0.35; }
+.ukm-sheet .ukm-log-list li:hover .ukm-log-edit { opacity: 1; }
+.ukm-sheet .ukm-log-edit a { cursor: pointer; color: var(--ukm-head); }
+.ukm-sheet .ukm-log-tools { display: flex; gap: 0.5rem; justify-content: flex-end; margin-bottom: 0.4rem; }
+.ukm-sheet .ukm-log-tools button { flex: 0 0 auto; width: auto; }
 .ukm-sheet .ukm-log-list time { color: #4a3b2e; font-size: var(--font-size-12, 12px); }
 .ukm-hex-hud .ukm-fortified { display: flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0; }
 .ukm-hex-hud .ukm-fortified input { margin: 0; }

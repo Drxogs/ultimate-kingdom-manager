@@ -275,6 +275,20 @@
       "RestingStage": "{stage} in {days} days ({date})."
     },
     "Log": {
+      "Edit": {
+        "Add": "Add entry",
+        "AddTitle": "Add to the Chronicle",
+        "EditTitle": "Edit entry",
+        "Delete": "Delete entry",
+        "Clear": "Clear the Chronicle",
+        "ClearTitle": "Clear the Chronicle",
+        "ClearConfirm": "Remove every entry from the Chronicle? This can't be undone. Nothing else in the kingdom changes.",
+        "Text": "What happened",
+        "DaysAgo": "Days before today",
+        "DaysAgoHint": "0 is today. The Chronicle sorts itself by date.",
+        "Save": "Save",
+        "Older": "{n} older entries aren't shown."
+      },
       "income": "Treasury collected {amount} BP.",
       "food": "Food upkeep cost {amount} BP.",
       "food-shortfall": "The treasury could not cover food upkeep. Unrest rises.",
