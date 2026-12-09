@@ -1,5 +1,5 @@
 import { ATTITUDES, FOUNDING_PICKS, HIRED_ADVISOR, MODULE_ID, REALM_STATS, SEATS } from "../constants.js";
-import { getCompanions } from "../content/data.js";
+import { getCompanions, orderSeats } from "../content/data.js";
 import { inspectSources } from "../content/story-import.js";
 import { getKingdom, getPlayerCharacters, syncKingdomLevel } from "../integrations/party.js";
 import { getSetting, setSetting, SETTINGS } from "../settings.js";
@@ -34,6 +34,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       addAdvisor: SetupWizard.#addAdvisor,
       foundCapital: SetupWizard.#foundCapital,
       removeAdvisor: SetupWizard.#removeAdvisor,
+      editAdvisorSeats: SetupWizard.#editAdvisorSeats,
       openMidCampaign: () => new MidCampaignApp().render(true)
     }
   };
@@ -124,6 +125,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       pinsShown: draft?.pinsShown ?? getSetting(SETTINGS.pinsShown),
       raiseDead: draft?.raiseDead ?? getSetting(SETTINGS.raiseDead),
       rollDice: draft?.rollDice ?? getSetting(SETTINGS.rollDice),
+      councilVote: draft?.councilVote ?? getSetting(SETTINGS.councilVote),
       tapChoices: {
         approval: "UKM.Settings.TapTreasury.Approval",
         allowed: "UKM.Settings.TapTreasury.Allowed",
@@ -163,6 +165,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     await setSetting(SETTINGS.pinsShown, !!data.pinsShown);
     await setSetting(SETTINGS.raiseDead, !!data.raiseDead);
     await setSetting(SETTINGS.rollDice, !!data.rollDice);
+    await setSetting(SETTINGS.councilVote, !!data.councilVote);
     const title = String(data.rulerTitle ?? "").trim().slice(0, 40);
     if (title !== rulerTitle()) await game.settings.set(MODULE_ID, RULER_TITLE, title);
     if (data.advisors) {
@@ -239,6 +242,41 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     const id = `custom-${foundry.utils.randomID(8)}`;
     await setSetting(SETTINGS.customAdvisors, [...list, { id, name, seats: [seat] }]);
     delete draft.newAdvisor;
+    this.#draft = draft;
+    this.render();
+  }
+
+  /** Choose which desks an advisor suits: any advisor, the book's companions included. */
+  static async #editAdvisorSeats(event, target) {
+    const id = target.closest("[data-advisor]")?.dataset.advisor;
+    const advisor = getCompanions().find((c) => c.id === id);
+    if (!advisor) return;
+    const draft = foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(this.element).object);
+    const esc = Handlebars.escapeExpression;
+    const boxes = SEATS.map((s) => `<label class="ukm-seat-box"><input type="checkbox" name="${s}" ${advisor.seats?.includes(s) ? "checked" : ""}> ${esc(game.i18n.localize(`UKM.Seat.${s}`))}</label>`).join("");
+    const book = advisor.custom ? "" : `<p class="hint">${game.i18n.format("UKM.Setup.AdvisorSeatsBook", { seats: (advisor.bookSeats ?? advisor.seats).map((s) => game.i18n.localize(`UKM.Seat.${s}`)).join(", ") })}</p>`;
+    const picked = await UkmDialog.prompt({
+      window: { title: game.i18n.format("UKM.Setup.AdvisorSeatsTitle", { name: advisor.name }) },
+      content: `<p>${game.i18n.localize("UKM.Setup.AdvisorSeatsHint")}</p><div class="ukm-seat-boxes">${boxes}</div>${book}`,
+      ok: { label: game.i18n.localize("UKM.Setup.AdvisorSeatsSave"), callback: (ev, button) => SEATS.filter((s) => button.form.elements[s]?.checked) },
+      rejectClose: false
+    });
+    if (!picked) return;
+    if (!picked.length) {
+      ui.notifications.warn(game.i18n.localize("UKM.Setup.AdvisorSeatsNone"));
+      return;
+    }
+    if (advisor.custom) {
+      const list = (getSetting(SETTINGS.customAdvisors) ?? []).map((a) => (a.id === id ? { ...a, seats: orderSeats(picked, a.seats) } : a));
+      await setSetting(SETTINGS.customAdvisors, list);
+    } else {
+      const overrides = { ...(getSetting(SETTINGS.advisorSeats) ?? {}) };
+      const bookSeats = advisor.bookSeats ?? advisor.seats;
+      // Ticking exactly the book's desks goes back to the book.
+      if (picked.length === bookSeats.length && picked.every((s) => bookSeats.includes(s))) delete overrides[id];
+      else overrides[id] = picked;
+      await setSetting(SETTINGS.advisorSeats, overrides);
+    }
     this.#draft = draft;
     this.render();
   }

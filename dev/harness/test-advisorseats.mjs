@@ -1,0 +1,17 @@
+import { env } from "./setup.mjs";
+const R = "/home/claude/ukm-repo/scripts";
+const { preloadData, getCompanion, getCompanions, orderSeats } = await import(`${R}/content/data.js`);
+await preloadData();
+const ok = (c, m) => console.log(c ? "ok  " : "FAIL", m);
+const linzi = getCompanions().find((c) => /linzi/i.test(c.name));
+ok(linzi && JSON.stringify(linzi.seats) === '["counselor"]', `Linzi suits Counselor in the book (${JSON.stringify(linzi?.seats)})`);
+env.settings.set("advisorSeats", { [linzi.id]: ["treasurer", "counselor"] });
+const now = getCompanion(linzi.id);
+ok(JSON.stringify(now.seats) === '["counselor","treasurer"]' && JSON.stringify(now.bookSeats) === '["counselor"]', `the GM's desks apply, the book's first desk stays first (${JSON.stringify(now.seats)})`);
+const { suitsSeat } = await import(`${R}/realm/rules.js`);
+ok(suitsSeat(linzi.id, "treasurer") && suitsSeat(linzi.id, "counselor") && !suitsSeat(linzi.id, "general"), "and she now suits the Treasurer's desk (gets its bonus there)");
+ok(JSON.stringify(orderSeats(["viceroy", "emissary"], ["viceroy"])) === '["viceroy","emissary"]' && JSON.stringify(orderSeats(["viceroy", "emissary"], ["general"])) === '["emissary","viceroy"]', "desks keep a steady order");
+env.settings.set("customAdvisors", [{ id: "custom-x", name: "Old Beatrix", seats: ["treasurer", "viceroy"] }]);
+ok(JSON.stringify(getCompanion("custom-x")?.seats) === '["treasurer","viceroy"]' && getCompanion("custom-x").custom, "an advisor of the GM's own can suit several desks");
+env.settings.set("advisorSeats", {});
+ok(JSON.stringify(getCompanion(linzi.id).seats) === '["counselor"]', "clearing the change goes back to the book");

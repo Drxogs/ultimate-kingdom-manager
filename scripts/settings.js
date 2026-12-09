@@ -3,6 +3,7 @@ import { SetupWizard } from "./apps/setup-wizard.js";
 import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
 import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
 import { CUSTOM_EVENTS, CUSTOM_EVENTS_BACKUP } from "./content/custom-events.js";
+import { PACING } from "./realm/pacing.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -19,11 +20,13 @@ export const SETTINGS = {
   companionAttitudes: "companionAttitudes",
   knownAdvisors: "knownAdvisors",
   customAdvisors: "customAdvisors",
+  advisorSeats: "advisorSeats",
   toolsNotice: "toolsNotice",
   council: "council",
   pinsShown: "pinsShown",
   raiseDead: "raiseDead",
   rollDice: "rollDice",
+  councilVote: "councilVote",
   chapter: "chapter"
 };
 
@@ -53,6 +56,24 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: true
+  });
+
+  // How often cards come (see realm/pacing.js): the standard is monthly events and weekly desk matters.
+  world(PACING.events.setting, {
+    name: "UKM.Settings.EventDays.Name",
+    hint: "UKM.Settings.EventDays.Hint",
+    config: true,
+    type: Number,
+    range: { min: PACING.events.min, max: PACING.events.max, step: 1 },
+    default: PACING.events.standard
+  });
+  world(PACING.matters.setting, {
+    name: "UKM.Settings.MatterDays.Name",
+    hint: "UKM.Settings.MatterDays.Hint",
+    config: true,
+    type: Number,
+    range: { min: PACING.matters.min, max: PACING.matters.max, step: 1 },
+    default: PACING.matters.standard
   });
 
   world(SETTINGS.deskMatters, {
@@ -85,6 +106,8 @@ export function registerSettings() {
   });
 
   world(SETTINGS.chapter, { config: false, type: Number, default: 4 });
+  // Who decides council proposals: the ruler (the default), or the council's own vote (set in Setup).
+  world(SETTINGS.councilVote, { config: false, type: Boolean, default: false });
   world(SETTINGS.rollDice, {
     name: "UKM.Settings.RollDice.Name",
     hint: "UKM.Settings.RollDice.Hint",
@@ -180,6 +203,8 @@ export function registerSettings() {
   world(SETTINGS.companionAttitudes, { config: false, type: Object, default: {} });
   world(SETTINGS.knownAdvisors, { config: false, type: Object, default: {} });
   world(SETTINGS.customAdvisors, { config: false, type: Array, default: [] });
+  // Desks the GM says a book companion or adventure NPC suits, in place of the book's (Setup → Advisors).
+  world(SETTINGS.advisorSeats, { config: false, type: Object, default: {} });
   world(SETTINGS.toolsNotice, { config: false, type: Boolean, default: false });
 }
 

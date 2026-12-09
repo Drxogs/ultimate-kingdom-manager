@@ -7,6 +7,28 @@ import { canActForSeat } from "./resolve.js";
 import { addLog, getRealm, newId, updateRealm } from "./state.js";
 import { secondsPerDay } from "./time.js";
 import { isLeader } from "./leader.js";
+import { getSetting, SETTINGS } from "../settings.js";
+
+/** True when the council's vote decides proposals instead of the ruler (Setup). */
+export function councilVotes() {
+  try {
+    return !!getSetting(SETTINGS.councilVote);
+  } catch {
+    return false;
+  }
+}
+
+/** The players who sit on the council: every non-GM user with a character. */
+export function councilSize() {
+  return Math.max(1, game.users.filter((u) => !u.isGM && u.character).length);
+}
+
+/** For and against. With the council deciding, only the players' votes count, not the GM's. */
+export function tally(p) {
+  const counts = (id) => !councilVotes() || !game.users.get(id)?.isGM;
+  const votes = Object.entries(p?.votes ?? {}).filter(([id]) => counts(id)).map(([, v]) => v);
+  return { yes: votes.filter((v) => v > 0).length, no: votes.filter((v) => v < 0).length };
+}
 
 const KEEP_DAYS = 60;
 
@@ -86,18 +108,40 @@ export async function voteProposal({ proposalId, vote, userId }) {
     if (p.votes[user.id] === vote) delete p.votes[user.id];
     else p.votes[user.id] = vote > 0 ? 1 : -1;
   });
+  // With the council deciding, a proposal is settled as soon as most of the council agrees.
+  if (councilVotes()) {
+    const p = proposals().find((x) => x.id === proposalId && x.status === "open");
+    const { yes, no } = tally(p);
+    const half = councilSize() / 2;
+    if (p && yes > half) return decideByVote(p);
+    if (p && no > half) {
+      await settle(p.id, "rejected");
+      return { ok: true };
+    }
+  }
   return { ok: true };
 }
 
-/** The ruler (or the GM) decides which proposals the crown funds. */
+/** The council voted it through: start it, unless the treasury can't pay, in which case it stays open. */
+async function decideByVote(p) {
+  const result = await fundProposal({ proposalId: p.id, userId: null, byVote: true });
+  if (!result.ok && result.reason) {
+    ui.notifications?.warn(game.i18n.format("UKM.Council.VotedButCannot", { name: p.name }));
+    return { ok: true };
+  }
+  return result;
+}
+
+/** The ruler (or the GM) decides which proposals the crown funds; with the council voting, only the GM can overrule it. */
 function canDecide(user) {
+  if (councilVotes()) return !!user?.isGM;
   return canUseRoyal(user);
 }
 
 /** The Ruler funds a proposal: it starts as if its seat had started it. */
-export async function fundProposal({ proposalId, userId }) {
+export async function fundProposal({ proposalId, userId, byVote = false }) {
   const user = game.users.get(userId) ?? game.user;
-  if (!canDecide(user)) return { ok: false, reason: "NotRuler" };
+  if (!byVote && !canDecide(user)) return { ok: false, reason: "NotRuler" };
   const p = proposals().find((x) => x.id === proposalId && x.status === "open");
   if (!p) return { ok: false, reason: "Unknown" };
   if (p.request?.type === "service") {
@@ -134,12 +178,11 @@ async function settle(proposalId, status) {
     addLog(realm, { type: `proposal-${status}`, seat: p.seat, text: p.name });
   });
   if (!proposal || status === "withdrawn") return;
-  // The crown's decision is announced to the table.
+  // The decision is announced to the table: the crown's, or the council's own vote.
   const { rulerName } = await import("./royal.js");
   const esc = Handlebars.escapeExpression;
-  const yes = Object.values(proposal.votes ?? {}).filter((v) => v > 0).length;
-  const no = Object.values(proposal.votes ?? {}).filter((v) => v < 0).length;
-  const key = status === "funded" ? "DecisionFunded" : "DecisionRejected";
+  const { yes, no } = tally(proposal);
+  const key = `${status === "funded" ? "DecisionFunded" : "DecisionRejected"}${councilVotes() ? "Vote" : ""}`;
   await ChatMessage.create({
     speaker: { alias: getKingdom()?.name || game.i18n.localize("UKM.Manager.Unnamed") },
     content: `<div class="ukm-chat ukm-royal"><h3><i class="fa-solid fa-crown"></i> ${esc(game.i18n.localize(`UKM.Council.${key}Title`))}</h3><p>${game.i18n.format(`UKM.Council.${key}`, {
@@ -155,6 +198,14 @@ async function settle(proposalId, status) {
 /** At the turn of the month, remind the table what's waiting on the council. */
 export async function announceCouncil() {
   if (!isLeader()) return;
+  // With the council deciding, the month's meeting settles every proposal someone voted on: most votes wins, a tie waits a month.
+  if (councilVotes()) {
+    for (const p of proposals().filter((x) => x.status === "open")) {
+      const { yes, no } = tally(p);
+      if (yes > no) await decideByVote(p);
+      else if (no > yes) await settle(p.id, "rejected");
+    }
+  }
   const open = proposals().filter((p) => p.status === "open");
   const kingdom = getKingdom();
   const list = open.map((p) => `<li>${Handlebars.escapeExpression(p.name)} — ${p.cost} BP</li>`).join("");

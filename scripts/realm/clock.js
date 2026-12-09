@@ -19,6 +19,7 @@ import { adoptMapSettlements, hasCapital, settlementHex } from "./settlements.js
 import { kingdomPerks } from "./tracks.js";
 import { applyEffects, EffectContext } from "./effects.js";
 import { monthlyStanding, setUnrest } from "./standing.js";
+import { customPace, isDue, takeDue } from "./pacing.js";
 
 const MAX_CATCH_UP_WEEKS = 26;
 const MAX_MATTERS_PER_TICK = 2;
@@ -53,7 +54,9 @@ export async function tick() {
 
     const weeks = Math.min(Math.max(0, week - clock.week), MAX_CATCH_UP_WEEKS);
     const newMonth = month !== clock.month;
-    if (!weeks && !newMonth) {
+    // A GM can draw events and desk matters on a rhythm of their own (see pacing.js).
+    const paceDue = isDue(getRealm(), "events") || isDue(getRealm(), "matters");
+    if (!weeks && !newMonth && !paceDue) {
       if (hasExpiring(getRealm())) await updateRealm((realm) => expireCards(realm));
       await resolveDue();
       await advanceRankUps();
@@ -70,14 +73,16 @@ export async function tick() {
       const founded = hasCapital(realm);
       for (let i = 0; i < weeks; i++) unrest += runWeek(realm);
       expireCards(realm);
-      if (newMonth && founded) drawn = drawMonthlyEvents(realm);
+      const eventDraws = customPace("events") ? (founded ? takeDue(realm, "events") : 0) : newMonth && founded ? 1 : 0;
+      for (let i = 0; i < eventDraws; i++) drawn.push(...drawMonthlyEvents(realm));
       if (newMonth && founded) drawn.push(...drawTroubles(realm, { hexOf: settlementHex }));
       if (newMonth && founded && getSetting(SETTINGS.audiences)) {
         const card = drawAudience(realm);
         if (card) drawn.push(card);
       }
-      if (weeks && founded && getSetting(SETTINGS.deskMatters)) {
-        for (let i = 0; i < Math.min(weeks, MAX_MATTERS_PER_TICK); i++) {
+      const matterDraws = customPace("matters") ? (founded ? takeDue(realm, "matters") : 0) : Math.min(weeks, MAX_MATTERS_PER_TICK);
+      if (matterDraws && founded && getSetting(SETTINGS.deskMatters)) {
+        for (let i = 0; i < matterDraws; i++) {
           const card = drawWeeklyMatter(realm);
           if (card) drawn.push(card);
         }

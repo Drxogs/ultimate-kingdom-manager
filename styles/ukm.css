@@ -425,6 +425,7 @@
 .ukm-sheet .ukm-gm-story button { flex: 0 0 auto; }
 .ukm-sheet .ukm-gm-story-buttons { display: flex; flex-direction: column; gap: 0.25rem; flex: 0 0 auto; }
 .ukm-sheet .ukm-gm-story li.ukm-done .ukm-gm-story-text { opacity: 0.55; }
+.ukm-sheet .ukm-gm-story li.ukm-done .ukm-gm-story-text > strong { text-decoration: line-through; }
 .ukm-sheet .ukm-done-tag { font-size: 0.8em; padding: 0 0.35em; border-radius: 3px; background: rgba(60, 110, 60, 0.15); color: #2f5d2f; white-space: nowrap; }
 .ukm-sheet .ukm-gm-custom-row { display: flex; gap: 0.25rem; }
 .ukm-sheet .ukm-gm-custom-row button:last-child { flex: 0 0 auto; width: auto; }
@@ -450,14 +451,20 @@
 
 /* Desks tab */
 
-.ukm-sheet .ukm-desks.active {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  align-content: start;
-}
+.ukm-sheet .ukm-desks.active { display: block; }
+/* Two columns that each stack on their own: a desk with many cards doesn't leave a gap beside it. */
+.ukm-sheet .ukm-desk-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+.ukm-sheet .ukm-desk-column { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.ukm-sheet .ukm-desks-notice, .ukm-sheet .ukm-desks .ukm-first-step { margin-bottom: 0.75rem; }
+/* Folding: a folded card shows its title line and one line of status. */
+.ukm-sheet .ukm-fold-card { cursor: pointer; color: var(--ukm-head); width: 1rem; text-align: center; flex: 0 0 auto; }
+.ukm-sheet .ukm-fold-card i { transition: transform 0.15s; }
+.ukm-sheet .ukm-card.folded .ukm-fold-card i { transform: rotate(-90deg); }
+.ukm-sheet .ukm-card .ukm-folded-line { display: none; margin: 0.15rem 0 0 1.3rem; }
+.ukm-sheet .ukm-card.folded .ukm-folded-line { display: block; }
+.ukm-sheet .ukm-card.folded .ukm-card-body { display: none; }
+.ukm-sheet .ukm-fold-desk { display: block; text-align: right; font-size: var(--font-size-12, 12px); color: var(--ukm-head); cursor: pointer; margin: 0.15rem 0.2rem 0; }
 
-.ukm-sheet .ukm-desks-notice { grid-column: 1 / -1; margin: 0; }
 
 .ukm-sheet .ukm-desk { min-width: 0; }
 
@@ -846,3 +853,9 @@
 .ukm-sheet .ukm-service { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .ukm-sheet .ukm-service > .hint:first-of-type { flex-basis: 100%; }
 .ukm-sheet .ukm-service.blocked strong { opacity: 0.6; }
+
+/* Setup: the desks an advisor suits */
+.ukm-setup .ukm-advisor-seats a { margin-left: 0.3rem; opacity: 0.5; cursor: pointer; }
+.ukm-setup .ukm-advisor-seats a:hover { opacity: 1; }
+.ukm-dialog .ukm-seat-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 1rem; margin: 0.4rem 0; }
+.ukm-dialog .ukm-seat-box { display: flex; align-items: center; gap: 0.35rem; }

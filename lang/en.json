@@ -53,6 +53,18 @@
       "RollDice": {
         "Name": "Players roll reward dice",
         "Hint": "On: dice in a result (Unrest −1d4, say) get a button in chat, and the result applies when someone rolls. Off: the module rolls them straight away."
+      },
+      "CouncilVote": {
+        "Name": "The council's vote decides",
+        "Hint": "Off: the ruler decides which proposals get funded, after the council has had its say. On: the council decides by vote. A proposal passes (or fails) as soon as most of the players vote the same way, and at the start of each month every proposal with votes is settled: more for than against passes, a tie waits another month. Suits an oligarchy or a republic. The ruler keeps every other power, including stepping down."
+      },
+      "EventDays": {
+        "Name": "Kingdom events: days between draws",
+        "Hint": "30 (the standard): the month's events are drawn at the start of each month. Anything less draws them every that many days instead, counted from when you change this: 14 is every two weeks, 7 every week. Worth lowering if you've added a lot of events of your own. Audiences, trouble and Fame stay monthly; income, upkeep and food stay weekly."
+      },
+      "MatterDays": {
+        "Name": "Desk matters: days between draws",
+        "Hint": "7 (the standard): one desk matter at the start of each week. Lower draws them every 4, 5 or 6 days instead."
       }
     },
     "Setup": {
@@ -110,7 +122,13 @@
       "RulerTitleHint": "What the realm calls its ruler: First Councillor, High Priestess, Speaker of the Guilds. Leave empty for Ruler. Only the name changes: one character still holds the crown, and can still step down.",
       "CapitalName": "Capital's name",
       "WantsAdvisor": "A companion who suits this seat is available: they'd roll better than a hired advisor.",
-      "AutoHired": "Hired advisor (until a companion is chosen)"
+      "AutoHired": "Hired advisor (until a companion is chosen)",
+      "AdvisorSeatsEdit": "Change the desks this advisor suits",
+      "AdvisorSeatsTitle": "Desks {name} suits",
+      "AdvisorSeatsHint": "An advisor can be put on any desk they suit, and a companion gives that desk's rolls a bonus. Tick every desk that fits them in your game.",
+      "AdvisorSeatsBook": "In the book: {seats}. Tick exactly those to go back to the book.",
+      "AdvisorSeatsSave": "Save",
+      "AdvisorSeatsNone": "An advisor needs at least one desk."
     },
     "Import": {
       "Title": "Import Story Content",
@@ -223,7 +241,10 @@
         "8": "While Avinash's armies raid the realm, each month: Unrest +1d6+4, one Ruin +2 and the other three +1. Once he has retreated to Pitax: Unrest +1d4 and one Ruin +1 each month until his field armies are beaten.",
         "9": "As Yog-Sothoth's influence spreads, you can draw extra problem events.",
         "10": "The blooms play out over one month with no kingdom turns; the capital's siege is the card above."
-      }
+      },
+      "FoldCard": "Fold or open this card",
+      "FoldDesk": "Fold or open all",
+      "FoldDeskHint": "Fold every card on this desk to its title line, or open them all. Only for you: other players see their own."
     },
     "Card": {
       "Kind": {
@@ -676,7 +697,13 @@
       "DecisionRejectedTitle": "The crown turns down a proposal",
       "DecisionRejected": "{ruler} turns down <strong>{name}</strong>. The council voted {yes} for, {no} against.",
       "ProposeOrStart": "Start it now from the treasury, or put it to the council?",
-      "Heading": "The council"
+      "Heading": "The council",
+      "IntroVote": "Projects proposed to the council wait here. The council decides: {n} of the {size} players voting the same way settles it at once, and at the start of each month whatever has the most votes wins.",
+      "DecisionFundedVoteTitle": "The council funds a proposal",
+      "DecisionFundedVote": "The council votes {yes} to {no} for <strong>{name}</strong> ({cost} BP). Work starts on its desk.",
+      "DecisionRejectedVoteTitle": "The council turns down a proposal",
+      "DecisionRejectedVote": "The council votes {no} to {yes} against <strong>{name}</strong>.",
+      "VotedButCannot": "The council voted for {name}, but it can't start yet (most likely the treasury is short). It stays open."
     },
     "Ambition": {
       "Heading": "Seat ambitions",

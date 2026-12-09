@@ -58,6 +58,11 @@
       <p class="hint">{{localize "UKM.Settings.RollDice.Hint"}}</p>
     </div>
     <div class="form-group">
+      <label>{{localize "UKM.Settings.CouncilVote.Name"}}</label>
+      <input type="checkbox" name="councilVote" {{#if councilVote}}checked{{/if}}>
+      <p class="hint">{{localize "UKM.Settings.CouncilVote.Hint"}}</p>
+    </div>
+    <div class="form-group">
       <label>{{localize "UKM.Settings.RaiseDead.Name"}}</label>
       <input type="checkbox" name="raiseDead" {{#if raiseDead}}checked{{/if}}>
       <p class="hint">{{localize "UKM.Settings.RaiseDead.Hint"}}</p>
@@ -165,7 +170,7 @@
         {{#each advisorRows}}
         <tr data-advisor="{{id}}">
           <td>{{name}} <span class="hint">· {{kind}}</span></td>
-          <td>{{seats}}</td>
+          <td class="ukm-advisor-seats">{{seats}} <a data-action="editAdvisorSeats" data-tooltip="{{localize "UKM.Setup.AdvisorSeatsEdit"}}"><i class="fa-solid fa-pen"></i></a></td>
           <td><input type="checkbox" name="advisors.{{id}}.known" {{#if known}}checked{{/if}}></td>
           <td><select name="advisors.{{id}}.attitude">{{selectOptions @root.attitudeChoices selected=attitude localize=true}}</select></td>
           <td>{{#if custom}}<a data-action="removeAdvisor" data-tooltip="{{localize "UKM.Setup.AdvisorRemove"}}"><i class="fa-solid fa-trash"></i></a>{{/if}}</td>

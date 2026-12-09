@@ -16,7 +16,7 @@ import { hasTenements, inQuietStart, troubleOptions } from "../realm/troubles.js
 import { getTroubleData } from "../content/data.js";
 import { tapCostBP, tapLimit, tapMode } from "../realm/treasury.js";
 import { audienceResponses } from "../realm/audiences.js";
-import { proposals } from "../realm/council.js";
+import { councilSize, councilVotes, proposals, tally } from "../realm/council.js";
 import { ambitionsView } from "../realm/ambitions.js";
 import { openHandbook } from "../content/handbook.js";
 import {
@@ -344,6 +344,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     context.settlements = this.#prepareSettlements(realm, level);
     context.canBuild = context.hasCapital && canActForSeat(game.user, "viceroy");
     context.desks = this.#prepareDesks(realm, kingdom);
+    // Two columns that each run on their own, so a busy desk doesn't push the one beside it down.
+    // Same reading order as before: first desk on the left, second on the right, and so on.
+    for (const desk of context.desks) for (const card of desk.cards ?? []) card.folded = readFold(`card-${card.id}`);
+    context.deskColumns = [context.desks.filter((d, i) => i % 2 === 0), context.desks.filter((d, i) => i % 2 === 1)];
     context.council = this.#prepareCouncil(realm);
     context.ambitions = ambitionsView(realm);
     context.ambitionsDone = context.ambitions.filter((a) => a.complete).length;
@@ -386,6 +390,30 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onRender?.(context, options);
     for (const fold of this.element.querySelectorAll("details[data-fold]")) {
       fold.addEventListener("toggle", () => writeFold(fold.dataset.fold, fold.open));
+    }
+    // Desks: fold a card to its title line, or open it again (this viewer's choice).
+    for (const toggle of this.element.querySelectorAll("[data-fold-card]")) {
+      toggle.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const card = toggle.closest(".ukm-card");
+        const folded = !card.classList.contains("folded");
+        card.classList.toggle("folded", folded);
+        toggle.setAttribute("aria-expanded", String(!folded));
+        writeFold(`card-${card.dataset.card}`, folded);
+      });
+    }
+    // Desks: fold or open every card on one desk.
+    for (const toggle of this.element.querySelectorAll("[data-fold-desk]")) {
+      toggle.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const cards = [...toggle.closest(".ukm-desk").querySelectorAll(".ukm-card")];
+        const fold = cards.some((c) => !c.classList.contains("folded"));
+        for (const card of cards) {
+          card.classList.toggle("folded", fold);
+          card.querySelector("[data-fold-card]")?.setAttribute("aria-expanded", String(!fold));
+          writeFold(`card-${card.dataset.card}`, fold);
+        }
+      });
     }
     // GM tab: hide the story events already done (this viewer's choice).
     this.element.querySelector("input[name=ukm-story-hide-done]")?.addEventListener("change", (ev) => {
@@ -920,11 +948,12 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
 
   #prepareCouncil(realm) {
-    const isRuler = canUseRoyal(game.user, realm);
+    const voting = councilVotes();
+    // With the council voting, the ruler has no say over proposals; the GM can still overrule.
+    const isRuler = voting ? game.user.isGM : canUseRoyal(game.user, realm);
     const all = proposals(realm);
     const view = (p) => {
-      const yes = Object.values(p.votes).filter((v) => v > 0).length;
-      const no = Object.values(p.votes).filter((v) => v < 0).length;
+      const { yes, no } = tally(p);
       return {
         ...p,
         seatLabel: game.i18n.localize(`UKM.Seat.${p.seat}`),
@@ -945,7 +974,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       recent: all.filter((p) => p.status !== "open").slice(-10).reverse().map(view),
       treasury: realm.treasury,
       asked: open.reduce((sum, p) => sum + p.cost, 0),
-      isRuler
+      isRuler,
+      intro: game.i18n.format(voting ? "UKM.Council.IntroVote" : "UKM.Council.Intro", { n: Math.floor(councilSize() / 2) + 1, size: councilSize() })
     };
   }
 

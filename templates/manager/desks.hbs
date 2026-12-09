@@ -16,7 +16,10 @@
         </div>
       </div>
   {{/unless}}
-  {{#each desks}}
+  <div class="ukm-desk-columns">
+  {{#each deskColumns as |column|}}
+  <div class="ukm-desk-column">
+  {{#each column}}
     <article class="ukm-desk {{#if mine}}mine{{/if}}" data-seat="{{seat}}">
       <header class="ukm-leader">
         <div class="image">{{#if img}}<img src="{{img}}" alt="">{{/if}}</div>
@@ -38,13 +41,15 @@
           </span>
         </div>
       </header>
+      {{#if (gt cards.length 1)}}<a class="ukm-fold-desk" data-fold-desk data-tooltip="{{localize "UKM.Manager.FoldDeskHint"}}"><i class="fa-solid fa-layer-group"></i> {{localize "UKM.Manager.FoldDesk"}}</a>{{/if}}
       {{#if empty}}
         <p class="hint ukm-empty">{{localize "UKM.Manager.DeskEmpty"}}</p>
       {{else}}
         <ul class="ukm-cards">
           {{#each cards}}
-            <li class="ukm-card {{kind}} {{#if urgent}}urgent{{/if}}" data-card="{{id}}">
+            <li class="ukm-card {{kind}} {{#if urgent}}urgent{{/if}} {{#if folded}}folded{{/if}}" data-card="{{id}}">
               <div class="ukm-card-head">
+                <a class="ukm-fold-card" data-fold-card aria-expanded="{{#if folded}}false{{else}}true{{/if}}" data-tooltip="{{localize "UKM.Manager.FoldCard"}}"><i class="fa-solid fa-chevron-down"></i></a>
                 <strong>{{name}}</strong>
                 <span class="ukm-tag {{kind}}">{{localize (concat "UKM.Card.Kind." kind)}}</span>
                 {{#if continuous}}<span class="ukm-tag" {{#if continuousHint}}data-tooltip="{{continuousHint}}"{{/if}}>{{localize "UKM.Card.Continuous"}}</span>{{/if}}
@@ -55,6 +60,10 @@
                 {{#if rerollTag}}<span class="ukm-tag ukm-reroll-tag" data-tooltip="{{localize "UKM.Fortune.What"}}"><i class="fa-solid fa-rotate"></i> {{localize "UKM.Fortune.Available" n=rerollTag}}</span>{{/if}}
                 {{#if tryLabel}}<span class="ukm-tag">{{tryLabel}}</span>{{/if}}
               </div>
+              <p class="ukm-folded-line hint">
+                {{#if isAssigned}}<i class="fa-solid {{#if assigneePersonal}}fa-user{{else}}fa-user-tie{{/if}}"></i> {{assigneeName}} · {{/if}}{{#if isRolled}}<i class="fa-solid fa-dice-d20"></i> {{rolledResult}} · {{/if}}{{#if isProject}}{{#if project.days}}{{localize "UKM.Card.WorkDays" days=project.days}}{{/if}}{{else if isEscalated}}{{localize "UKM.Card.WithParty"}}{{else}}<span class="{{#if urgent}}ukm-urgent{{/if}}">{{localize "UKM.Card.DaysLeft" days=daysLeft}}</span>{{/if}}
+              </p>
+              <div class="ukm-card-body">
               <p class="ukm-hook">{{hook}}</p>
               {{#if gmNote}}<p class="hint ukm-gm-note"><i class="fa-solid fa-user-secret"></i> {{gmNote}}{{#if adventureLink}} <a data-action="openAdventure"><i class="fa-solid fa-book-open"></i> {{localize "UKM.Card.InAdventure"}}</a>{{/if}}</p>{{/if}}
               <div class="ukm-card-meta">
@@ -119,10 +128,14 @@
                 {{#if canFocus}}<button type="button" data-action="focusHex" data-tooltip="{{localize "UKM.Card.Focus"}}"><i class="fa-solid fa-map-location-dot"></i></button>{{/if}}
                 {{#if hasPage}}<button type="button" data-action="openCard" data-tooltip="{{localize "UKM.Card.Read"}}"><i class="fa-solid fa-book"></i></button>{{/if}}
               </div>
+              </div>
             </li>
           {{/each}}
         </ul>
       {{/if}}
     </article>
   {{/each}}
+  </div>
+  {{/each}}
+  </div>
 </section>

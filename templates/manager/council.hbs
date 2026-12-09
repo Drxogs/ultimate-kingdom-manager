@@ -60,7 +60,7 @@
   <header class="ukm-major"><i class="fa-solid fa-landmark-dome"></i> {{localize "UKM.Council.Heading"}}</header>
   {{#if council.enabled}}
     <header class="ukm-council-head">
-      <p>{{localize "UKM.Council.Intro"}}</p>
+      <p>{{council.intro}}</p>
       <p class="hint">{{localize "UKM.Council.Budget" bp=council.treasury asked=council.asked}}</p>
     </header>
     {{#if council.empty}}
