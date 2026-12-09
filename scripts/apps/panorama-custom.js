@@ -120,7 +120,8 @@ export async function scanCustomArt({ quiet = false } = {}) {
       const size = await imageSize(src);
       if (size) found[name] = { src, w: size[0], h: size[1] };
     }
-    if (files && !quiet) ui.notifications?.info(game.i18n.format("UKM.Settings.ArtFolder.Found", { n: Object.keys(found).length, files: files.length }));
+    const changed = JSON.stringify(found) !== JSON.stringify(read(ART_SETTINGS.found, {}));
+    if (files && (!quiet || changed)) ui.notifications?.info(game.i18n.format("UKM.Settings.ArtFolder.Found", { n: Object.keys(found).length, files: files.length }));
     console.log(`ultimate-kingdom-manager | panorama art: ${files ? files.length : "no"} files in "${folder}", ${Object.keys(found).length} used`, Object.keys(found));
   }
   // Only save when something changed, so a login doesn't re-render every window for nothing.

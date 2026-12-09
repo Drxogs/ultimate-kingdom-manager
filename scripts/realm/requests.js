@@ -5,7 +5,7 @@ import { requestService } from "./services.js";
 import { startProject } from "./projects.js";
 import { repayDebt, tapTreasury } from "./treasury.js";
 import { answerAudience } from "./audiences.js";
-import { isLeader } from "./leader.js";
+import { isLeader, takeOver } from "./leader.js";
 import { gmAction } from "./gm.js";
 import { fundProposal, proposeProject, rejectProposal, voteProposal } from "./council.js";
 import { chooseRankUp, startRankUp } from "./ranks.js";
@@ -108,6 +108,11 @@ export async function sendRequest(action, payload) {
       if (pending.delete(id)) resolve({ ok: false, reason: "Timeout" });
     }, SLOW.has(action) ? SLOW_TIMEOUT : TIMEOUT);
   });
+  // A GM whose other window should have answered but didn't: that window is gone, so do it here.
+  if (result?.reason === "Timeout" && game.user.isActiveGM) {
+    takeOver();
+    if (isLeader()) return sendRequest(action, payload);
+  }
   report(result, action);
   return result;
 }
