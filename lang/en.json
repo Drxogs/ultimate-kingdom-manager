@@ -21,7 +21,7 @@
       },
       "ArtScale": {
         "Name": "Panorama art scale",
-        "Hint": "How many pixels of your art make one pixel of the 576 × 120 panorama. Auto works it out from your backgrounds (a 2304-wide background is 4). Set it yourself if you only replace buildings.",
+        "Hint": "Auto: your backgrounds fill the frame and each of your buildings is drawn the size of the pixel art it replaces, so any image works whatever its size. Set a number to draw buildings at your art's own size instead: how many pixels of your art make one pixel of the 576 × 120 panorama (a 2304-wide background is 4).",
         "Auto": "Auto"
       },
       "PinResolved": {

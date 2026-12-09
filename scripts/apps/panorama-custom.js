@@ -34,14 +34,31 @@ export function customArt(name) {
   return read(ART_SETTINGS.found, {})?.[name] ?? null;
 }
 
-/** A sprite's size on the panorama grid: the GM's image divided by the art scale, or ours. */
+/** Shrink [w, h] to fit inside [maxW, maxH], keeping its shape. */
+function fitInside([w, h], maxW, maxH) {
+  const k = Math.min(1, maxW / w, maxH / h);
+  return [Math.max(1, Math.round(w * k)), Math.max(1, Math.round(h * k))];
+}
+
+/**
+ * A sprite's size on the panorama grid. A GM's background fills the frame. A GM's building, on Auto, takes
+ * the size of the pixel art it replaces (keeping its own shape, up to half as wide again), so any picture
+ * works whatever its size. With a scale set by hand it's the image divided by that scale, never taller
+ * than the panorama.
+ */
 export function artSize(name) {
   const custom = customArt(name);
-  if (custom) {
+  const ours = ART_SIZES[name] ?? null;
+  if (!custom) return ours;
+  if (!custom.w || !custom.h) return ours;
+  if (name.startsWith("bg-") || !ours) {
     const scale = artScale();
     return [Math.max(1, Math.round(custom.w / scale)), Math.max(1, Math.round(custom.h / scale))];
   }
-  return ART_SIZES[name] ?? null;
+  const set = Number(read(ART_SETTINGS.scale, 0));
+  if (set > 0) return fitInside([custom.w / set, custom.h / set], ours[0] * 3, 110);
+  const byHeight = [(custom.w * ours[1]) / custom.h, ours[1]];
+  return fitInside(byHeight, ours[0] * 1.5, ours[1]);
 }
 
 /** Where a sprite's image lives. */

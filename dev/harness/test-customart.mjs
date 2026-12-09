@@ -14,7 +14,12 @@ ok(!before.includes("ukm-px-custom") && artScale() === 1, "no folder: pixel art,
 env.settings.set("artFound", { "bg-forest": { src: "worlds/w/art/bg-forest.webp", w: 2304, h: 480 }, "faith-2": { src: "worlds/w/art/it's faith-2.png", w: 120, h: 160 } });
 env.settings.set("artScale", 0);
 ok(artScale() === 4, "auto scale from a 2304-wide background is 4");
-ok(JSON.stringify(artSize("faith-2")) === "[30,40]", "a 120 × 160 building at scale 4 stands 30 × 40 on the grid");
+ok(JSON.stringify(artSize("faith-2")) === "[29,39]", "on Auto a 120 × 160 building takes the height of the art it replaces (39), keeping its shape");
+env.settings.set("artFound", { ...env.settings.get("artFound"), "faith-1": { src: "worlds/w/art/demon.png", w: 1600, h: 1600 } });
+ok(JSON.stringify(artSize("faith-1")) === "[28,28]", "a huge 1600 × 1600 picture comes out church-sized, not 400 tall");
+env.settings.set("artScale", 4);
+ok(artSize("faith-1")[1] <= 110 && JSON.stringify(artSize("faith-2")) === "[30,40]", "with a scale set by hand: image ÷ scale, but never taller than the panorama");
+env.settings.set("artScale", 0);
 const after = renderPanorama(town, { terrain: "forest" });
 ok(after.includes("worlds/w/art/bg-forest.webp") && after.includes("ukm-px-custom"), "the GM's background is used");
 ok(after.includes("it%27s faith-2.png") && !after.includes("it's faith-2"), "a quote in a file name can't break the page");
