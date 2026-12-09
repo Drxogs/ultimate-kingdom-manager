@@ -10,7 +10,7 @@ import { checkAmbitions } from "./ambitions.js";
 import { checkWatchers, commitKingdomChanges } from "./effects.js";
 import { addStatPoints, isHired, routinePoints, weeklyFoodShortfall, weeklyIncome } from "./rules.js";
 import { addLog, getRealm, updateRealm } from "./state.js";
-import { monthKey, secondsPerDay, weekNumber } from "./time.js";
+import { monthKey, sameMonthKind, secondsPerDay, weekNumber } from "./time.js";
 import { syncPins } from "./pins.js";
 import { resolveDue } from "./resolve.js";
 import { advanceRankUps } from "./ranks.js";
@@ -47,7 +47,8 @@ export async function tick() {
     const week = weekNumber();
     const month = monthKey();
 
-    if (clock.week === undefined || clock.month === undefined) {
+    // First run, or the month's key changed kind (an update): note where we are without turning a month.
+    if (clock.week === undefined || clock.month === undefined || !sameMonthKind(clock.month, month)) {
       await setSetting(SETTINGS.clock, { week, month });
       return;
     }
