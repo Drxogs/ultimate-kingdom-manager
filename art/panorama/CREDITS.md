@@ -15,8 +15,8 @@ Scale: one pixel of art is one pixel of the 576 × 120 panorama canvas; the grou
 
 In Module Settings, set **Panorama art folder** to a folder of your own images. Any image named like one of these files (any of png, webp, jpg, gif, avif or svg, any letter case) replaces it, and anything you don't supply stays pixel art, so you can swap one building or the lot.
 
-- Draw at any whole multiple of the 576 × 120 grid. **Panorama art scale** on Auto works the multiple out from your backgrounds (a 2304 × 480 background is 4); set it yourself if you only replace buildings.
-- A replacement's size on the grid is its own size divided by the scale, so a 120 × 160 building at scale 4 stands 30 × 40, much bigger than our stage 2 buildings. Keep to roughly the sizes of the files here if you want the layout to look like ours.
+- The art pack (`panorama-art.zip` on each release) has every file here at 4x, ready to change.
+- With **Panorama art scale** on Auto, a replacement building is drawn the size of the one it replaces, keeping its shape, so any image size works. Set a number to draw buildings at your art's own size divided by it (never taller than the panorama).
 - Buildings stand on the bottom edge of their image, so crop off empty space below them.
 - Backgrounds always fill the frame and the river always runs across it, whatever their size.
 - Your images are drawn smoothly, not pixelated.

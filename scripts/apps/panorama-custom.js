@@ -22,6 +22,11 @@ function read(key, fallback) {
  * How many pixels of the GM's art make one pixel of the 576 x 120 panorama grid. Auto (0) works it out from
  * the GM's backgrounds, which cover the whole grid, and is 1 when there are none.
  */
+/** The stock panorama art, 4x, named as the module expects, for GMs to change and load back in. */
+export const ART_PACK_URL = MODULE_ID.endsWith("-next")
+  ? "https://github.com/Drxogs/ultimate-kingdom-manager/releases/download/next-latest/panorama-art.zip"
+  : "https://github.com/Drxogs/ultimate-kingdom-manager/releases/latest/download/panorama-art.zip";
+
 export function artScale() {
   const scale = Number(read(ART_SETTINGS.scale, 0));
   if (scale > 0) return scale;

@@ -1,0 +1,30 @@
+Ultimate Kingdom Manager - panorama art pack
+============================================
+
+These are the module's own Settlements tab pictures, shown 4 times bigger so they're easy to paint on.
+Change any of them however you like (recolour, add a symbol, repaint, or replace with your own picture),
+then use them in your game:
+
+1. Upload the ones you changed to a folder in your Foundry Data or your Forge Assets Library.
+   You only need the ones you changed; anything missing stays as the module's pixel art.
+2. Module Settings > Panorama art folder: pick that folder and save.
+3. Open the Kingdom Manager. A notice says how many of your images it used.
+
+Names matter: keep each file's name exactly (faith-1.png replaces the Church). png, webp and jpg all work.
+On Windows, turn on View > File name extensions in File Explorer, or "faith-1.png" ends up as
+faith-1.png.png (the module copes, but it's easy to get confused).
+
+Size doesn't matter: with Panorama art scale on Auto, a building is drawn the size of the one it replaces,
+keeping its shape, and a background always fills the frame. Buildings stand on the bottom edge of their
+picture, so trim empty space from the bottom.
+
+What's what
+- bg-{terrain}.png        backgrounds: forest, hills, mountains, plains, swamp
+- water.png               the river strip along the bottom
+- {track}-{stage}.png     the track buildings, stage 0 (starter) to 3, e.g. faith-0 Shrine, faith-1 Church
+- {track}-pinnacle.png    the landmark at the end of a track
+- homes-{stage}-{a..f}.png  the houses the town is built from (0 huts, 1 tenements, 2 neighbourhoods, 3 boroughs)
+- walls-...               wall pieces, towers and the keep
+
+Made for Drxogs's Ultimate Kingdom Manager. The pixel art was generated with PixelLab and arranged by Claude.
+Use and change it freely for your own games.

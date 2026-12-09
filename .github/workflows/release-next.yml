@@ -40,6 +40,12 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: zip -r module.zip module.json LICENSE README.md scripts templates styles lang data handbook art
 
+      - name: Build art pack
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          pip install --quiet pillow
+          python3 dev/art-pack/build.py
+
       - name: Publish this version
         if: steps.check.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
@@ -52,6 +58,7 @@ jobs:
           files: |
             module.json
             module.zip
+            panorama-art.zip
 
       - name: Update next-latest
         if: steps.check.outputs.exists == 'false'
@@ -61,4 +68,4 @@ jobs:
           if ! gh release view next-latest > /dev/null 2>&1; then
             gh release create next-latest --title "Next (latest test build)" --notes "Always the newest test build of the redesign." --prerelease --latest=false --target "${{ github.sha }}"
           fi
-          gh release upload next-latest module.json module.zip --clobber
+          gh release upload next-latest module.json module.zip panorama-art.zip --clobber
