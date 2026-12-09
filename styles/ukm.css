@@ -426,6 +426,22 @@
 .ukm-sheet .ukm-gm-story-buttons { display: flex; flex-direction: column; gap: 0.25rem; flex: 0 0 auto; }
 .ukm-sheet .ukm-gm-story li.ukm-done .ukm-gm-story-text { opacity: 0.55; }
 .ukm-sheet .ukm-done-tag { font-size: 0.8em; padding: 0 0.35em; border-radius: 3px; background: rgba(60, 110, 60, 0.15); color: #2f5d2f; white-space: nowrap; }
+.ukm-sheet .ukm-gm-custom-row { display: flex; gap: 0.25rem; }
+.ukm-sheet .ukm-gm-custom-row button:last-child { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-gm-custom-new { width: auto; margin-top: 0.3rem; }
+.ukm-custom-event .ukm-custom-legend { margin: 0.2rem 0 0.6rem 1.1rem; padding: 0; }
+.ukm-custom-event .ukm-custom-legend li { margin: 0.1rem 0; }
+.ukm-custom-event .ukm-custom-result { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem 0.5rem; border: 1px solid rgba(186, 169, 145, 0.8); border-radius: 4px; }
+.ukm-custom-event .ukm-custom-result legend { font-weight: bold; padding: 0 0.3rem; }
+.ukm-custom-event .ukm-custom-criticalSuccess legend, .ukm-custom-event .ukm-custom-success legend { color: #2f5d2f; }
+.ukm-custom-event .ukm-custom-failure legend, .ukm-custom-event .ukm-custom-criticalFailure legend { color: var(--ukm-red, #8b1e1e); }
+.ukm-custom-event .ukm-custom-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 0.4rem; align-items: end; }
+.ukm-custom-event .ukm-custom-grid label, .ukm-custom-event .ukm-custom-wide { display: flex; flex-direction: column; gap: 0.15rem; font-size: var(--font-size-12, 12px); }
+.ukm-custom-event .ukm-custom-wide { margin-top: 0.35rem; }
+.ukm-custom-event .ukm-custom-ruin { display: flex; gap: 0.25rem; }
+.ukm-custom-event .ukm-custom-ruin select { flex: 1 1 auto; min-width: 0; }
+.ukm-custom-event .ukm-custom-ruin input { flex: 0 0 3rem; width: 3rem; }
+.ukm-custom-event .form-group select + select { margin-left: 0.3rem; }
 .ukm-sheet .ukm-gm-hide-done { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.75rem; font-weight: normal; white-space: nowrap; }
 
 /* Desks tab */

@@ -54,6 +54,8 @@ import { UkmDialog } from "./dialog.js";
 import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
 import { canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
+import { deleteCustomEvent, getCustomEvents } from "../content/custom-events.js";
+import { CustomEventForm } from "./custom-event-form.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -164,6 +166,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       drawMatter: KingdomManager.#drawMatter,
       storyEvent: KingdomManager.#storyEvent,
       storyDone: KingdomManager.#storyDone,
+      customNew: () => new CustomEventForm().render(true),
+      customEdit: (event, target) => new CustomEventForm({ eventId: target.dataset.eventId }).render(true),
+      customPut: KingdomManager.#customPut,
+      customDelete: KingdomManager.#customDelete,
       logEdit: KingdomManager.#logEdit,
       logDelete: KingdomManager.#logDelete,
       logAdd: KingdomManager.#logAdd,
@@ -1226,6 +1232,15 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
           .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] !== undefined, doneDate: done[e.id] !== undefined ? formatDate(done[e.id]) : "" }))
           .filter((e) => !(e.done && readFold("story-hide-done")))
       },
+      customEvents: getCustomEvents().map((e) => ({
+        id: e.id,
+        name: e.name,
+        hook: e.hook,
+        kind: e.kind,
+        kindLabel: game.i18n.localize(`UKM.Custom.Kind.${e.kind}`),
+        seatLabel: game.i18n.localize(`UKM.Seat.${e.seat}`),
+        weightLabel: e.weight ? game.i18n.localize(`UKM.Custom.Weight.${e.weight}`) : game.i18n.localize("UKM.Custom.Never")
+      })),
       deckEvents: getEvents()
         .slice()
         .sort((x, y) => x.name.localeCompare(y.name))
@@ -1236,6 +1251,23 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #storyEvent(event, target) {
     const eventId = target.dataset.eventId;
     if (eventId) await sendRequest("gm", { op: "storyEvent", eventId });
+  }
+
+  /** Put one of the GM's own events on its desk now. */
+  static async #customPut(event, target) {
+    const eventId = target.dataset.eventId;
+    if (eventId) await sendRequest("gm", { op: "deckEvent", eventId });
+  }
+
+  static async #customDelete(event, target) {
+    const found = getCustomEvents().find((e) => e.id === target.dataset.eventId);
+    if (!found) return;
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Custom.DeleteTitle") },
+      content: `<p>${game.i18n.format("UKM.Custom.DeleteConfirm", { name: Handlebars.escapeExpression(found.name) })}</p>`,
+      rejectClose: false
+    });
+    if (yes) await deleteCustomEvent(found.id);
   }
 
   /** The Chronicle entry a button belongs to: its place in the log and its time, which guards against a log that moved. */

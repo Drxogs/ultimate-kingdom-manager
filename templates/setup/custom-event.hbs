@@ -1,0 +1,95 @@
+<div class="ukm-setup-body ukm-custom-body">
+  <p class="hint">{{localize "UKM.Custom.Intro"}}</p>
+
+  <section>
+    <h3>{{localize "UKM.Custom.Section.Card"}}</h3>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Name"}}</label>
+      <input type="text" name="name" value="{{form.name}}" maxlength="80" required>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Name"}}</p>
+    <div class="form-group stacked">
+      <label>{{localize "UKM.Custom.Field.Hook"}}</label>
+      <textarea name="hook" rows="3">{{form.hook}}</textarea>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Hook"}}</p>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Kind"}}</label>
+      <select name="kind">{{#each kinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Kind"}}</p>
+  </section>
+
+  <section>
+    <h3>{{localize "UKM.Custom.Section.Who"}}</h3>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Seat"}}</label>
+      <select name="seat"><option value="">—</option>{{#each seats}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Seat"}}</p>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Skill"}}</label>
+      <select name="skill1"><option value="">—</option>{{#each skills1}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      <select name="skill2"><option value="">{{localize "UKM.Custom.NoSecondSkill"}}</option>{{#each skills2}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Skill"}}</p>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Mod"}}</label>
+      <select name="mod">{{#each mods}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Mod"}}</p>
+  </section>
+
+  <section>
+    <h3>{{localize "UKM.Custom.Section.WhereWhen"}}</h3>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Placement"}}</label>
+      <select name="placement">{{#each placements}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Placement"}}</p>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Weight"}}</label>
+      <select name="weight">{{#each weights}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Weight"}}</p>
+    <div class="form-group">
+      <label>{{localize "UKM.Custom.Field.Deadline"}}</label>
+      <input type="number" name="deadlineDays" value="{{form.deadlineDays}}" min="7" max="120" step="1">
+    </div>
+    <p class="hint">{{localize "UKM.Custom.Hint.Deadline"}}</p>
+  </section>
+
+  <section>
+    <h3>{{localize "UKM.Custom.Section.Results"}}</h3>
+    <p class="hint">{{localize "UKM.Custom.Hint.Results"}}</p>
+    <ul class="ukm-custom-legend hint">
+      <li><strong>{{localize "UKM.Custom.Field.unrest"}}</strong>: {{localize "UKM.Custom.Hint.unrest"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.fame"}}</strong>: {{localize "UKM.Custom.Hint.fame"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.bp"}}</strong>: {{localize "UKM.Custom.Hint.bp"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.income"}}</strong>: {{localize "UKM.Custom.Hint.income"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.ruin"}}</strong>: {{localize "UKM.Custom.Hint.ruin"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.gm"}}</strong>: {{localize "UKM.Custom.Hint.gm"}}</li>
+      <li><strong>{{localize "UKM.Custom.Field.story"}}</strong>: {{localize "UKM.Custom.Hint.story"}}</li>
+    </ul>
+    {{#each results}}
+      <fieldset class="ukm-custom-result ukm-custom-{{degree}}">
+        <legend>{{label}}</legend>
+        <p class="hint">{{hint}}</p>
+        <div class="ukm-custom-grid">
+          <label>{{localize "UKM.Custom.Field.unrest"}}<input type="text" name="results.{{degree}}.unrest" value="{{r.unrest}}" placeholder="-1, 2, 1d4"></label>
+          <label>{{localize "UKM.Custom.Field.fame"}}<input type="text" name="results.{{degree}}.fame" value="{{r.fame}}" placeholder="1"></label>
+          <label>{{localize "UKM.Custom.Field.bp"}}<input type="text" name="results.{{degree}}.bp" value="{{r.bp}}" placeholder="5, -2d6"></label>
+          <label>{{localize "UKM.Custom.Field.income"}}<input type="text" name="results.{{degree}}.income" value="{{r.income}}" placeholder="1, -1"></label>
+          <label>{{localize "UKM.Custom.Field.ruin"}}
+            <span class="ukm-custom-ruin">
+              <select name="results.{{degree}}.ruinType"><option value="">—</option>{{#each ruins}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+              <input type="number" name="results.{{degree}}.ruinAmount" value="{{r.ruinAmount}}" step="1">
+            </span>
+          </label>
+        </div>
+        <label class="ukm-custom-wide">{{localize "UKM.Custom.Field.story"}}<textarea name="results.{{degree}}.story" rows="2">{{r.story}}</textarea></label>
+        <label class="ukm-custom-wide">{{localize "UKM.Custom.Field.gm"}}<input type="text" name="results.{{degree}}.gm" value="{{r.gm}}"></label>
+      </fieldset>
+    {{/each}}
+  </section>
+</div>

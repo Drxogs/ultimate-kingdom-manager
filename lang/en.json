@@ -14,17 +14,17 @@
         "Disabled": "Disabled"
       },
       "ArtFolder": {
-      "Name": "Panorama art folder",
-      "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-2.webp, homes-1-c.png …) replaces it; anything missing uses the pixel art. The names and sizes are listed in the module's art/panorama/CREDITS.md. Leave empty to use the pixel art. Images added later are picked up next time the GM logs in.",
-      "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
-      "Found": "Panorama art: {n} of your images replace the pixel art."
-    },
-    "ArtScale": {
-      "Name": "Panorama art scale",
-      "Hint": "How many pixels of your art make one pixel of the 576 × 120 panorama. Auto works it out from your backgrounds (a 2304-wide background is 4). Set it yourself if you only replace buildings.",
-      "Auto": "Auto"
-    },
-    "PinResolved": {
+        "Name": "Panorama art folder",
+        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-2.webp, homes-1-c.png …) replaces it; anything missing uses the pixel art. The names and sizes are listed in the module's art/panorama/CREDITS.md. Leave empty to use the pixel art. Images added later are picked up next time the GM logs in.",
+        "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
+        "Found": "Panorama art: {n} of your images replace the pixel art."
+      },
+      "ArtScale": {
+        "Name": "Panorama art scale",
+        "Hint": "How many pixels of your art make one pixel of the 576 × 120 panorama. Auto works it out from your backgrounds (a 2304-wide background is 4). Set it yourself if you only replace buildings.",
+        "Auto": "Auto"
+      },
+      "PinResolved": {
         "Name": "Resolved event pins",
         "Hint": "What happens to a map pin once its event is over.",
         "Remove": "Remove it",
@@ -1034,6 +1034,94 @@
         "TooCostly": "Not enough BP.",
         "NoTarget": "No one to honour right now."
       }
+    },
+    "Custom": {
+      "Title": "New kingdom event",
+      "EditTitle": "Edit kingdom event",
+      "Save": "Save event",
+      "Saved": "Saved {name}.",
+      "Problems": "Not saved. Check: {list}.",
+      "Intro": "Your own kingdom event. Once saved it works like the module's: it can come up in the monthly draw, you can put it on a desk from the GM tab, an advisor or a character handles it, and the result does what you set below. Anything the module can't do for you goes to you as a GM task.",
+      "NoSecondSkill": "(no second skill)",
+      "Section": {
+        "Card": "The card",
+        "Who": "Who deals with it",
+        "WhereWhen": "Where and when",
+        "Results": "What each result does"
+      },
+      "Kind": {
+        "problem": "Problem",
+        "opportunity": "Opportunity"
+      },
+      "Weight": {
+        "0": "Never: only when I put it on a desk",
+        "1": "Rarely",
+        "2": "Sometimes",
+        "3": "Often",
+        "5": "Very often"
+      },
+      "Place": {
+        "kingdom": "The whole realm",
+        "settlement-random": "A settlement, picked at random",
+        "settlement-largest": "The largest settlement",
+        "settlement-smallest": "The smallest settlement",
+        "settlement-capital": "The capital",
+        "hex-claimed": "A claimed hex out in the countryside",
+        "hex-frontier": "An unclaimed hex on the border"
+      },
+      "Field": {
+        "Name": "Name",
+        "Hook": "What's happening",
+        "Kind": "Problem or opportunity",
+        "Seat": "Desk",
+        "Skill": "Kingdom skills",
+        "Mod": "Difficulty",
+        "Placement": "Where",
+        "Weight": "How often",
+        "Deadline": "Days to deal with it",
+        "unrest": "Unrest",
+        "fame": "Fame",
+        "bp": "BP now",
+        "income": "Income",
+        "ruin": "Ruin",
+        "gm": "Note for the GM",
+        "story": "What happened (chat)"
+      },
+      "Hint": {
+        "Name": "The card's title, as players see it on the desk and in chat.",
+        "Hook": "One or two sentences on the card saying what's going on. Players read this to decide who handles it.",
+        "Kind": "A problem left past its deadline counts as a failure and costs the seat some progress. An opportunity that runs out just goes away.",
+        "Seat": "Whose desk it lands on. That seat's advisor rolls it if the card is delegated.",
+        "Skill": "The kingdom skill the check uses. With two, whoever handles it picks one. A character handling it personally rolls their own matching skill.",
+        "Mod": "Added to the realm's Control DC for this check. Even odds is where most of the module's events sit.",
+        "Placement": "Where the card points on the map. A card about a settlement gets that settlement's track bonuses. If there's no such place yet (no claimed hex, say), the monthly draw skips it.",
+        "Weight": "How likely it is to be the month's event, next to the module's 40 or so. Sometimes is about average. Never keeps it out of the draw, so it only comes up when you put it on a desk.",
+        "Deadline": "How long the card stays on the desk. The module's events give 30.",
+        "Results": "Fill in only what each result should do; anything left empty does nothing. Numbers can be plain (2, -1) or dice (1d4, -1d6); dice are rolled by the players in chat if that's switched on in Setup.",
+        "unrest": "plus makes the realm angrier, minus calms it.",
+        "fame": "plus or minus Fame, a plain number. Fame tops out at 3.",
+        "bp": "BP added to or taken from the treasury straight away.",
+        "income": "resource dice, as in the book's events: each one is worth one of the kingdom's resource dice (about 2 BP at low level, up to about 6 later), paid in over the next month. -1 takes that much away.",
+        "ruin": "pick one and how much: Corruption, Crime, Decay or Strife.",
+        "gm": "anything else that should happen (a hex lost, a companion upset, a new quest). You get it as a GM task to do by hand.",
+        "story": "a line or two posted to chat with the result, so everyone knows how it turned out."
+      },
+      "ResultHint": {
+        "criticalSuccess": "Beat the DC by 10 or more.",
+        "success": "Met the DC.",
+        "failure": "Missed the DC. For a problem, also what happens if nobody deals with it in time.",
+        "criticalFailure": "Missed by 10 or more."
+      },
+      "Your": "Your events",
+      "YourHint": "Kingdom events you've made yourself. They join the monthly draw at the frequency you set, and you can put any of them on a desk now.",
+      "New": "New event",
+      "Edit": "Edit",
+      "Delete": "Delete",
+      "Put": "Put it on the desk",
+      "DeleteTitle": "Delete event",
+      "DeleteConfirm": "Delete {name}? Cards already on a desk stay until they're resolved.",
+      "None": "No events of your own yet.",
+      "Never": "only when you put it on a desk"
     }
   }
 }

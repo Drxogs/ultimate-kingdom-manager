@@ -2,6 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
 import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
 import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
+import { CUSTOM_EVENTS } from "./content/custom-events.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -98,6 +99,14 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: false
+  });
+
+  // The GM's own kingdom events (GM tab → Your events).
+  world(CUSTOM_EVENTS, {
+    config: false,
+    type: Array,
+    default: [],
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
   });
 
   // What the realm calls its ruler (set in Setup).

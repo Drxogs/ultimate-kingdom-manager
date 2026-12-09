@@ -103,7 +103,7 @@ function buildEvents() {
   // Most story events are told in the chapters, not in the Kingdom Events journal. Those have no
   // page to copy (their cards link to the chapter instead, see adventure-links.js), so they're left out
   // rather than reported missing.
-  return [...getEvents().map(entry), ...getStoryEvents().map(entry).filter((e) => e.source)];
+  return [...getEvents().filter((e) => !e.custom).map(entry), ...getStoryEvents().map(entry).filter((e) => e.source)];
 }
 
 function buildQuests() {

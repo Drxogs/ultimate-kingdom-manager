@@ -1,4 +1,5 @@
 import { MODULE_ID } from "../constants.js";
+import { getCustomEvents } from "./custom-events.js";
 
 const cache = {};
 
@@ -41,8 +42,9 @@ export function getServices() {
   return cache.services?.services ?? [];
 }
 
+/** The monthly deck: the module's events and the GM's own (see custom-events.js). */
 export function getEvents() {
-  return cache.events?.events ?? [];
+  return [...(cache.events?.events ?? []), ...getCustomEvents()];
 }
 
 /**
@@ -50,6 +52,8 @@ export function getEvents() {
  * Desk matters have a set of lines for each tier (early, middle, late), since each tier is a different situation.
  */
 export function getStory(eventId, degreeName, tier = null) {
+  const custom = getCustomEvents().find((e) => e.id === eventId);
+  if (custom) return custom.stories?.[degreeName] ?? null;
   const stories = cache.stories?.stories ?? {};
   const id = abilityId(eventId);
   const entry = stories[id];

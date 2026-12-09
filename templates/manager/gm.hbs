@@ -66,4 +66,29 @@
       <p class="hint">{{localize "UKM.Manager.StoryNone"}}</p>
     {{/if}}
     {{#if story.note}}<p class="hint">{{story.note}}</p>{{/if}}
+
+    <header class="ukm-major">{{localize "UKM.Custom.Your"}}</header>
+    <p class="hint">{{localize "UKM.Custom.YourHint"}}</p>
+    {{#if customEvents.length}}
+      <ul class="ukm-gm-story ukm-gm-custom">
+        {{#each customEvents}}
+          <li>
+            <div class="ukm-gm-story-text">
+              <strong>{{name}}</strong> <span class="ukm-tag {{kind}}">{{kindLabel}}</span> <span class="hint">{{seatLabel}} · {{weightLabel}}</span>
+              {{#if hook}}<br>{{hook}}{{/if}}
+            </div>
+            <div class="ukm-gm-story-buttons">
+              <button type="button" data-action="customPut" data-event-id="{{id}}"><i class="fa-solid fa-book-skull"></i> {{localize "UKM.Custom.Put"}}</button>
+              <span class="ukm-gm-custom-row">
+                <button type="button" data-action="customEdit" data-event-id="{{id}}"><i class="fa-solid fa-pen"></i> {{localize "UKM.Custom.Edit"}}</button>
+                <button type="button" data-action="customDelete" data-event-id="{{id}}" data-tooltip="{{localize "UKM.Custom.Delete"}}"><i class="fa-solid fa-trash"></i></button>
+              </span>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="hint">{{localize "UKM.Custom.None"}}</p>
+    {{/if}}
+    <button type="button" class="ukm-gm-custom-new" data-action="customNew"><i class="fa-solid fa-feather"></i> {{localize "UKM.Custom.New"}}</button>
 </section>
