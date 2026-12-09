@@ -14,6 +14,6 @@ ok(getRealm().storyDone?.[a.id] !== undefined, "sending a story event marks it d
 await gmAction({ op: "storyDone", userId: "gm", eventId: b.id, done: true });
 ok(getRealm().storyDone?.[b.id] !== undefined && !getRealm().cards.some((c) => c.eventId === b.id), "mark done without sending puts no card on a desk");
 await gmAction({ op: "storyDone", userId: "gm", eventId: a.id, done: false });
-ok(getRealm().storyDone?.[a.id] === undefined && getRealm().storyDone?.[b.id] !== undefined, "undo clears only that one");
+ok(getRealm().storyDone?.[a.id] == null && getRealm().storyDone?.[b.id] != null, "undo clears only that one");
 const bad = await gmAction({ op: "storyDone", userId: "gm", eventId: "nope", done: true });
 ok(bad?.ok === false, "an unknown story event is refused");

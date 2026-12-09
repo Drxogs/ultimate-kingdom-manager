@@ -24,3 +24,12 @@ ok(bg.includes("width:100%") && bg.includes("height:100%"), "a background always
 env.settings.set("artScale", 2);
 ok(artScale() === 2 && JSON.stringify(artSize("faith-2")) === "[60,80]", "a scale set by hand wins over auto");
 env.settings.set("artFound", {});
+
+const { folderTargets } = await import(`${R}/apps/panorama-custom.js`);
+const forgeFP = { parse: (p) => (p.startsWith("https://assets.forge-vtt.com/") ? { source: "forgevtt", current: p.split("/").slice(4).join("/"), bucket: null } : { source: "data", current: p }) };
+const t1 = folderTargets("https://assets.forge-vtt.com/abc123/ukm-art", forgeFP);
+ok(t1[0].source === "forgevtt" && t1[0].path === "ukm-art", "a Forge Assets Library address is read as the forgevtt source and its folder");
+const t2 = folderTargets("https://assets.forge-vtt.com/abc123/my art/ukm", {});
+ok(t2.some((t) => t.source === "forgevtt" && t.path === "my art/ukm"), "even without Foundry's parser, a Forge address is understood");
+const t3 = folderTargets("worlds/kingmaker/ukm-art", { parse: () => ({ source: "data", current: "worlds/kingmaker/ukm-art" }) });
+ok(t3[0].source === "data" && t3[0].path === "worlds/kingmaker/ukm-art", "an ordinary Data folder stays as it is");

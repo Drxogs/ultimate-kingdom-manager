@@ -27,7 +27,7 @@ export class CustomEventForm extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = {
     banner: { template: `modules/${MODULE_ID}/templates/common/banner.hbs` },
-    form: { template: `modules/${MODULE_ID}/templates/setup/custom-event.hbs`, scrollable: [".ukm-setup-body"] },
+    form: { template: `modules/${MODULE_ID}/templates/setup/custom-event.hbs`, scrollable: [""] },
     footer: { template: "templates/generic/form-footer.hbs" }
   };
 

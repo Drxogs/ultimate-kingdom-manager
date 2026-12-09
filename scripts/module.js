@@ -23,6 +23,7 @@ import { clearAdventureLinks } from "./content/adventure-links.js";
 import { announceAnarchy, noteUnrest } from "./realm/standing.js";
 import { scanCustomArt } from "./apps/panorama-custom.js";
 import { applyRulerTitle } from "./realm/ruler-title.js";
+import { registerMapPictures } from "./integrations/map-pictures.js";
 
 const TEMPLATES = [
   "setup/setup.hbs",
@@ -230,6 +231,8 @@ Hooks.on("renderActorSheet", (app, html) => {
 Hooks.on("renderChatMessageHTML", (message, html) => bindFlatButtons(html));
 // A newly imported adventure can now be linked from story cards.
 for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEntryPage"]) Hooks.on(hook, () => clearAdventureLinks());
+
+registerMapPictures();
 
 Hooks.on("renderHexHUD", addHexHudLine);
 Hooks.on("renderKingmakerHexHUD", addHexHudLine);

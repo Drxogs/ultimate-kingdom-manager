@@ -4,6 +4,7 @@ import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
 import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
 import { CUSTOM_EVENTS, CUSTOM_EVENTS_BACKUP } from "./content/custom-events.js";
 import { PACING } from "./realm/pacing.js";
+import { MAP_SETTINGS, redrawMapPictures } from "./integrations/map-pictures.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -159,6 +160,23 @@ export function registerSettings() {
     filePicker: "folder",
     default: "",
     onChange: () => scanCustomArt()
+  });
+  world(MAP_SETTINGS.pictures, {
+    name: "UKM.Settings.MapPictures.Name",
+    hint: "UKM.Settings.MapPictures.Hint",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => redrawMapPictures()
+  });
+  game.settings.register(MODULE_ID, MAP_SETTINGS.names, {
+    name: "UKM.Settings.MapNames.Name",
+    hint: "UKM.Settings.MapNames.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => redrawMapPictures()
   });
   world(ART_SETTINGS.scale, {
     name: "UKM.Settings.ArtScale.Name",

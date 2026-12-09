@@ -64,24 +64,50 @@ function imageSize(src) {
   });
 }
 
+/**
+ * Where to look for a folder setting: the file source and path within it. Foundry's own parser knows the
+ * host's sources (on the Forge, a full Assets Library address becomes the forgevtt source and its path).
+ */
+export function folderTargets(folder, FP) {
+  const targets = [];
+  try {
+    const parsed = FP?.parse?.(folder);
+    if (parsed?.source && parsed.current !== undefined) targets.push({ source: parsed.source, path: parsed.current, options: parsed.bucket ? { bucket: parsed.bucket } : {} });
+  } catch {
+    // Fall through to the guesses below.
+  }
+  const forge = folder.match(/^https?:\/\/assets\.forge-vtt\.com\/[^/]+\/(.*)$/);
+  if (forge) targets.push({ source: "forgevtt", path: forge[1], options: {} });
+  for (const source of ["data", "forgevtt"]) targets.push({ source, path: folder, options: {} });
+  return targets;
+}
+
+let lastScan = 0;
+
+/** Look again if it's been a while: the GM may have added images since. Called when the manager opens. */
+export function rescanSoon() {
+  if (!game.user?.isGM || Date.now() - lastScan < 30000) return;
+  scanCustomArt({ quiet: true }).catch(() => null);
+}
+
 /** List the GM's folder and save what replaces what. GM only; an empty folder clears the list. */
 export async function scanCustomArt({ quiet = false } = {}) {
   if (!game.user?.isGM) return;
+  lastScan = Date.now();
   const folder = String(read(ART_SETTINGS.folder, "") ?? "").trim();
   const found = {};
   if (folder) {
     const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-    const sources = folder.startsWith("http") ? ["forgevtt", "s3", "data"] : ["data", "forgevtt"];
     let files = null;
-    for (const source of sources) {
+    for (const { source, path, options } of folderTargets(folder, FP)) {
       try {
-        const result = await FP.browse(source, folder);
+        const result = await FP.browse(source, path, options);
         if (result?.files) {
           files = result.files;
           break;
         }
       } catch {
-        // Try the next file source.
+        // Try the next way of reaching the folder.
       }
     }
     if (!files && !quiet) ui.notifications?.warn(game.i18n.localize("UKM.Settings.ArtFolder.NotFound"));
@@ -91,7 +117,8 @@ export async function scanCustomArt({ quiet = false } = {}) {
       const size = await imageSize(src);
       if (size) found[name] = { src, w: size[0], h: size[1] };
     }
-    if (files && !quiet) ui.notifications?.info(game.i18n.format("UKM.Settings.ArtFolder.Found", { n: Object.keys(found).length }));
+    if (files && !quiet) ui.notifications?.info(game.i18n.format("UKM.Settings.ArtFolder.Found", { n: Object.keys(found).length, files: files.length }));
+    console.log(`ultimate-kingdom-manager | panorama art: ${files ? files.length : "no"} files in "${folder}", ${Object.keys(found).length} used`, Object.keys(found));
   }
   // Only save when something changed, so a login doesn't re-render every window for nothing.
   if (JSON.stringify(found) !== JSON.stringify(read(ART_SETTINGS.found, {}))) await game.settings.set(MODULE_ID, ART_SETTINGS.found, found);

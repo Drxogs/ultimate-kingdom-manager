@@ -207,8 +207,8 @@ const OPS = {
     if (!getStoryEvents().some((e) => e.id === eventId)) return { ok: false, reason: "Unknown" };
     await updateRealm((realm) => {
       const marks = { ...(realm.storyDone ?? {}) };
-      if (done) marks[eventId] = game.time.worldTime;
-      else delete marks[eventId];
+      // Undo writes null rather than deleting: the realm is saved by merging, so a deleted key would come back.
+      marks[eventId] = done ? game.time.worldTime : null;
       realm.storyDone = marks;
     });
     return {};

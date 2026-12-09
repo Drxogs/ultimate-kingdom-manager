@@ -60,8 +60,15 @@ const pc = { uuid: "Actor.wes", name: "Wes", type: "character", isOwner: true, t
 const party = {
   id: "party", campaign: kingdom, members: [pc], level: 3,
   getFlag: (s, k) => flags[`${s}.${k}`],
-  setFlag: async (s, k, v) => { flags[`${s}.${k}`] = structuredClone(v); }
+  // Like Foundry: setFlag MERGES objects into what's stored (keys deleted from an object come back); arrays are replaced.
+  setFlag: async (s, k, v) => { flags[`${s}.${k}`] = mergeLikeFoundry(flags[`${s}.${k}`], structuredClone(v)); }
 };
+function mergeLikeFoundry(old, next) {
+  if (!old || typeof old !== "object" || Array.isArray(old) || !next || typeof next !== "object" || Array.isArray(next)) return next;
+  const out = { ...old };
+  for (const [key, value] of Object.entries(next)) out[key] = mergeLikeFoundry(old[key], value);
+  return out;
+}
 const users = [{ id: "gm", name: "GM", isGM: true, getFlag: () => null }];
 globalThis.game = {
   user: { id: "gm", isGM: true, isActiveGM: true },

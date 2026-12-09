@@ -20,4 +20,4 @@ In Module Settings, set **Panorama art folder** to a folder of your own images. 
 - Buildings stand on the bottom edge of their image, so crop off empty space below them.
 - Backgrounds always fill the frame and the river always runs across it, whatever their size.
 - Your images are drawn smoothly, not pixelated.
-- New files are picked up when you change the setting or the next time the GM logs in.
+- New files are picked up when you change the setting, and whenever the GM opens the Kingdom Manager.

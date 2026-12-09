@@ -57,6 +57,7 @@ import { canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, 
 import { readCsv, templateEvents, toCsv } from "../content/custom-csv.js";
 import { deleteCustomEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
 import { CustomEventForm } from "./custom-event-form.js";
+import { rescanSoon } from "./panorama-custom.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -387,6 +388,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   _onRender(context, options) {
+    rescanSoon();
     super._onRender?.(context, options);
     for (const fold of this.element.querySelectorAll("details[data-fold]")) {
       fold.addEventListener("toggle", () => writeFold(fold.dataset.fold, fold.open));
@@ -1265,7 +1267,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         hideDone: readFold("story-hide-done"),
         events: getStoryEvents()
           .filter((e) => storyChapter(e) === chapter)
-          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] !== undefined, doneDate: done[e.id] !== undefined ? formatDate(done[e.id]) : "" }))
+          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] != null, doneDate: done[e.id] != null ? formatDate(done[e.id]) : "" }))
           .filter((e) => !(e.done && readFold("story-hide-done")))
       },
       customEvents: getCustomEvents().map((e) => ({

@@ -12,6 +12,7 @@
   "game": "readonly",
   "foundry": "readonly",
   "Hooks": "readonly",
+      "PIXI": "readonly",
   "ui": "readonly",
   "CONFIG": "readonly",
   "CONST": "readonly",

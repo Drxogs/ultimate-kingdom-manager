@@ -15,9 +15,9 @@
       },
       "ArtFolder": {
         "Name": "Panorama art folder",
-        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-2.webp, homes-1-c.png …) replaces it; anything missing uses the pixel art. The names and sizes are listed in the module's art/panorama/CREDITS.md. Leave empty to use the pixel art. Images added later are picked up next time the GM logs in.",
+        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-2.webp, homes-1-c.png …) replaces it; anything missing uses the pixel art. The names and sizes are listed in the module's art/panorama/CREDITS.md. Leave empty to use the pixel art. Images you add later are picked up the next time the GM opens the Kingdom Manager.",
         "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
-        "Found": "Panorama art: {n} of your images replace the pixel art."
+        "Found": "Panorama art: {n} of the {files} images in the folder replace the pixel art. Files must be named like the module's (bg-plains.png, faith-2.png …)."
       },
       "ArtScale": {
         "Name": "Panorama art scale",
@@ -65,6 +65,14 @@
       "MatterDays": {
         "Name": "Desk matters: days between draws",
         "Hint": "7 (the standard): one desk matter at the start of each week. Lower draws them every 4, 5 or 6 days instead."
+      },
+      "MapPictures": {
+        "Name": "Settlement pictures on the map",
+        "Hint": "Draw a picture of each settlement on its hex on the Stolen Lands map, growing with its Homes (huts, tenements, neighbourhoods, boroughs). Turn off to keep the map as it is for everyone."
+      },
+      "MapNames": {
+        "Name": "Settlement names on the map",
+        "Hint": "Show each settlement's name under its picture on the Stolen Lands map. This is your own choice and doesn't change what others see."
       }
     },
     "Setup": {

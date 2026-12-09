@@ -41,7 +41,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = {
     banner: { template: `modules/${MODULE_ID}/templates/common/banner.hbs` },
-    form: { template: `modules/${MODULE_ID}/templates/setup/setup.hbs`, scrollable: [".ukm-setup-body"] },
+    form: { template: `modules/${MODULE_ID}/templates/setup/setup.hbs`, scrollable: [""] },
     footer: { template: "templates/generic/form-footer.hbs" }
   };
 
@@ -52,8 +52,19 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** Ticking an advisor as known, or changing a seat's holder or advisor, redraws the seat lists straight away, keeping the rest of the form. */
+  // Keep the scroll position across re-renders (ticking a box or changing an advisor's desks redraws the window).
+  #scrollTop = 0;
+
+  async _preRender(context, options) {
+    await super._preRender?.(context, options);
+    const body = this.element?.querySelector?.(".ukm-setup-body");
+    if (body) this.#scrollTop = body.scrollTop;
+  }
+
   _onRender(context, options) {
     super._onRender?.(context, options);
+    const body = this.element.querySelector(".ukm-setup-body");
+    if (body && this.#scrollTop) body.scrollTop = this.#scrollTop;
     for (const box of this.element.querySelectorAll('input[name^="advisors."][name$=".known"], select[name^="seats."][name$=".holder"], select[name^="seats."][name$=".companion"]')) {
       box.addEventListener("change", () => {
         this.#draft = foundry.utils.expandObject(new foundry.applications.ux.FormDataExtended(this.element).object);
