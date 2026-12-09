@@ -32,8 +32,23 @@ function inCombat() {
   return game.combats?.some((c) => c.started) ?? false;
 }
 
+let shownDay = null;
+let redraw = null;
+
+/** Days left on cards count down: redraw the manager for everyone when the day changes. */
+function redrawOnNewDay() {
+  const day = Math.floor(game.time.worldTime / secondsPerDay());
+  if (day === shownDay) return;
+  shownDay = day;
+  clearTimeout(redraw);
+  redraw = setTimeout(() => import("../apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.()), 300);
+}
+
 export function registerClock() {
-  Hooks.on("updateWorldTime", () => tick());
+  Hooks.on("updateWorldTime", () => {
+    redrawOnNewDay();
+    tick();
+  });
   Hooks.on("deleteCombat", () => tick());
   Hooks.on("updateCombat", (combat, changes) => {
     if ("round" in changes && !combat.started) tick();
