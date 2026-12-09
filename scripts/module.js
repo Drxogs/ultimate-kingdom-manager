@@ -22,6 +22,7 @@ import { bindFlatButtons } from "./realm/flat.js";
 import { clearAdventureLinks } from "./content/adventure-links.js";
 import { announceAnarchy, noteUnrest } from "./realm/standing.js";
 import { scanCustomArt } from "./apps/panorama-custom.js";
+import { applyRulerTitle } from "./realm/ruler-title.js";
 
 const TEMPLATES = [
   "setup/setup.hbs",
@@ -49,6 +50,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
+  applyRulerTitle();
   await preloadData();
   startLeader();
   registerRequests();

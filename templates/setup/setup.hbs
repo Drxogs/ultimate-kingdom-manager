@@ -32,6 +32,11 @@
       </select>
       <p class="hint">{{localize "UKM.Setup.RulerHint"}}</p>
     </div>
+    <div class="form-group">
+      <label>{{localize "UKM.Setup.RulerTitle"}}</label>
+      <input type="text" name="rulerTitle" value="{{rulerTitle}}" maxlength="40" placeholder="{{localize "UKM.Setup.RulerTitlePlaceholder"}}">
+      <p class="hint">{{localize "UKM.Setup.RulerTitleHint"}}</p>
+    </div>
     <p class="hint">{{#if kingdomActive}}{{localize "UKM.Setup.KingdomHint"}}{{else}}{{localize "UKM.Setup.KingdomNew"}}{{/if}}</p>
   </section>
 

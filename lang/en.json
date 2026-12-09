@@ -105,6 +105,9 @@
       "KingdomHint": "The kingdom's numbers (Unrest, Ruin, Fame, level) are kept by the Kingdom Manager, not the PF2e kingdom sheet.",
       "Ruler": "Ruler",
       "RulerHint": "One player character wears the crown. The ruler isn't a seat: they also hold whatever seat they sit in, and they get the royal powers (Realm tab, The crown).",
+      "RulerTitle": "Ruler's title",
+      "RulerTitlePlaceholder": "Ruler",
+      "RulerTitleHint": "What the realm calls its ruler: First Councillor, High Priestess, Speaker of the Guilds. Leave empty for Ruler. Only the name changes: one character still holds the crown, and can still step down.",
       "CapitalName": "Capital's name",
       "WantsAdvisor": "A companion who suits this seat is available: they'd roll better than a hired advisor.",
       "AutoHired": "Hired advisor (until a companion is chosen)"

@@ -1,6 +1,7 @@
 import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
 import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
+import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -97,6 +98,17 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: false
+  });
+
+  // What the realm calls its ruler (set in Setup).
+  world(RULER_TITLE, {
+    config: false,
+    type: String,
+    default: "",
+    onChange: (value) => {
+      applyRulerTitle(value);
+      import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.());
+    }
   });
 
   // The GM's own panorama art (see panorama-custom.js): a folder, its scale, and what was found in it.

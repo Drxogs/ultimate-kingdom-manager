@@ -9,6 +9,7 @@ import { StoryImportApp } from "./story-import-app.js";
 import { MidCampaignApp } from "./midcampaign-app.js";
 import { isKnownAdvisor } from "../realm/rules.js";
 import { SHEET_CLASSES, UkmDialog, bannerContext } from "./dialog.js";
+import { RULER_TITLE, rulerTitle } from "../realm/ruler-title.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -150,6 +151,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       kingdomName: this.#draft?.kingdomName ?? kingdom?.name ?? "",
       ruler: this.#draft?.ruler ?? getRealm().kingdom?.ruler ?? "",
       rulerChoices: actorChoices,
+      rulerTitle: this.#draft?.rulerTitle ?? rulerTitle(),
       capital: (getRealm().settlements ?? []).find((s) => s.capital)?.name ?? null,
       buttons: [{ type: "submit", icon: "fa-solid fa-check", label: "UKM.Setup.Save" }]
     };
@@ -161,6 +163,8 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
     await setSetting(SETTINGS.pinsShown, !!data.pinsShown);
     await setSetting(SETTINGS.raiseDead, !!data.raiseDead);
     await setSetting(SETTINGS.rollDice, !!data.rollDice);
+    const title = String(data.rulerTitle ?? "").trim().slice(0, 40);
+    if (title !== rulerTitle()) await game.settings.set(MODULE_ID, RULER_TITLE, title);
     if (data.advisors) {
       const attitudes = {};
       const known = {};
