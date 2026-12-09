@@ -1183,6 +1183,13 @@
         "UndoRemoveHint": "Brings back the {n} events removed on {when}.",
         "Undone": "Your events are back as they were."
       }
+    },
+    "Month": {
+      "Title": "Monthly Events",
+      "Text": "The first day of {month} brings new challenges and events.",
+      "Quiet": "The first day of {month} begins quietly.",
+      "More": "and {n} more",
+      "Open": "Open the desks"
     }
   }
 }

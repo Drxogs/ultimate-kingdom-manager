@@ -859,3 +859,10 @@
 .ukm-setup .ukm-advisor-seats a:hover { opacity: 1; }
 .ukm-dialog .ukm-seat-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 1rem; margin: 0.4rem 0; }
 .ukm-dialog .ukm-seat-box { display: flex; align-items: center; gap: 0.35rem; }
+
+/* First-of-the-month chat card. */
+.ukm-chat.ukm-month h3 i { color: #a98f39; }
+.ukm-chat.ukm-month .ukm-month-list { margin: 0.1rem 0 0.4rem; padding-left: 1.1rem; }
+.ukm-chat.ukm-month .ukm-month-more { list-style: none; margin-left: -1.1rem; font-style: italic; opacity: 0.8; }
+.ukm-chat.ukm-month .ukm-month-open { width: 100%; }
+.ukm-chat.ukm-month .ukm-month-open i { color: #a98f39; }

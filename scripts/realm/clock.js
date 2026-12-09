@@ -20,6 +20,7 @@ import { kingdomPerks } from "./tracks.js";
 import { applyEffects, EffectContext } from "./effects.js";
 import { monthlyStanding, setUnrest } from "./standing.js";
 import { customPace, isDue, takeDue } from "./pacing.js";
+import { announceMonth } from "./month-card.js";
 
 const MAX_CATCH_UP_WEEKS = 26;
 const MAX_MATTERS_PER_TICK = 2;
@@ -101,6 +102,7 @@ export async function tick() {
     await syncPins();
 
     if (newMonth && getSetting(SETTINGS.council)) await announceCouncil();
+    if (newMonth && hasCapital()) await announceMonth(drawn).catch((err) => console.error(`${MODULE_ID} |`, err));
     if (newMonth) Hooks.callAll(`${MODULE_ID}.newMonth`, { month, drawn });
   } finally {
     running = false;

@@ -24,6 +24,7 @@ import { announceAnarchy, noteUnrest } from "./realm/standing.js";
 import { scanCustomArt } from "./apps/panorama-custom.js";
 import { applyRulerTitle } from "./realm/ruler-title.js";
 import { registerMapPictures } from "./integrations/map-pictures.js";
+import { bindOpenButtons } from "./realm/month-card.js";
 
 const TEMPLATES = [
   "setup/setup.hbs",
@@ -228,7 +229,10 @@ Hooks.on("renderActorSheet", (app, html) => {
 });
 
 // Flat-check buttons in chat: any player can roll them.
-Hooks.on("renderChatMessageHTML", (message, html) => bindFlatButtons(html));
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  bindFlatButtons(html);
+  bindOpenButtons(html);
+});
 // A newly imported adventure can now be linked from story cards.
 for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEntryPage"]) Hooks.on(hook, () => clearAdventureLinks());
 
