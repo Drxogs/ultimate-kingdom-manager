@@ -428,7 +428,11 @@
 .ukm-sheet .ukm-done-tag { font-size: 0.8em; padding: 0 0.35em; border-radius: 3px; background: rgba(60, 110, 60, 0.15); color: #2f5d2f; white-space: nowrap; }
 .ukm-sheet .ukm-gm-custom-row { display: flex; gap: 0.25rem; }
 .ukm-sheet .ukm-gm-custom-row button:last-child { flex: 0 0 auto; width: auto; }
-.ukm-sheet .ukm-gm-custom-new { width: auto; margin-top: 0.3rem; }
+.ukm-sheet .ukm-gm-custom-tools { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+.ukm-sheet .ukm-gm-custom-tools button { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-gm-custom-undo { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.ukm-sheet .ukm-gm-custom-undo button { flex: 0 0 auto; width: auto; }
+.ukm-dialog .ukm-csv-problems { max-height: 14rem; overflow-y: auto; margin: 0.2rem 0 0.5rem 1.1rem; padding: 0; }
 .ukm-custom-event .ukm-custom-legend { margin: 0.2rem 0 0.6rem 1.1rem; padding: 0; }
 .ukm-custom-event .ukm-custom-legend li { margin: 0.1rem 0; }
 .ukm-custom-event .ukm-custom-result { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem 0.5rem; border: 1px solid rgba(186, 169, 145, 0.8); border-radius: 4px; }

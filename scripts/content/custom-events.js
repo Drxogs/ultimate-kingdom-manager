@@ -7,6 +7,8 @@ import { KINGDOM_SKILLS, MODULE_ID, RUINS, SEATS } from "../constants.js";
  * task for the GM for anything else, and tell chat what happened.
  */
 export const CUSTOM_EVENTS = "customEvents";
+/** The list as it was before the last bulk change (an import or Remove all), for Undo. */
+export const CUSTOM_EVENTS_BACKUP = "customEventsBackup";
 export const DEGREES = ["criticalSuccess", "success", "failure", "criticalFailure"];
 export const PLACEMENTS = {
   kingdom: { type: "kingdom" },
@@ -144,4 +146,54 @@ export async function saveCustomEvent(event) {
 
 export async function deleteCustomEvent(id) {
   await game.settings.set(MODULE_ID, CUSTOM_EVENTS, getCustomEvents().filter((e) => e.id !== id));
+}
+
+/** What Undo would put back, if anything: { what, count, time, events }. */
+export function getCustomBackup() {
+  try {
+    const backup = game.settings.get(MODULE_ID, CUSTOM_EVENTS_BACKUP);
+    return backup?.events ? backup : null;
+  } catch {
+    return null;
+  }
+}
+
+async function replaceAll(events, what, count) {
+  await game.settings.set(MODULE_ID, CUSTOM_EVENTS_BACKUP, { what, count, time: Date.now(), events: getCustomEvents() });
+  await game.settings.set(MODULE_ID, CUSTOM_EVENTS, [...events].sort((a, b) => a.name.localeCompare(b.name)));
+}
+
+/**
+ * Add imported events. One with the same name as an event already there (any letter case) replaces it and
+ * keeps its id, so cards already on a desk still find it. Returns how many were added and replaced.
+ */
+export function mergeImported(existing, imported) {
+  const byName = new Map(existing.map((e) => [e.name.trim().toLowerCase(), e]));
+  let replaced = 0;
+  for (const event of imported) {
+    const key = event.name.trim().toLowerCase();
+    const old = byName.get(key);
+    if (old) replaced++;
+    byName.set(key, old ? { ...event, id: old.id } : event);
+  }
+  return { events: [...byName.values()], added: imported.length - replaced, replaced };
+}
+
+export async function importCustomEvents(imported) {
+  const merged = mergeImported(getCustomEvents(), imported);
+  await replaceAll(merged.events, "import", imported.length);
+  return merged;
+}
+
+export async function removeAllCustomEvents() {
+  await replaceAll([], "removeAll", getCustomEvents().length);
+}
+
+/** Put the list back as it was before the last import or Remove all. */
+export async function undoCustomBulk() {
+  const backup = getCustomBackup();
+  if (!backup) return false;
+  await game.settings.set(MODULE_ID, CUSTOM_EVENTS, backup.events);
+  await game.settings.set(MODULE_ID, CUSTOM_EVENTS_BACKUP, {});
+  return true;
 }

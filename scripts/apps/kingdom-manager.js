@@ -54,7 +54,8 @@ import { UkmDialog } from "./dialog.js";
 import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
 import { canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
-import { deleteCustomEvent, getCustomEvents } from "../content/custom-events.js";
+import { readCsv, templateEvents, toCsv } from "../content/custom-csv.js";
+import { deleteCustomEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
 import { CustomEventForm } from "./custom-event-form.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -170,6 +171,11 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       customEdit: (event, target) => new CustomEventForm({ eventId: target.dataset.eventId }).render(true),
       customPut: KingdomManager.#customPut,
       customDelete: KingdomManager.#customDelete,
+      customTemplate: () => foundry.utils.saveDataToFile(toCsv(templateEvents()), "text/csv", "kingdom-events-template.csv"),
+      customExport: () => foundry.utils.saveDataToFile(toCsv(getCustomEvents()), "text/csv", "kingdom-events.csv"),
+      customImport: KingdomManager.#customImport,
+      customRemoveAll: KingdomManager.#customRemoveAll,
+      customUndo: KingdomManager.#customUndo,
       logEdit: KingdomManager.#logEdit,
       logDelete: KingdomManager.#logDelete,
       logAdd: KingdomManager.#logAdd,
@@ -1241,6 +1247,15 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         seatLabel: game.i18n.localize(`UKM.Seat.${e.seat}`),
         weightLabel: e.weight ? game.i18n.localize(`UKM.Custom.Weight.${e.weight}`) : game.i18n.localize("UKM.Custom.Never")
       })),
+      customBackup: (() => {
+        const b = getCustomBackup();
+        if (!b) return null;
+        const when = new Date(b.time).toLocaleString();
+        return {
+          label: game.i18n.localize(b.what === "removeAll" ? "UKM.Custom.Csv.UndoRemove" : "UKM.Custom.Csv.UndoImport"),
+          hint: game.i18n.format(b.what === "removeAll" ? "UKM.Custom.Csv.UndoRemoveHint" : "UKM.Custom.Csv.UndoImportHint", { n: b.count, when, back: b.events.length })
+        };
+      })(),
       deckEvents: getEvents()
         .slice()
         .sort((x, y) => x.name.localeCompare(y.name))
@@ -1268,6 +1283,63 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       rejectClose: false
     });
     if (yes) await deleteCustomEvent(found.id);
+  }
+
+  /** A problem from reading the sheet, in words: "row 5: Desk, Failure: Unrest". */
+  static #csvProblem(p) {
+    const L = (k) => game.i18n.localize(k);
+    const what = p.what.map((w) => {
+      if (w === "Empty" || w === "NoHeader") return L(`UKM.Custom.Csv.${w}`);
+      const [degree, field] = w.split(".");
+      return field ? `${L(`UKM.Degree.${degree}`)}: ${L(`UKM.Custom.Field.${field}`)}` : L(`UKM.Custom.Field.${w}`);
+    });
+    const name = p.name ? ` (${Handlebars.escapeExpression(p.name)})` : "";
+    return `<li>${game.i18n.format("UKM.Custom.Csv.Row", { n: p.row })}${name}: ${what.join(", ")}</li>`;
+  }
+
+  /** Pick a CSV, show what it holds and what's wrong with it, and import the good rows if the GM says so. */
+  static async #customImport() {
+    const file = await new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".csv,text/csv";
+      input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
+      input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+    if (!file) return;
+    const { events, problems } = readCsv(await file.text());
+    const L = (k, d) => (d ? game.i18n.format(`UKM.Custom.Csv.${k}`, d) : game.i18n.localize(`UKM.Custom.Csv.${k}`));
+    const { added, replaced } = mergeImported(getCustomEvents(), events);
+    const problemList = problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : "";
+    if (!events.length) {
+      await UkmDialog.prompt({ window: { title: L("ImportTitle") }, content: `<p>${L("NothingToImport")}</p>${problemList}`, rejectClose: false });
+      return;
+    }
+    const summary = `<p>${L("Ready", { n: events.length, added, replaced })}</p>${problemList}<p class="hint">${L("UndoNote")}</p>`;
+    const yes = await UkmDialog.confirm({
+      window: { title: L("ImportTitle") },
+      content: summary,
+      yes: { label: L("ImportGo", { n: events.length }) },
+      rejectClose: false
+    });
+    if (!yes) return;
+    const result = await importCustomEvents(events);
+    ui.notifications.info(L("Imported", { added: result.added, replaced: result.replaced }));
+  }
+
+  static async #customRemoveAll() {
+    const n = getCustomEvents().length;
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Custom.Csv.RemoveAll") },
+      content: `<p>${game.i18n.format("UKM.Custom.Csv.RemoveAllConfirm", { n })}</p>`,
+      rejectClose: false
+    });
+    if (yes) await removeAllCustomEvents();
+  }
+
+  static async #customUndo() {
+    if (await undoCustomBulk()) ui.notifications.info(game.i18n.localize("UKM.Custom.Csv.Undone"));
   }
 
   /** The Chronicle entry a button belongs to: its place in the log and its time, which guards against a log that moved. */

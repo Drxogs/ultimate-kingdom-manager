@@ -2,7 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
 import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
 import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
-import { CUSTOM_EVENTS } from "./content/custom-events.js";
+import { CUSTOM_EVENTS, CUSTOM_EVENTS_BACKUP } from "./content/custom-events.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -106,6 +106,13 @@ export function registerSettings() {
     config: false,
     type: Array,
     default: [],
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+
+  world(CUSTOM_EVENTS_BACKUP, {
+    config: false,
+    type: Object,
+    default: {},
     onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
   });
 

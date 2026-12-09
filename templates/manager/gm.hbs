@@ -90,5 +90,19 @@
     {{else}}
       <p class="hint">{{localize "UKM.Custom.None"}}</p>
     {{/if}}
-    <button type="button" class="ukm-gm-custom-new" data-action="customNew"><i class="fa-solid fa-feather"></i> {{localize "UKM.Custom.New"}}</button>
+    <div class="ukm-gm-custom-tools">
+      <button type="button" data-action="customNew"><i class="fa-solid fa-feather"></i> {{localize "UKM.Custom.New"}}</button>
+      <button type="button" data-action="customTemplate" data-tooltip="{{localize "UKM.Custom.Csv.TemplateHint"}}"><i class="fa-solid fa-file-csv"></i> {{localize "UKM.Custom.Csv.Template"}}</button>
+      <button type="button" data-action="customImport" data-tooltip="{{localize "UKM.Custom.Csv.ImportHint"}}"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Custom.Csv.Import"}}</button>
+      {{#if customEvents.length}}
+        <button type="button" data-action="customExport" data-tooltip="{{localize "UKM.Custom.Csv.ExportHint"}}"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Custom.Csv.Export"}}</button>
+        <button type="button" data-action="customRemoveAll"><i class="fa-solid fa-trash-can"></i> {{localize "UKM.Custom.Csv.RemoveAll"}}</button>
+      {{/if}}
+    </div>
+    {{#if customBackup}}
+      <div class="ukm-gm-custom-undo">
+        <button type="button" data-action="customUndo"><i class="fa-solid fa-rotate-left"></i> {{customBackup.label}}</button>
+        <span class="hint">{{customBackup.hint}}</span>
+      </div>
+    {{/if}}
 </section>

@@ -1085,7 +1085,8 @@
         "income": "Income",
         "ruin": "Ruin",
         "gm": "Note for the GM",
-        "story": "What happened (chat)"
+        "story": "What happened (chat)",
+        "Empty": "the file is empty"
       },
       "Hint": {
         "Name": "The card's title, as players see it on the desk and in chat.",
@@ -1113,7 +1114,7 @@
         "criticalFailure": "Missed by 10 or more."
       },
       "Your": "Your events",
-      "YourHint": "Kingdom events you've made yourself. They join the monthly draw at the frequency you set, and you can put any of them on a desk now.",
+      "YourHint": "Kingdom events you've made yourself. They join the monthly draw at the frequency you set, and you can put any of them on a desk now. To make a lot at once, download the template, fill it in with a spreadsheet and import it.",
       "New": "New event",
       "Edit": "Edit",
       "Delete": "Delete",
@@ -1121,7 +1122,32 @@
       "DeleteTitle": "Delete event",
       "DeleteConfirm": "Delete {name}? Cards already on a desk stay until they're resolved.",
       "None": "No events of your own yet.",
-      "Never": "only when you put it on a desk"
+      "Never": "only when you put it on a desk",
+      "Csv": {
+        "Template": "Download template",
+        "TemplateHint": "A spreadsheet (CSV) with a column for every field of the form and two filled-in examples. Open it in Excel, Google Sheets or LibreOffice, add one row per event using the same words the form shows (Emissary, Statecraft, Hard, The capital, Sometimes), save it as CSV and import it.",
+        "Import": "Import from CSV",
+        "ImportHint": "Read a filled-in template. You'll see what's in it, and anything wrong with it, before anything is saved.",
+        "Export": "Export to CSV",
+        "ExportHint": "All your events in the template's format: to edit in a spreadsheet and import back, to keep a copy, or to share with another GM.",
+        "RemoveAll": "Remove all my events",
+        "RemoveAllConfirm": "Remove all {n} of your events? Cards already on a desk stay until they're resolved. You can undo this.",
+        "ImportTitle": "Import kingdom events",
+        "Ready": "{n} events are ready: {added} new and {replaced} replacing an event with the same name.",
+        "Skipped": "{n} rows have a problem and will be left out:",
+        "Row": "Row {n}",
+        "NothingToImport": "There's nothing in this file that can be imported.",
+        "Empty": "the file is empty",
+        "NoHeader": "no Name column: is this the template?",
+        "ImportGo": "Import {n}",
+        "UndoNote": "You can undo the import afterwards.",
+        "Imported": "Imported: {added} new events, {replaced} replaced.",
+        "UndoImport": "Undo last import",
+        "UndoImportHint": "Puts your events back as they were before importing {n} on {when} ({back} events).",
+        "UndoRemove": "Undo Remove all",
+        "UndoRemoveHint": "Brings back the {n} events removed on {when}.",
+        "Undone": "Your events are back as they were."
+      }
     }
   }
 }
