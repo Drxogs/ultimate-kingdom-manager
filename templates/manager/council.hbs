@@ -6,7 +6,7 @@
       <ul class="ukm-royal-powers">
         {{#each crown.powers}}
           <li data-power="{{power}}">
-            <strong>{{name}}</strong> <span class="ukm-tag {{#unless left}}spent{{/unless}}">{{#if left}}{{localize "UKM.Royal.Ready"}}{{else}}{{localize "UKM.Royal.Used"}}{{/if}}</span>
+            <strong>{{name}}</strong> <span class="ukm-tag {{#unless left}}spent{{/unless}}{{#if afterTurn}} spent{{/if}}">{{#if left}}{{#if afterTurn}}{{localize "UKM.Turn.NextTurn"}}{{else}}{{localize "UKM.Royal.Ready"}}{{/if}}{{else}}{{localize "UKM.Royal.Used"}}{{/if}}</span>
             <span class="hint">{{hint}}</span>
             {{#if button}}<button type="button" class="ukm-rank-up" data-action="royalCourt"><i class="fa-solid fa-crown"></i> {{localize "UKM.Royal.HoldCourt"}}</button>{{/if}}
           </li>

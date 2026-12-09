@@ -21,6 +21,7 @@ import { applyEffects, EffectContext } from "./effects.js";
 import { monthlyStanding, setUnrest } from "./standing.js";
 import { customPace, isDue, takeDue } from "./pacing.js";
 import { announceMonth } from "./month-card.js";
+import { closeTurn } from "./turn.js";
 
 const MAX_CATCH_UP_WEEKS = 26;
 const MAX_MATTERS_PER_TICK = 2;
@@ -68,6 +69,9 @@ export async function tick() {
       await syncPins();
       return;
     }
+
+    // Kingdom turns: last month's plans that were never submitted are rolled as last month's work.
+    if (newMonth) await closeTurn();
 
     let drawn = [];
     let unrest = 0;
@@ -164,6 +168,8 @@ function runWeek(realm) {
 
 function isExpiring(card, now) {
   if (!["open", "assigned"].includes(card.status) || card.deadline > now) return false;
+  // A card planned for the turn is rolled when its time runs out instead (see resolveDue).
+  if (card.status === "assigned" && card.waitsForTurn) return false;
   return !(card.status === "assigned" && card.workUntil && card.workUntil <= card.deadline);
 }
 

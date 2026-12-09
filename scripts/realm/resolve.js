@@ -12,6 +12,7 @@ import { isLeader } from "./leader.js";
 import { eventSpecials, structureModifiers } from "./settlements.js";
 import { chatClass, chatKicker } from "./chat-style.js";
 import { inAnarchy } from "./standing.js";
+import { currentTurn, spendWorker, spentThisTurn, turnCard } from "./turn.js";
 
 const ACTIVE = ["open", "assigned", "rolled"];
 
@@ -34,7 +35,7 @@ export function cardLevelMod(card, realm = getRealm()) {
   return (stage?.mod ?? event?.mod ?? 0) + (realm.levelModBoosts?.[card.eventId] ?? 0) + eventSpecials(realm, card).dc;
 }
 
-function assigneeKey(assignee) {
+export function assigneeKey(assignee) {
   if (!assignee) return null;
   return assignee.type === "pc" ? assignee.actorUuid : `seat:${assignee.seat}`;
 }
@@ -128,6 +129,12 @@ export async function assignCard(request) {
 
   const busy = busyWith(realm, assigneeKey(assignee));
   if (busy) return { ok: false, reason: "Busy", data: { name: assignee.name, card: busy.name } };
+  // Kingdom turns: each advisor and character takes on one card a month.
+  const onTurn = turnCard(card);
+  if (onTurn && spentThisTurn(realm, assigneeKey(assignee))) return { ok: false, reason: "Spent", data: { name: assignee.name } };
+  // Before the turn is submitted the card waits for it; after, it's handled on the spot.
+  const waits = onTurn && !currentTurn(realm).submitted;
+  const now = onTurn && !waits;
 
   const days = card.project?.days ?? cardWorkDays(cardLevelMod(card, realm));
   await updateRealm((r) => {
@@ -136,16 +143,19 @@ export async function assignCard(request) {
     target.status = "assigned";
     target.assignee = { ...assignee, by: user.id };
     target.assignedAt = game.time.worldTime;
-    target.workUntil = game.time.worldTime + days * secondsPerDay();
+    target.workDays = days;
+    target.waitsForTurn = waits;
+    target.workUntil = onTurn ? null : game.time.worldTime + days * secondsPerDay();
     addLog(r, { type: "card-assigned", card: card.id, seat: card.seat, text: `${card.name} — ${assignee.name}` });
   });
   if (assignee.helping) {
     await ChatMessage.create({
       speaker: { alias: getKingdom()?.name || game.i18n.localize("UKM.Manager.Unnamed") },
-      content: `<div class="ukm-chat${chatClass(card)}">${chatKicker(card)}<h3>${Handlebars.escapeExpression(card.name)}</h3><p>${game.i18n.format("UKM.Card.HelpingChat", { name: Handlebars.escapeExpression(assignee.name), seat: game.i18n.localize(`UKM.Seat.${card.seat}`), days })}</p></div>`
+      content: `<div class="ukm-chat${chatClass(card)}">${chatKicker(card)}<h3>${Handlebars.escapeExpression(card.name)}</h3><p>${game.i18n.format(onTurn ? "UKM.Card.HelpingChatTurn" : "UKM.Card.HelpingChat", { name: Handlebars.escapeExpression(assignee.name), seat: game.i18n.localize(`UKM.Seat.${card.seat}`), days })}</p></div>`
     });
   }
-  return { ok: true, days };
+  if (now) await rollCard(card.id);
+  return { ok: true, days, turn: onTurn ? (waits ? "waits" : "now") : null };
 }
 
 export async function unassignCard({ cardId, userId }) {
@@ -157,6 +167,7 @@ export async function unassignCard({ cardId, userId }) {
     target.status = "open";
     target.assignee = null;
     target.workUntil = null;
+    target.waitsForTurn = false;
   });
   return { ok: true };
 }
@@ -548,7 +559,8 @@ async function finish(card, degreeName, ctx, check) {
  * still be rerolled from its chat card; it applies when accepted, when a
  * reroll comes in, or a day later.
  */
-export async function rollCard(cardId) {
+/** Roll an assigned card. spend: count it as this month's work for whoever did it (kingdom turns). */
+export async function rollCard(cardId, { spend = true } = {}) {
   const original = getRealm().cards.find((c) => c.id === cardId);
   if (!original || original.status !== "assigned") return null;
 
@@ -558,7 +570,9 @@ export async function rollCard(cardId) {
     check = await rollCheck(card, realm);
     if (!check) return;
     card.status = "rolled";
+    card.waitsForTurn = false;
     card.pendingRoll = { ...check, rolledAt: game.time.worldTime };
+    if (spend && turnCard(card)) spendWorker(realm, assigneeKey(card.assignee));
   });
   if (!check) {
     ui.notifications.warn(loc("RollFailed", { name: original.name }));
@@ -741,6 +755,9 @@ export async function resolveDue() {
   const now = game.time.worldTime;
   const due = getRealm().cards.filter((c) => c.status === "assigned" && c.workUntil && c.workUntil <= now);
   for (const card of due.sort((a, b) => a.workUntil - b.workUntil)) await rollCard(card.id);
+  // Kingdom turns: a planned card whose time runs out before the turn is submitted is rolled then.
+  const late = getRealm().cards.filter((c) => c.status === "assigned" && c.waitsForTurn && c.deadline <= now);
+  for (const card of late) await rollCard(card.id);
   const waiting = getRealm().cards.filter((c) => c.status === "rolled" && c.pendingRoll && c.pendingRoll.rolledAt + secondsPerDay() <= now);
   for (const card of waiting) await acceptRoll(card.id);
 }

@@ -16,6 +16,24 @@
         </div>
       </div>
   {{/unless}}
+  {{#if turn}}
+    <section class="ukm-turn {{#if turn.submitted}}done{{/if}}">
+      <header><i class="fa-solid fa-chess-rook"></i> {{turn.title}}</header>
+      <p class="hint">{{turn.text}}</p>
+      {{#unless turn.submitted}}
+        <div class="ukm-turn-ready">
+          <span class="hint">{{localize "UKM.Turn.Ready"}}</span>
+          {{#each turn.desks}}
+            <button type="button" class="ukm-turn-desk {{#if ready}}ready{{/if}}" data-action="turnReady" data-seat="{{seat}}" {{#unless canToggle}}disabled{{/unless}} aria-pressed="{{#if ready}}true{{else}}false{{/if}}"><i class="fa-{{#if ready}}solid fa-circle-check{{else}}regular fa-circle{{/if}}"></i> {{label}}</button>
+          {{/each}}
+        </div>
+        <div class="ukm-turn-actions">
+          {{#if turn.canCourt}}<button type="button" class="ukm-royal-btn" data-action="royalCourt" data-tooltip="{{localize "UKM.Royal.CourtHint"}}"><i class="fa-solid fa-crown"></i> {{localize "UKM.Royal.HoldCourt"}}</button>{{/if}}
+          {{#if turn.canSubmit}}<button type="button" class="ukm-turn-submit" data-action="submitTurn"><i class="fa-solid fa-chess-rook"></i> {{localize "UKM.Turn.Submit"}}</button>{{/if}}
+        </div>
+      {{/unless}}
+    </section>
+  {{/if}}
   <div class="ukm-desk-columns">
   {{#each deskColumns as |column|}}
   <div class="ukm-desk-column">
@@ -81,7 +99,7 @@
               {{#if isAssigned}}
                 <p class="ukm-working">
                   <i class="fa-solid {{#if assigneePersonal}}fa-user{{else}}fa-user-tie{{/if}}"></i>
-                  {{localize "UKM.Card.Working" name=assigneeName days=workDays}}
+                  {{#if waitingTurn}}{{localize "UKM.Card.WaitingTurn" name=assigneeName}}{{else}}{{localize "UKM.Card.Working" name=assigneeName days=workDays}}{{/if}}
                   {{#if helping}}<span class="ukm-tag">{{localize "UKM.Card.Helping"}}</span>{{/if}}
                   {{#if currentOdds}}<span class="ukm-odds {{currentOdds.key}}" data-tooltip="{{currentOdds.detail}}">{{currentOdds.label}}</span>{{/if}}
                 </p>
@@ -96,6 +114,7 @@
                 <p class="ukm-working"><i class="fa-solid fa-dice-d20"></i> {{localize "UKM.Card.Rolled" name=assigneeName result=rolledResult}}</p>
               {{/if}}
               {{#if advisorBusy}}<p class="hint">{{localize "UKM.Card.AdvisorBusy"}}</p>{{/if}}
+              {{#if advisorSpent}}<p class="hint">{{localize "UKM.Card.AdvisorSpent"}}</p>{{/if}}
               {{#unless isAudience}}
               <details class="ukm-outcomes">
                 <summary>{{localize "UKM.Card.Outcomes"}}</summary>

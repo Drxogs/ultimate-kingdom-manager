@@ -11,11 +11,12 @@ import { fundProposal, proposeProject, rejectProposal, voteProposal } from "./co
 import { chooseRankUp, startRankUp } from "./ranks.js";
 import { foundCapital } from "./settlements.js";
 import { resolveFlat } from "./flat.js";
+import { setTurnReady, submitTurn } from "./turn.js";
 
 const SOCKET = `module.${MODULE_ID}`;
 const TIMEOUT = 15000;
 const SLOW_TIMEOUT = 180000;
-const SLOW = new Set(["tapTreasury", "gm"]);
+const SLOW = new Set(["tapTreasury", "gm", "submitTurn"]);
 
 const HANDLERS = {
   assign: assignCard,
@@ -42,6 +43,8 @@ const HANDLERS = {
   royalCharge,
   useFavour,
   abdicate,
+  submitTurn,
+  turnReady: setTurnReady,
   requestService
 };
 
@@ -77,7 +80,10 @@ async function handle(action, payload) {
 function report(result, action) {
   if (result?.ok) {
     if (result.notice) ui.notifications.info(result.notice);
-    if (action === "assign") ui.notifications.info(game.i18n.format("UKM.Request.Assigned", { days: result.days }));
+    if (action === "assign") {
+      const key = result.turn === "waits" ? "UKM.Turn.Planned" : result.turn === "now" ? "UKM.Turn.OnTheSpot" : "UKM.Request.Assigned";
+      ui.notifications.info(game.i18n.format(key, { days: result.days }));
+    }
     if (action === "proposeProject") ui.notifications.info(game.i18n.localize("UKM.Council.Proposed"));
     if (action === "startProject") ui.notifications.info(game.i18n.format("UKM.Project.Started", { cost: result.cost }));
     if (action === "startRankUp") ui.notifications.info(game.i18n.format("UKM.Rank.Started", { days: result.days }));

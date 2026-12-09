@@ -28,6 +28,9 @@ export const SETTINGS = {
   raiseDead: "raiseDead",
   rollDice: "rollDice",
   councilVote: "councilVote",
+  turn: "kingdomTurn",
+  turnClock: "turnClock",
+  turnGmOnly: "turnGmOnly",
   chapter: "chapter"
 };
 
@@ -106,6 +109,29 @@ export function registerSettings() {
     default: false
   });
 
+  world(SETTINGS.turn, {
+    name: "UKM.Settings.Turn.Name",
+    hint: "UKM.Settings.Turn.Hint",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(SETTINGS.turnGmOnly, {
+    name: "UKM.Settings.TurnGmOnly.Name",
+    hint: "UKM.Settings.TurnGmOnly.Hint",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(SETTINGS.turnClock, {
+    name: "UKM.Settings.TurnClock.Name",
+    hint: "UKM.Settings.TurnClock.Hint",
+    config: true,
+    type: Boolean,
+    default: false
+  });
   world(SETTINGS.chapter, { config: false, type: Number, default: 4 });
   // Who decides council proposals: the ruler (the default), or the council's own vote (set in Setup).
   world(SETTINGS.councilVote, { config: false, type: Boolean, default: false });

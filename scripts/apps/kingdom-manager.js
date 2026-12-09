@@ -53,11 +53,12 @@ import { MidCampaignApp } from "./midcampaign-app.js";
 import { UkmDialog } from "./dialog.js";
 import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
-import { canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
+import { afterTurn, canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
 import { readCsv, templateEvents, toCsv } from "../content/custom-csv.js";
 import { deleteCustomEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
 import { CustomEventForm } from "./custom-event-form.js";
 import { rescanSoon } from "./panorama-custom.js";
+import { currentTurn, spentThisTurn, turnCard, turnOn, turnView, waitingCards } from "../realm/turn.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -91,6 +92,15 @@ function oddsView(odds) {
   };
 }
 
+function currentTurnReady(realm, seat) {
+  return !!currentTurn(realm).ready?.[seat];
+}
+
+/** A desk somebody holds or advises (an empty desk can't be "ready"). */
+function deskHasHolder(seat) {
+  return !!getKingdom()?.leadership?.[seat]?.uuid || !!seatCompanionId(seat) || isHired(seat);
+}
+
 function personalChoices(card) {
   const { skills } = cardStage(card);
   const actors = getPlayerCharacters();
@@ -112,10 +122,16 @@ function personalChoices(card) {
         }
       }
       options.sort((a, b) => b.mod - a.mod);
-      const group = lent
+      let group = lent
         ? `${actor.name} (${game.i18n.format("UKM.Card.LentFrom", { desks: own.length ? own.map((s) => game.i18n.localize(`UKM.Seat.${s}`)).join(", ") : game.i18n.localize("UKM.Card.NoDesk") })})`
         : actor.name;
-      return { actor, options, group };
+      // Someone already at work, or (with kingdom turns) who has had their card this month, can't take this one.
+      const realm = getRealm();
+      const busy = busyWith(realm, actor.uuid);
+      const spent = !busy && turnCard(card) && spentThisTurn(realm, actor.uuid);
+      const unavailable = busy ? game.i18n.format("UKM.Card.BusyWith", { card: busy.name }) : spent ? game.i18n.localize("UKM.Card.ActedThisMonth") : null;
+      if (unavailable) group += ` — ${unavailable}`;
+      return { actor, options, group, unavailable };
     })
     .filter((g) => g.options.length);
 }
@@ -192,6 +208,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       royalDecree: KingdomManager.#royalDecree,
       royalCharge: KingdomManager.#royalCharge,
       royalCourt: KingdomManager.#royalCourt,
+      submitTurn: KingdomManager.#submitTurn,
+      turnReady: KingdomManager.#turnReady,
       abdicate: KingdomManager.#abdicate,
       requestService: KingdomManager.#requestService,
       useFavour: KingdomManager.#useFavour,
@@ -333,7 +351,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         name: game.i18n.localize(`UKM.Royal.${power === "decree" ? "Decree" : power === "court" ? "Court" : "Charge"}Name`),
         hint: game.i18n.localize(`UKM.Royal.${power === "decree" ? "Decree" : power === "court" ? "Court" : "Charge"}Hint`),
         left: usesLeft(power, realm),
-        button: power === "court" && royal && !!rulerName(realm) && usesLeft(power, realm) > 0
+        // With kingdom turns, Hold Court is chosen from the turn bar on the Desks tab.
+        button: power === "court" && royal && !!rulerName(realm) && usesLeft(power, realm) > 0 && !turnOn(),
+        afterTurn: power !== "decree" && turnOn() && afterTurn(realm)
       })),
       favours: favours(realm).map((f) => ({ ...f, preview: favourPreview(f) })),
       canAbdicate: canAbdicate(game.user, realm),
@@ -349,6 +369,13 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     // Same reading order as before: first desk on the left, second on the right, and so on.
     for (const desk of context.desks) for (const card of desk.cards ?? []) card.folded = readFold(`card-${card.id}`);
     context.deskColumns = [context.desks.filter((d, i) => i % 2 === 0), context.desks.filter((d, i) => i % 2 === 1)];
+    context.turn =
+      context.hasCapital &&
+      turnView(game.user, realm, context.desks.filter((d) => d.holder), {
+        canAct: (seat) => canActForSeat(game.user, seat),
+        canSubmit: game.user.isGM || (!getSetting(SETTINGS.turnGmOnly) && canUseRoyal(game.user, realm)),
+        canCourt: canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("court", realm) > 0
+      });
     context.council = this.#prepareCouncil(realm);
     context.ambitions = ambitionsView(realm);
     context.ambitionsDone = context.ambitions.filter((a) => a.complete).length;
@@ -457,6 +484,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       const advisorName = companion?.name ?? game.i18n.localize("UKM.Hired.Name");
       const holderName = leader?.name ?? advisorName;
       const advisorBusy = busyWith(realm, `seat:${seat}`);
+      const advisorSpent = !advisorBusy && spentThisTurn(realm, `seat:${seat}`);
 
       const cards = realm.cards
         .filter((c) => c.seat === seat && ["open", "assigned", "escalated", "rolled"].includes(c.status))
@@ -486,13 +514,15 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
             rerolls: card.status === "rolled" && card.pendingRoll && !card.pendingRoll.fortuneUsed && canCallBack(game.user, card) ? fortuneUses(realm, card.pendingRoll.skill) : 0,
             fameReroll: card.status === "rolled" && card.pendingRoll && !card.pendingRoll.fortuneUsed && canCallBack(game.user, card) && getFame().value > 0,
             canDecree: card.status === "rolled" && !!card.pendingRoll && !card.pendingRoll.decreeUsed && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("decree", realm) > 0,
-            canCharge: card.kind === "project" && card.status === "assigned" && !!card.workUntil && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("charge", realm) > 0,
+            canCharge: card.kind === "project" && card.status === "assigned" && !!card.workUntil && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("charge", realm) > 0 && !afterTurn(realm),
             rerollTag: ["open", "assigned"].includes(card.status) ? Math.max(0, ...stage.skills.map((sk) => fortuneUses(realm, sk))) : 0,
             workDays: card.workUntil ? Math.max(0, daysUntil(card.workUntil, now)) : null,
             assigneeName: card.assignee?.name ?? null,
             assigneePersonal: card.assignee?.type === "pc",
-            canDelegate: open && canAct && !!holderName && !advisorBusy && card.kind !== "audience",
+            canDelegate: open && canAct && !!holderName && !advisorBusy && !(advisorSpent && turnCard(card)) && card.kind !== "audience",
             advisorBusy: open && !!advisorBusy,
+            advisorSpent: open && advisorSpent && turnCard(card),
+            waitingTurn: card.status === "assigned" && !!card.waitsForTurn,
             canHandle: open && canAct && !event?.advisorOnly && card.kind !== "audience",
             helping: !!card.assignee?.helping,
             isAudience: card.kind === "audience",
@@ -702,8 +732,14 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(game.i18n.localize("UKM.Card.NoPersonalSkill"));
       return;
     }
+    if (groups.every((g) => g.unavailable)) {
+      ui.notifications.warn(game.i18n.localize("UKM.Card.NobodyFree"));
+      return;
+    }
+    // Free characters first; the others are listed but can't be picked.
+    groups.sort((a, b) => !!a.unavailable - !!b.unavailable);
     const select = groups
-      .map(({ group, options }) => `<optgroup label="${Handlebars.escapeExpression(group)}">${options.map((o) => `<option value="${o.value}">${Handlebars.escapeExpression(o.label)}</option>`).join("")}</optgroup>`)
+      .map(({ group, options, unavailable }) => `<optgroup label="${Handlebars.escapeExpression(group)}">${options.map((o) => `<option value="${o.value}"${unavailable ? " disabled" : ""}>${Handlebars.escapeExpression(o.label)}</option>`).join("")}</optgroup>`)
       .join("");
     const dc = game.i18n.localize("UKM.Card.PersonalHint");
     const choice = await UkmDialog.prompt({
@@ -1184,6 +1220,29 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #royalCourt() {
     await sendRequest("royalCourt", {});
+  }
+
+  /** Submit the kingdom turn: everything planned is rolled at once. Asks first, naming any desk not ready. */
+  static async #submitTurn() {
+    const realm = getRealm();
+    const desks = SEATS.filter((seat) => !currentTurnReady(realm, seat) && deskHasHolder(seat));
+    const esc = Handlebars.escapeExpression;
+    const n = waitingCards(realm).length;
+    const notReady = desks.length
+      ? `<p>${game.i18n.format("UKM.Turn.NotReady", { desks: desks.map((s) => esc(game.i18n.localize(`UKM.Seat.${s}`))).join(", ") })}</p>`
+      : "";
+    const ok = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Turn.Submit") },
+      content: `<p>${game.i18n.format("UKM.Turn.Confirm", { n })}</p>${notReady}<p class="hint">${game.i18n.localize("UKM.Turn.ConfirmHint")}</p>`,
+      rejectClose: false
+    });
+    if (ok) await sendRequest("submitTurn", {});
+  }
+
+  static async #turnReady(event, target) {
+    const seat = target.dataset.seat;
+    const ready = !target.classList.contains("ready");
+    await sendRequest("turnReady", { seat, ready });
   }
 
   static async #useFavour(event, target) {

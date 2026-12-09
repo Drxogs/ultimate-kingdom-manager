@@ -866,3 +866,20 @@
 .ukm-chat.ukm-month .ukm-month-more { list-style: none; margin-left: -1.1rem; font-style: italic; opacity: 0.8; }
 .ukm-chat.ukm-month .ukm-month-open { width: 100%; }
 .ukm-chat.ukm-month .ukm-month-open i { color: #a98f39; }
+
+/* The kingdom turn bar at the top of the Desks tab. */
+.ukm-sheet .ukm-turn { margin: 0 0 0.6rem; padding: 0.45rem 0.6rem 0.5rem; border: 1px solid var(--ukm-divider); border-left: 4px solid #a98f39; border-radius: 4px; background: rgba(169, 143, 57, 0.08); }
+.ukm-sheet .ukm-turn.done { border-left-color: #6b8f47; background: rgba(107, 143, 71, 0.08); }
+.ukm-sheet .ukm-turn header { font-family: var(--ukm-head-font, inherit); font-size: var(--font-size-16, 16px); font-weight: 600; color: var(--ukm-head); }
+.ukm-sheet .ukm-turn header i { color: #a98f39; margin-right: 0.25rem; }
+.ukm-sheet .ukm-turn > p { margin: 0.15rem 0 0.35rem; }
+.ukm-sheet .ukm-turn-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.ukm-sheet .ukm-turn-desk { flex: 0 0 auto; width: auto; min-height: 0; padding: 0.1rem 0.45rem; font-size: var(--font-size-12, 12px); line-height: 1.4; }
+.ukm-sheet .ukm-turn-desk.ready { border-color: #6b8f47; color: #3e5f22; }
+.ukm-sheet .ukm-turn-desk.ready i { color: #6b8f47; }
+.ukm-sheet .ukm-turn-desk:disabled { opacity: 0.75; cursor: default; }
+.ukm-sheet .ukm-turn-actions { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.4rem; }
+.ukm-sheet .ukm-turn-actions:empty { display: none; }
+.ukm-sheet .ukm-turn-actions button { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-turn-submit { font-weight: 600; }
+.ukm-sheet .ukm-turn-submit i { color: #a98f39; }

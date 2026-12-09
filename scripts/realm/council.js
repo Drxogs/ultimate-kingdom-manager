@@ -196,16 +196,19 @@ async function settle(proposalId, status) {
 }
 
 /** At the turn of the month, remind the table what's waiting on the council. */
+/** The council's meeting settles every proposal someone voted on: most votes wins, a tie waits. */
+export async function settleVotes() {
+  for (const p of proposals().filter((x) => x.status === "open")) {
+    const { yes, no } = tally(p);
+    if (yes > no) await decideByVote(p);
+    else if (no > yes) await settle(p.id, "rejected");
+  }
+}
+
 export async function announceCouncil() {
   if (!isLeader()) return;
-  // With the council deciding, the month's meeting settles every proposal someone voted on: most votes wins, a tie waits a month.
-  if (councilVotes()) {
-    for (const p of proposals().filter((x) => x.status === "open")) {
-      const { yes, no } = tally(p);
-      if (yes > no) await decideByVote(p);
-      else if (no > yes) await settle(p.id, "rejected");
-    }
-  }
+  // With the council deciding, the month's meeting settles the votes (with kingdom turns, submitting the turn does too).
+  if (councilVotes()) await settleVotes();
   const open = proposals().filter((p) => p.status === "open");
   const kingdom = getKingdom();
   const list = open.map((p) => `<li>${Handlebars.escapeExpression(p.name)} — ${p.cost} BP</li>`).join("");

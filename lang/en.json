@@ -73,6 +73,18 @@
       "MapNames": {
         "Name": "Settlement names on the map",
         "Hint": "Show each settlement's name under its picture on the Stolen Lands map. This is your own choice and doesn't change what others see."
+      },
+      "Turn": {
+        "Name": "Kingdom turns",
+        "Hint": "Once a month the council plans: each advisor and character takes one card, and the ruler submits the turn to roll them all at once. Off: cards are worked on the world clock, a few days each, as before."
+      },
+      "TurnGmOnly": {
+        "Name": "Only the GM submits the turn",
+        "Hint": "Keep the Submit the turn button for yourself, instead of letting the ruler's player press it."
+      },
+      "TurnClock": {
+        "Name": "Submitting the turn moves the clock",
+        "Hint": "Advance the world clock by the longest job when the turn is submitted. Off (the default), the rolls happen at once and the clock doesn't move, so the adventure's time, weather and camping aren't touched."
       }
     },
     "Setup": {
@@ -304,7 +316,13 @@
       "NoAdventure": "This event's section wasn't found in the imported adventure.",
       "Week": "Week {n}",
       "RestingIn": "Back in {days} days ({date}). An ongoing card waits between tries.",
-      "RestingStage": "{stage} in {days} days ({date})."
+      "RestingStage": "{stage} in {days} days ({date}).",
+      "WaitingTurn": "{name} will see to it this turn",
+      "AdvisorSpent": "The advisor has already acted this month.",
+      "BusyWith": "busy with {card}",
+      "ActedThisMonth": "already acted this month",
+      "NobodyFree": "Everyone who could take this is busy or has already acted this month.",
+      "HelpingChatTurn": "{name} lends a hand at the {seat} desk this month. {name}'s player makes the roll."
     },
     "Log": {
       "Edit": {
@@ -475,7 +493,11 @@
         "ServiceCooldown": "That service can be used again in {days} days.",
         "ServiceTooCostly": "The treasury can't pay for that.",
         "ServiceTarget": "Pick who or where it's for.",
-        "TrackEvent": "{event} is stopping that until it ends."
+        "TrackEvent": "{event} is stopping that until it ends.",
+        "Spent": "{name} has already acted this month. Each advisor and character takes one card a month.",
+        "AfterTurn": "The turn is in: Hold Court and Royal Charge wait for next month.",
+        "TurnSubmitted": "This month's turn has already been submitted.",
+        "NoTurn": "Kingdom turns are switched off."
       }
     },
     "Effect": {
@@ -706,7 +728,7 @@
       "DecisionRejected": "{ruler} turns down <strong>{name}</strong>. The council voted {yes} for, {no} against.",
       "ProposeOrStart": "Start it now from the treasury, or put it to the council?",
       "Heading": "The council",
-      "IntroVote": "Projects proposed to the council wait here. The council decides: {n} of the {size} players voting the same way settles it at once, and at the start of each month whatever has the most votes wins.",
+      "IntroVote": "Projects proposed to the council wait here. The council decides: {n} of the {size} players voting the same way settles it at once, and when the turn is submitted (or the month ends) whatever has the most votes wins.",
       "DecisionFundedVoteTitle": "The council funds a proposal",
       "DecisionFundedVote": "The council votes {yes} to {no} for <strong>{name}</strong> ({cost} BP). Work starts on its desk.",
       "DecisionRejectedVoteTitle": "The council turns down a proposal",
@@ -1186,10 +1208,29 @@
     },
     "Month": {
       "Title": "Monthly Events",
-      "Text": "The first day of {month} brings new challenges and events.",
+      "Text": "The first day of {month} brings new challenges and events. Choose who handles what, then submit the turn.",
       "Quiet": "The first day of {month} begins quietly.",
       "More": "and {n} more",
       "Open": "Open the desks"
+    },
+    "Turn": {
+      "PlanTitle": "{month}'s turn: the council plans",
+      "PlanText": "Choose who handles each card. Every advisor and character can take one card a month. When the table is ready, the ruler submits the turn and everything planned is rolled at once. Planned so far: {n}.",
+      "DoneTitle": "{month}'s turn is in",
+      "DoneText": "The results are on the cards: accept them, or use a reroll or the Royal Decree. Anything new this month can be handled on the spot by whoever hasn't acted yet.",
+      "Ready": "Ready:",
+      "Submit": "Submit the turn",
+      "Confirm": "Roll the {n} planned cards now?",
+      "NotReady": "Not marked ready yet: {desks}.",
+      "ConfirmHint": "After this, Hold Court and Royal Charge wait for next month, and each advisor and character who acted is done for the month.",
+      "Submitted": "The turn is in: {n} cards rolled.",
+      "Planned": "Planned for this turn. It's rolled when the turn is submitted.",
+      "OnTheSpot": "Handled on the spot.",
+      "Log": "Turn submitted ({n} cards)",
+      "ChatTitle": "The council has decided",
+      "ChatText": "{month}'s turn is in. {n} matters were dealt with; the results are on the desks.",
+      "ChatNone": "{month}'s turn is in. Nothing was planned this month.",
+      "NextTurn": "next month"
     }
   }
 }
