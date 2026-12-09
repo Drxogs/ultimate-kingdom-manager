@@ -33,3 +33,4 @@ const t2 = folderTargets("https://assets.forge-vtt.com/abc123/my art/ukm", {});
 ok(t2.some((t) => t.source === "forgevtt" && t.path === "my art/ukm"), "even without Foundry's parser, a Forge address is understood");
 const t3 = folderTargets("worlds/kingmaker/ukm-art", { parse: () => ({ source: "data", current: "worlds/kingmaker/ukm-art" }) });
 ok(t3[0].source === "data" && t3[0].path === "worlds/kingmaker/ukm-art", "an ordinary Data folder stays as it is");
+ok(spriteName("https://assets.forge-vtt.com/abc/ukm-art/bg-plains.png.png") === "bg-plains" && spriteName("Faith-1.PNG.webp") === "faith-1", "a doubled extension (Windows hides them) still matches");

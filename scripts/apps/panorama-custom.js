@@ -51,7 +51,10 @@ export function artSrc(name) {
 
 /** The sprite name an image file stands for, if it's one of ours ("Faith-2.webp" is faith-2). */
 export function spriteName(file) {
-  const base = decodeURIComponent(String(file).split(/[\\/]/).pop() ?? "").replace(IMAGE, "").toLowerCase();
+  // Windows hides extensions, so "bg-plains.png" typed there is saved as bg-plains.png.png: drop them all.
+  let base = decodeURIComponent(String(file).split(/[\\/]/).pop() ?? "").toLowerCase();
+  while (IMAGE.test(base)) base = base.replace(IMAGE, "");
+  base = base.trim();
   return IMAGE.test(String(file)) && ART_SIZES[base] ? base : null;
 }
 
