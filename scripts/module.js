@@ -11,7 +11,7 @@ import { onRerollMessage } from "./realm/resolve.js";
 import { isFortified } from "./realm/projects.js";
 import { ensureHandbook, openHandbook } from "./content/handbook.js";
 import { isLeader, leaderSettled, startLeader } from "./realm/leader.js";
-import { adoptMapSettlements } from "./realm/settlements.js";
+import { adoptMapSettlements, followMapNames } from "./realm/settlements.js";
 import { importPf2eKingdom } from "./realm/pf2e-kingdom.js";
 import { cardsOnHex } from "./realm/pins.js";
 import { daysUntil } from "./realm/time.js";
@@ -59,6 +59,7 @@ Hooks.once("ready", async () => {
   registerClock();
   // A settlement drawn on the map joins the realm as soon as the map is saved (the leader GM does it).
   onRegionChange(async () => {
+    await followMapNames();
     await adoptMapSettlements();
     KingdomManager.refresh();
   });
@@ -68,6 +69,7 @@ Hooks.once("ready", async () => {
   await leaderSettled();
   if (isLeader()) {
     await freshStartFromOld();
+    await followMapNames().catch((err) => console.error(`${MODULE_ID} |`, err));
     await syncKingdomLevel();
     await importPf2eKingdom();
     noteUnrest();

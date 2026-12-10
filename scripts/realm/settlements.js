@@ -296,6 +296,37 @@ export function canFoundCapital(user) {
 }
 
 /** Settlements the GM drew on the map after the capital was set join the realm on their own. */
+/**
+ * Follow the map: a settlement whose town the GM renamed in Kingmaker's hex editor takes the new name.
+ * Each settlement is also tied to its hex, so a renamed hex isn't mistaken for a new settlement. The map's
+ * label is remembered (mapName), so a rename made in the module isn't undone by the map's old label.
+ * Leader only; run before adoptMapSettlements.
+ */
+export async function followMapNames() {
+  if (!isLeader()) return;
+  const realm = getRealm();
+  const byKey = new Map(settlementHexes().map((h) => [String(h.key), h]));
+  const changes = [];
+  for (const s of settlements(realm)) {
+    const key = s.hexKey ?? settlementHex(s);
+    if (key == null) continue;
+    const label = byKey.get(String(key))?.name ?? null;
+    // A label never seen before that differs from the name means the map was renamed (they matched when the town joined).
+    const renamed = !!label && label !== s.name && (s.mapName === undefined || label !== s.mapName);
+    if (!s.hexKey || s.mapName !== label || renamed) changes.push({ id: s.id, key, label, renamed });
+  }
+  if (!changes.length) return;
+  await updateRealm((r) => {
+    for (const c of changes) {
+      const s = r.settlements.find((x) => x.id === c.id);
+      if (!s) continue;
+      s.hexKey ??= c.key;
+      s.mapName = c.label;
+    }
+  });
+  for (const c of changes.filter((x) => x.renamed)) await renameSettlement(c.id, c.label);
+}
+
 export async function adoptMapSettlements() {
   if (!isLeader()) return;
   const realm = getRealm();
