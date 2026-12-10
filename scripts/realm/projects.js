@@ -176,8 +176,8 @@ export async function startProject(request, { canActForSeat }) {
     def = usable;
   }
   if (!def) return { ok: false, reason: "Unknown" };
-  if (failedThisMonth(def.id)) return { ok: false, reason: "FailedThisMonth", data: { name: def.name } };
   if (def.id === "develop-settlement") return startDevelopment(def, request, user, { canActForSeat });
+  if (failedThisMonth(def.id)) return { ok: false, reason: "FailedThisMonth", data: { name: def.name } };
   if (!canActForSeat(user, def.seat)) return { ok: false, reason: "NotYourSeat" };
 
   const realm = getRealm();
@@ -308,6 +308,9 @@ async function startDevelopment(def, request, user, { canActForSeat }) {
   const { settlement, track } = step;
   if (!settlement || !track) return { ok: false, reason: "NoTarget" };
   if (!canActForSeat(user, track.seat)) return { ok: false, reason: "NotYourSeat" };
+  if (failedThisMonth(def.id, realm, { settlementId: settlement.id, id: track.id })) {
+    return { ok: false, reason: "TrackFailedThisMonth", data: { track: track.name, settlement: settlement.name } };
+  }
   if (step.blocked) return { ok: false, reason: `Track${step.blocked}`, data: { level: step.level ?? "", event: step.event ?? "" } };
   const cost = step.cost;
   if (realm.treasury < cost) return { ok: false, reason: "TooPoor", data: { cost } };
@@ -383,9 +386,17 @@ export function isFortified(hexKey, realm = getRealm()) {
   return (realm.fortified ?? []).includes(String(hexKey));
 }
 
-/** Whether this kind of project failed this month: it can be tried again next month. */
-export function failedThisMonth(type, realm = getRealm()) {
-  return realm.failedProjects?.[type] === monthKey();
+/**
+ * What a failure holds back for the rest of the month: that kind of project, or for a settlement upgrade,
+ * that track in that settlement only.
+ */
+export function failureKey(type, track = null) {
+  return track?.settlementId && track?.id ? `${type}:${track.settlementId}:${track.id}` : type;
+}
+
+/** Whether this project (or this settlement's track) failed this month: it can be tried again next month. */
+export function failedThisMonth(type, realm = getRealm(), track = null) {
+  return realm.failedProjects?.[failureKey(type, track)] === monthKey();
 }
 
 export function refundProject(ctx, share) {

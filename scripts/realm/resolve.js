@@ -13,6 +13,7 @@ import { eventSpecials, structureModifiers } from "./settlements.js";
 import { chatClass, chatKicker } from "./chat-style.js";
 import { inAnarchy } from "./standing.js";
 import { currentTurn, spendWorker, spentThisTurn, turnCard } from "./turn.js";
+import { failureKey } from "./projects.js";
 
 const ACTIVE = ["open", "assigned", "rolled"];
 
@@ -499,7 +500,7 @@ async function settleCard(realm, card, degreeName, { points = true, skill = null
   await applyEffects(ctx, outcomes[degreeName] ?? []);
   // A failed project can't be tried again until next month.
   if (card.kind === "project" && card.project?.type && ["failure", "criticalFailure"].includes(degreeName)) {
-    realm.failedProjects = { ...(realm.failedProjects ?? {}), [card.project.type]: monthKey() };
+    realm.failedProjects = { ...(realm.failedProjects ?? {}), [failureKey(card.project.type, card.project.track)]: monthKey() };
   }
 
   const stat = SKILL_TO_STAT[skill ?? cardStage(card).skills[0]];

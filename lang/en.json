@@ -501,7 +501,8 @@
         "AfterTurn": "The turn is in: Hold Court and Royal Charge wait for next month.",
         "TurnSubmitted": "This month's turn has already been submitted.",
         "NoTurn": "Kingdom turns are switched off.",
-        "FailedThisMonth": "{name} failed this month. It can be tried again next month."
+        "FailedThisMonth": "{name} failed this month. It can be tried again next month.",
+        "TrackFailedThisMonth": "{track} in {settlement} failed this month. It can be tried again next month; other tracks and settlements can still build."
       }
     },
     "Effect": {
@@ -976,7 +977,8 @@
         "NeedsHomes": "Raise Homes first.",
         "CapitalOnly": "Only in the capital.",
         "Unknown": "Unknown track.",
-        "Event": "{event} is stopping this until it ends."
+        "Event": "{event} is stopping this until it ends.",
+        "Failed": "The last try failed. It can be tried again next month."
       },
       "Heading": "Tracks",
       "Summary": "{built} of {total} built · {ready} you can build now"

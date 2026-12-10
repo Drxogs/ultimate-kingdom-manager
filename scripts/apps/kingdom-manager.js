@@ -643,6 +643,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
           const step = nextStep(s, track.id, { kingdomLevel: level, others: all, working: underway });
           const stoppedBy = step.blocked ? null : trackBlockedBy(realm, s, track.id);
           if (stoppedBy) Object.assign(step, { blocked: "Event", event: stoppedBy });
+          // A failed upgrade waits until next month (this track in this settlement only).
+          if (!step.blocked && failedThisMonth("develop-settlement", realm, { settlementId: s.id, id: track.id })) step.blocked = "Failed";
           const bp = step.bp ? Math.max(1, Math.round(step.bp * (1 - discount / 100))) : null;
           const blocked = step.blocked && step.blocked !== "Working" ? game.i18n.format(`UKM.Track.Block.${step.blocked}`, { level: step.level ?? "", event: step.event ?? "" }) : null;
           return {
@@ -802,7 +804,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #projectDialog(def) {
     const esc = Handlebars.escapeExpression;
-    if (failedThisMonth(def.id)) {
+    if (def.id !== "develop-settlement" && failedThisMonth(def.id)) {
       ui.notifications.warn(game.i18n.format("UKM.Request.Reason.FailedThisMonth", { name: def.name }));
       return;
     }

@@ -27,3 +27,14 @@ env.advance(35);
 ok(!P.failedThisMonth("claim-hex"), "next month it can be tried again");
 r = await P.startProject({ type: "claim-hex", where: "north", userId: "gm" }, { canActForSeat: RS.canActForSeat });
 ok(r.ok, "and it starts");
+
+// A failed settlement upgrade holds back only that track in that settlement.
+const { failureKey } = P;
+const { monthKey } = await import(`${R}/realm/time.js`);
+await updateRealm((rr) => { rr.failedProjects = { [failureKey("develop-settlement", { settlementId: "cap", id: "food" })]: monthKey() }; });
+ok(P.failedThisMonth("develop-settlement", getRealm(), { settlementId: "cap", id: "food" }), "a failed Food upgrade in the capital waits a month");
+ok(!P.failedThisMonth("develop-settlement", getRealm(), { settlementId: "cap", id: "faith" }) && !P.failedThisMonth("develop-settlement"), "other tracks, and other settlements, can still build");
+r = await P.startProject({ type: "develop-settlement", settlementId: "cap", track: "food", userId: "gm" }, { canActForSeat: RS.canActForSeat });
+ok(!r.ok && r.reason === "TrackFailedThisMonth", "starting that upgrade again says why");
+r = await P.startProject({ type: "develop-settlement", settlementId: "cap", track: "faith", userId: "gm" }, { canActForSeat: RS.canActForSeat });
+ok(r.reason !== "TrackFailedThisMonth" && r.reason !== "FailedThisMonth", "a different track isn't held back");
