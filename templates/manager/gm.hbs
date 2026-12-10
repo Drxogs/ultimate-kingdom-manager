@@ -29,7 +29,13 @@
       <li><button type="button" data-action="openSetup"><i class="fa-solid fa-map"></i> {{localize "UKM.Map.Choose"}}</button><span class="hint">{{localize "UKM.Map.ChooseHint"}}</span></li>
       {{#if map.canCopy}}<li><button type="button" data-action="mapCopy"><i class="fa-solid fa-copy"></i> {{localize "UKM.Map.Copy"}}</button><span class="hint">{{localize "UKM.Map.CopyHint"}}</span></li>{{/if}}
       {{#if map.usingOurs}}
-        <li><button type="button" data-action="mapClaimTool" class="{{#if map.claiming}}active{{/if}}"><i class="fa-solid fa-flag"></i> {{#if map.claiming}}{{localize "UKM.Map.ClaimStop"}}{{else}}{{localize "UKM.Map.Claim"}}{{/if}}</button><span class="hint">{{localize "UKM.Map.ClaimHint"}}</span></li>
+        <li class="ukm-map-tools">
+          <div class="ukm-brushes">
+            {{#each map.brushes}}<button type="button" data-action="mapBrush" data-brush="{{name}}" class="{{#if active}}active{{/if}}" data-tooltip="{{label}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
+            <select name="ukm-map-terrain" data-tooltip="{{localize "UKM.Map.Brush.terrain"}}">{{#each map.terrains}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          </div>
+          <span class="hint">{{#if map.brush}}{{localize "UKM.Map.BrushOnHint"}}{{else}}{{localize "UKM.Map.BrushHint"}}{{/if}}</span>
+        </li>
         {{#if map.kingmakerHere}}<li><button type="button" data-action="mapKingmakerLayer"><i class="fa-solid fa-layer-group"></i> {{#if map.hideKingmaker}}{{localize "UKM.Map.ShowKingmaker"}}{{else}}{{localize "UKM.Map.HideKingmaker"}}{{/if}}</button><span class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</span></li>{{/if}}
       {{else}}
         {{#if map.copied}}{{#unless map.free}}<li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>{{/unless}}{{/if}}

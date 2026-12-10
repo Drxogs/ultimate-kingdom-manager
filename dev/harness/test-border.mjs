@@ -108,5 +108,5 @@ await updateRealm((rr) => { rr.treasury = 200; });
 const { completeProject } = P;
 const tasks = [];
 completeProject({ card: { project: { type: "claim-hex", where: "" }, target: { hexKey: null } }, realm: structuredClone(getRealm()), gmTask: (t) => tasks.push(t), note: () => {} });
-ok(tasks.length === 1 && /Mark claimed hexes/.test(tasks[0]), "a claim tells the GM to use Mark claimed hexes");
+ok(tasks.length === 1 && /Claim brush/.test(tasks[0]), "a claim tells the GM to use the Claim brush");
 env.advance(0);

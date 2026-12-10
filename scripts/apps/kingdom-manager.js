@@ -4,8 +4,8 @@ import { getImportedPage } from "../content/story-import.js";
 import { CAMP_COMMODITY, hasLand, landSummary } from "../integrations/map.js";
 import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource, ourMapScene } from "../integrations/map.js";
 import { mapCounts } from "../integrations/nomap.js";
-import { isClaiming, toggleClaiming } from "../integrations/map-border.js";
-import { mapReport } from "../realm/hexmap-copy.js";
+import { BRUSHES, currentBrush, currentTerrain, pickBrush, pickTerrain } from "../integrations/map-border.js";
+import { mapReport, TERRAINS } from "../realm/hexmap-copy.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -102,6 +102,8 @@ export function busyText(busy) {
   return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
 }
 
+const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", inspect: "fa-magnifying-glass" };
+
 /** The GM tab's 2.0 map section: which map is in use, what it holds, and what the GM can do. */
 function mapContext(realm) {
   const report = mapReport(realm.map?.zones, realm.map?.hexes);
@@ -127,7 +129,9 @@ function mapContext(realm) {
     canUseKingmaker: source !== "kingmaker",
     kingmakerHere: usingOurs && copied && kingmakerMapAvailable(),
     hideKingmaker: realm.map?.hideKingmaker === true,
-    claiming: isClaiming(),
+    brush: currentBrush(),
+    brushes: Object.keys(BRUSHES).map((name) => ({ name, label: game.i18n.localize(`UKM.Map.Brush.${name}`), icon: BRUSH_ICONS[name], active: currentBrush() === name })),
+    terrains: TERRAINS.map((value) => ({ value, label: game.i18n.localize(`UKM.Map.Terrain.${value}`), selected: value === currentTerrain() })),
     status,
     counts: [
       { field: "size", value: counts.size },
@@ -297,7 +301,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapCopy: KingdomManager.#mapCopy,
       mapSource: KingdomManager.#mapSource,
       mapCounts: KingdomManager.#mapCounts,
-      mapClaimTool: () => toggleClaiming(),
+      mapBrush: (event, target) => pickBrush(target.dataset.brush),
       mapKingmakerLayer: KingdomManager.#mapKingmakerLayer
     }
   };
@@ -506,6 +510,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       writeFold("story-hide-done", ev.target.checked);
       this.render();
     });
+    // GM tab: the terrain the terrain brush paints.
+    this.element.querySelector("select[name=ukm-map-terrain]")?.addEventListener("change", (ev) => pickTerrain(ev.target.value));
     // GM tab: picking a chapter shows its story events.
     this.element.querySelector("select[name=ukm-story-chapter]")?.addEventListener("change", async (ev) => {
       if (game.user.isGM) await setSetting(SETTINGS.chapter, Number(ev.target.value));

@@ -417,6 +417,11 @@
 .ukm-sheet .ukm-gm-tools li { display: grid; grid-template-columns: 13rem 1fr; align-items: center; gap: 0.6rem; padding: 0.25rem 0; border-bottom: 1px solid rgba(186, 169, 145, 0.5); }
 .ukm-sheet .ukm-gm-tools button { width: 100%; justify-content: flex-start; }
 .ukm-sheet .ukm-gm-tools button.active { background: rgba(201, 162, 74, 0.35); border-color: #c9a24a; }
+.ukm-sheet .ukm-gm-tools li.ukm-map-tools { grid-template-columns: 1fr; }
+.ukm-sheet .ukm-brushes { display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: center; }
+.ukm-sheet .ukm-gm-tools .ukm-brushes button { width: auto; flex: 0 0 auto; padding: 0 0.5rem; }
+.ukm-sheet .ukm-brushes select { width: auto; }
+.ukm-hex-form .ukm-hex-boxes { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; margin: 0.3rem 0 0.5rem; }
 .ukm-sheet .ukm-map-counts { margin: 0 0 0.75rem; }
 .ukm-sheet .ukm-map-count-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.3rem 0.8rem; margin: 0.3rem 0 0.4rem; }
 .ukm-sheet .ukm-map-count-grid label { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; font-size: 0.9em; }

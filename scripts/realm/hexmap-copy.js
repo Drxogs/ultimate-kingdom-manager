@@ -194,31 +194,66 @@ export async function setMapCounts(values) {
   return { ok: true };
 }
 
+/** Terrains the GM can paint: Kingmaker's, plus whatever the map's zones and hexes already use. */
+export const TERRAINS = ["plains", "forest", "hills", "mountains", "swamp", "wetlands", "lake", "desert"];
+export const CAMPS = ["lumber", "quarry", "mine"];
+export const COMMODITIES = ["food", "lumber", "stone", "ore", "luxuries"];
+
+/** Whether a hex can be on our map: on a copied Kingmaker map, one of its hexes; otherwise, inside the scene. */
+function onOurMap(map, key) {
+  if (map.hexes?.[key]) return true;
+  if (Object.values(map.zones ?? {}).some(Boolean)) return false;
+  const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
+  const p = scene?.grid?.getCenterPoint?.(offsetOf(key));
+  const rect = scene?.dimensions?.sceneRect;
+  return !!p && (!rect || rect.contains(p.x, p.y));
+}
+
+/** One hex with the GM's changes made. Unknown fields are ignored; "" or false clears a field. */
+export function applyHexChanges(hex, changes) {
+  const out = { ...hex };
+  const features = [...(hex.features ?? [])].filter(Boolean);
+  const setFeature = (type, on) => {
+    const has = features.some((f) => f.type === type);
+    if (on && !has) features.push({ type });
+    if (!on && has) features.splice(0, features.length, ...features.filter((f) => f.type !== type));
+  };
+  if ("claimed" in changes) out.claimed = changes.claimed ? true : null;
+  if ("terrain" in changes) out.terrain = TERRAINS.includes(changes.terrain) ? changes.terrain : null;
+  if ("camp" in changes) out.camp = CAMPS.includes(changes.camp) ? changes.camp : null;
+  if ("commodity" in changes) out.commodity = COMMODITIES.includes(changes.commodity) ? changes.commodity : null;
+  if ("road" in changes) setFeature("road", !!changes.road);
+  if ("farmland" in changes) setFeature("farmland", !!changes.farmland);
+  if ("road" in changes || "farmland" in changes) out.features = features.length ? features : null;
+  return out;
+}
+
 /**
- * The GM claims or unclaims a hex on our map by clicking it. GM op. On a map copied from Kingmaker only its
- * hexes can be claimed; on any other hex scene, any hex inside the scene can.
+ * The GM edits hexes on our map: claimed, terrain, road, farmland, work site, commodity, fortified. The same
+ * changes go to every hex in keys (a paint stroke is many hexes, the inspect form one). Hexes off the map are
+ * skipped. GM op.
  */
-export async function setHexClaimed({ hexKey, claimed }) {
-  const key = String(hexKey ?? "");
-  if (!/^\d+$/.test(key)) return { ok: false, reason: "Unknown" };
-  const realm = getRealm();
-  const map = realm.map ?? {};
-  const known = map.hexes?.[key];
-  const zoned = Object.values(map.zones ?? {}).some(Boolean);
-  if (!known && zoned) return { ok: false, reason: "OffMap" };
-  if (!known) {
-    const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
-    const grid = scene?.grid;
-    const rect = scene?.dimensions?.sceneRect;
-    const p = grid?.getCenterPoint?.(offsetOf(key));
-    if (!p || (rect && !rect.contains(p.x, p.y))) return { ok: false, reason: "OffMap" };
-  }
+export async function editHexes({ keys, changes }) {
+  const list = [...new Set((keys ?? []).map(String))].filter((k) => /^\d+$/.test(k));
+  if (!list.length || !changes || typeof changes !== "object") return { ok: false, reason: "Unknown" };
+  const map = getRealm().map ?? {};
+  const good = list.filter((k) => onOurMap(map, k));
+  if (!good.length) return { ok: false, reason: "OffMap" };
   await updateRealm((r) => {
-    const hex = { ...(r.map?.hexes?.[key] ?? {}) };
-    if (claimed) hex.claimed = true;
-    else hex.claimed = null;
-    r.map = { ...(r.map ?? {}), hexes: { ...(r.map?.hexes ?? {}), [key]: hex } };
+    const hexes = { ...(r.map?.hexes ?? {}) };
+    for (const key of good) hexes[key] = applyHexChanges(hexes[key] ?? {}, changes);
+    r.map = { ...(r.map ?? {}), hexes };
+    if ("fortified" in changes) {
+      const forts = new Set(r.fortified ?? []);
+      for (const key of good) changes.fortified ? forts.add(key) : forts.delete(key);
+      r.fortified = [...forts];
+    }
   });
   Hooks.callAll(MAP_CHANGED);
-  return { ok: true };
+  return { ok: true, changed: good.length, skipped: list.length - good.length };
+}
+
+/** The GM claims or unclaims one hex on our map. GM op. */
+export async function setHexClaimed({ hexKey, claimed }) {
+  return editHexes({ keys: [hexKey], changes: { claimed: !!claimed } });
 }

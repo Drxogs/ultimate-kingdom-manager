@@ -66,6 +66,12 @@ const OPS = {
     return setMapCounts(counts ?? {});
   },
 
+  /** 2.0: the GM edits hexes on our map (paint strokes and the inspect form). */
+  mapEdit: async ({ keys, changes }) => {
+    const { editHexes } = await import("./hexmap-copy.js");
+    return editHexes({ keys, changes });
+  },
+
   /** 2.0: the GM claims or unclaims a hex on our map. */
   mapClaim: async ({ hexKey, claimed }) => {
     const { setHexClaimed } = await import("./hexmap-copy.js");

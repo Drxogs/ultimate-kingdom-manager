@@ -1275,7 +1275,7 @@
       "Intro": "2.0 gives the kingdom its own record of every hex, so building and events can change the map without the GM editing hexes. Choose the kingdom's map in Setup: the Kingmaker module's, the kingdom's own on any scene with a hex grid, or none.",
       "StatusNone": "The kingdom reads the Kingmaker map. No copy of it yet.",
       "StatusCopied": "Copied on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. The kingdom still reads the Kingmaker map.",
-      "StatusOurs": "In use: the kingdom's own map, copied from Kingmaker on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Hexes changed in Kingmaker's hex editor don't count until you copy again, and copying again replaces hexes claimed with Mark claimed hexes.",
+      "StatusOurs": "In use: the kingdom's own map, copied from Kingmaker on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Change hexes with the hex tools below; changes in Kingmaker's hex editor don't count unless you copy again, which replaces the kingdom's map.",
       "Copy": "Copy the Kingmaker map",
       "CopyHint": "Copies every hex (zones, terrain, claimed, settlements, farms, roads, camps, exploration) into the kingdom's own record. Doesn't change the Kingmaker map, and doesn't switch until you say.",
       "CopyAgain": "Copy the Kingmaker map again? It replaces the kingdom's current copy.",
@@ -1287,14 +1287,9 @@
       "StatusFree": "In use: no map. The kingdom keeps its own counts below; land projects add to them when they succeed.",
       "Choose": "Choose the kingdom's map",
       "ChooseHint": "Opens Setup, where the Kingdom map choice is.",
-      "Claim": "Mark claimed hexes",
-      "ClaimStop": "Stop marking hexes",
-      "ClaimHint": "While this is on, clicking a hex on the kingdom's map claims it, and clicking a claimed hex gives it up. Only you see the tool; everyone sees the border change.",
-      "ClaimOn": "Click hexes on the map to claim or unclaim them. Use Stop marking hexes on the GM tab when you're done.",
-      "ClaimOff": "Stopped marking hexes.",
       "ShowKingmaker": "Show Kingmaker's hex layer again",
       "HideKingmaker": "Hide Kingmaker's hex layer",
-      "KingmakerLayerHint": "Kingmaker still draws its own claimed hexes and markers on this scene, under the kingdom's border. Hiding its layer hides its markers (roads, farms, camps) too, which the kingdom's own map doesn't draw yet. If the button does nothing, use Save map data and send the file: it shows what Kingmaker's layer is made of.",
+      "KingmakerLayerHint": "Kingmaker still draws its own claimed hexes and markers on this scene, under the kingdom's. Hiding its layer also hides its work site and settlement markers; the kingdom's map draws its own roads and farmland, but not work sites yet. If the button does nothing, use Save map data and send the file: it shows what Kingmaker's layer is made of.",
       "CountsHint": "Map-free mode: these numbers are the kingdom's land. Claim a Hex, Build a Road, Establish Farmland and Establish a Work Site add to them when they succeed. Fix any of them here. \"On commodity\" is how many of those sites pay in full.",
       "CountsSave": "Save the counts",
       "CountsSaved": "Saved the kingdom's counts.",
@@ -1316,10 +1311,47 @@
         "establish-farmland": "The kingdom has one more farmland.",
         "establish-work-site": "The kingdom has one more work site, counted as on its commodity (the GM can correct this)."
       },
-      "TaskOursClaim": "On the kingdom's own map: GM tab, Mark claimed hexes, then click the hex.",
-      "TaskOursOther": "The kingdom's own map can't draw this yet (a later 2.0 preview will): mark it in Kingmaker's hex editor and copy the Kingmaker map again, or leave it for now.",
+      "TaskOursClaim": "On the kingdom's own map: GM tab, the Claim brush, then click the hex.",
+      "TaskOursOther": "On the kingdom's own map: GM tab, use the Road or Farmland brush, or Inspect the hex to add a work site or fortify it.",
       "KingmakerLayerMissing": "Couldn't find the Kingmaker module's hex layer to hide. Use Save map data on the GM tab and send the file to the module's author.",
-      "ClearedLog": "The kingdom's own map was cleared"
+      "ClearedLog": "The kingdom's own map was cleared",
+      "Brush": {
+        "claim": "Claim",
+        "unclaim": "Unclaim",
+        "road": "Road",
+        "noroad": "No road",
+        "farm": "Farmland",
+        "nofarm": "No farmland",
+        "terrain": "Terrain",
+        "inspect": "Inspect"
+      },
+      "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain paints the terrain picked in the list. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
+      "BrushOnHint": "Click or drag across hexes on the map. Press the lit brush again to put it down.",
+      "PaintOn": "Click or drag across hexes on the map. Press the brush again on the GM tab to put it down.",
+      "InspectOn": "Click a hex on the map to see and change everything about it.",
+      "Terrain": {
+        "plains": "Plains",
+        "forest": "Forest",
+        "hills": "Hills",
+        "mountains": "Mountains",
+        "swamp": "Swamp",
+        "wetlands": "Wetlands",
+        "lake": "Lake",
+        "desert": "Desert"
+      },
+      "Inspect": {
+        "Title": "A hex on the kingdom's map",
+        "Where": "Hex {i}.{j}",
+        "None": "None",
+        "claimed": "Claimed",
+        "road": "Road",
+        "farmland": "Farmland",
+        "fortified": "Fortified",
+        "terrain": "Terrain",
+        "camp": "Work site",
+        "commodity": "Commodity",
+        "Save": "Save the hex"
+      }
     }
   }
 }
