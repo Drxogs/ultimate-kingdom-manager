@@ -2,7 +2,7 @@ import { ATTITUDES, DIE_AVERAGE, HIRED_ADVISOR, POINTS_PER_RANK, REALM_STATS, RO
 import { companionForName, getCompanion } from "../content/data.js";
 import { getSetting, SETTINGS } from "../settings.js";
 import { getKingdom, getResourceDie } from "../integrations/party.js";
-import { summarizeRealm, hasMap } from "../integrations/map.js";
+import { summarizeRealm, hasLand } from "../integrations/map.js";
 import { kingdomPerks, sizeFor } from "./tracks.js";
 
 /** Weekly BP each settlement costs, by size. */
@@ -74,7 +74,7 @@ export function weeklyIncome(realm) {
   const base = ((level + 4) * dieAverage(faces)) / 4;
 
   let worksites = 0;
-  if (hasMap()) {
+  if (hasLand()) {
     const summary = summarizeRealm();
     for (const site of Object.values(summary.workSites)) {
       worksites += (site.total - site.onResource) * 0.5 + site.onResource * 1;
@@ -102,7 +102,7 @@ export function weeklyIncome(realm) {
 export function weeklyFoodShortfall(realm) {
   const kingdom = getKingdom();
   const consumption = kingdom?.consumption?.value ?? 0;
-  const farms = hasMap() ? summarizeRealm().farmlands : 0;
+  const farms = hasLand() ? summarizeRealm().farmlands : 0;
   const extra = realm.consumptionAdjustments.reduce((sum, c) => sum + (c.skip ? 0 : c.amount), 0);
   const skip = realm.consumptionAdjustments.some((c) => c.skip);
   if (skip) return 0;

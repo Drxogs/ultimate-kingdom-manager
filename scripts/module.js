@@ -24,6 +24,7 @@ import { announceAnarchy, noteUnrest } from "./realm/standing.js";
 import { scanCustomArt } from "./apps/panorama-custom.js";
 import { applyRulerTitle } from "./realm/ruler-title.js";
 import { registerMapPictures } from "./integrations/map-pictures.js";
+import { registerBorder } from "./integrations/map-border.js";
 import { bindOpenButtons } from "./realm/month-card.js";
 
 const TEMPLATES = [
@@ -239,6 +240,7 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
 for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEntryPage"]) Hooks.on(hook, () => clearAdventureLinks());
 
 registerMapPictures();
+registerBorder();
 
 Hooks.on("renderHexHUD", addHexHudLine);
 Hooks.on("renderKingmakerHexHUD", addHexHudLine);

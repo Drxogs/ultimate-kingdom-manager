@@ -10,6 +10,43 @@ import { MidCampaignApp } from "./midcampaign-app.js";
 import { isKnownAdvisor } from "../realm/rules.js";
 import { SHEET_CLASSES, UkmDialog, bannerContext } from "./dialog.js";
 import { RULER_TITLE, rulerTitle } from "../realm/ruler-title.js";
+import { kingmakerMapAvailable, kingmakerScene, mapSource } from "../integrations/map.js";
+import { isHexScene } from "../realm/hexmap-copy.js";
+import { sendRequest } from "../realm/requests.js";
+
+/** The map the kingdom uses, as Setup's choice: "kingmaker", "ours:<scene id>" or "none". */
+function currentMapChoice(realm = getRealm()) {
+  const source = mapSource();
+  if (source === "ours") return `ours:${realm.map?.sceneId ?? ""}`;
+  return source;
+}
+
+function mapChoices() {
+  const km = kingmakerScene();
+  const choices = {
+    kingmaker: game.i18n.localize(kingmakerMapAvailable() ? "UKM.Setup.MapKingmaker" : "UKM.Setup.MapKingmakerOff")
+  };
+  for (const scene of game.scenes.filter((s) => isHexScene(s))) {
+    choices[`ours:${scene.id}`] = game.i18n.format(scene.id === km?.id ? "UKM.Setup.MapOursKingmaker" : "UKM.Setup.MapOurs", { scene: scene.name });
+  }
+  choices.none = game.i18n.localize("UKM.Setup.MapNone");
+  return choices;
+}
+
+/** Switch to the map picked in Setup. Our map on the Kingmaker scene starts from a copy of Kingmaker's. */
+async function applyMapChoice(choice) {
+  if (!choice || choice === currentMapChoice()) return;
+  const [source, sceneId] = String(choice).split(":");
+  if (source === "ours") {
+    const realm = getRealm();
+    const hasHexes = Object.values(realm.map?.hexes ?? {}).some(Boolean);
+    if (!hasHexes && kingmakerMapAvailable() && kingmakerScene()?.id === sceneId) {
+      const copied = await sendRequest("gm", { op: "mapCopy" });
+      if (!copied?.ok) return;
+    }
+  }
+  await sendRequest("gm", { op: "mapSource", source, sceneId: sceneId || null });
+}
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -166,6 +203,8 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       rulerChoices: actorChoices,
       rulerTitle: this.#draft?.rulerTitle ?? rulerTitle(),
       capital: (getRealm().settlements ?? []).find((s) => s.capital)?.name ?? null,
+      mapChoice: draft?.mapChoice ?? currentMapChoice(),
+      mapChoices: mapChoices(),
       buttons: [{ type: "submit", icon: "fa-solid fa-check", label: "UKM.Setup.Save" }]
     };
   }
@@ -219,6 +258,7 @@ export class SetupWizard extends HandlebarsApplicationMixin(ApplicationV2) {
       else if (picks.length) ui.notifications.warn(game.i18n.localize("UKM.Setup.FoundingIncomplete"));
     }
 
+    await applyMapChoice(data.mapChoice);
     await setSetting(SETTINGS.setupComplete, true);
     Hooks.callAll(`${MODULE_ID}.refresh`);
     ui.notifications.info(game.i18n.localize("UKM.Setup.Saved"));

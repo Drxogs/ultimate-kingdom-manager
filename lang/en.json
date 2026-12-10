@@ -148,7 +148,15 @@
       "AdvisorSeatsHint": "An advisor can be put on any desk they suit, and a companion gives that desk's rolls a bonus. Tick every desk that fits them in your game.",
       "AdvisorSeatsBook": "In the book: {seats}. Tick exactly those to go back to the book.",
       "AdvisorSeatsSave": "Save",
-      "AdvisorSeatsNone": "An advisor needs at least one desk."
+      "AdvisorSeatsNone": "An advisor needs at least one desk.",
+      "MapHead": "Kingdom map",
+      "Map": "The kingdom's map",
+      "MapHint": "Where the kingdom's land is read from. The Kingmaker module's map is the default. The kingdom's own map (2.0 preview) works on any scene with a hex grid and draws the kingdom's border; on the Stolen Lands map it starts from a copy of Kingmaker's. No map: the kingdom keeps its own counts of hexes, farmland, roads and work sites.",
+      "MapKingmaker": "The Kingmaker module's map",
+      "MapKingmakerOff": "The Kingmaker module's map (module not active)",
+      "MapOurs": "The kingdom's own map, on {scene}",
+      "MapOursKingmaker": "The kingdom's own map, on {scene} (copied from Kingmaker)",
+      "MapNone": "No map: the kingdom keeps its own counts"
     },
     "Import": {
       "Title": "Import Story Content",
@@ -504,7 +512,10 @@
         "FailedThisMonth": "{name} failed this month. It can be tried again next month.",
         "TrackFailedThisMonth": "{track} in {settlement} failed this month. It can be tried again next month; other tracks and settlements can still build.",
         "NoKingmakerMap": "There's no Kingmaker map in this world to copy.",
-        "NoOurMap": "The kingdom has no map of its own yet: copy the Kingmaker map first."
+        "NoOurMap": "The kingdom has no map of its own yet: copy the Kingmaker map first.",
+        "NotHexScene": "That scene doesn't have a hex grid.",
+        "MapOtherScene": "The kingdom's map is already on another scene. Its hexes only fit that scene.",
+        "OffMap": "That hex isn't on the kingdom's map."
       }
     },
     "Effect": {
@@ -1075,7 +1086,9 @@
         "resource": "Resources"
       },
       "FoodShort": "The treasury buys the other {short} (−{bp} BP a week).",
-      "HintOurs": "Read from the kingdom's own map (2.0 preview). Changes made in Kingmaker's hex editor don't count until you copy the Kingmaker map again on the GM tab."
+      "HintOurs": "Read from the kingdom's own map (2.0 preview). Changes made in Kingmaker's hex editor don't count until you copy the Kingmaker map again on the GM tab.",
+      "HintFree": "No map: these are the kingdom's own counts. Land projects add to them; the GM can correct them on the GM tab.",
+      "SettlementsFree": "{n} settlements"
     },
     "Proficiency": {
       "trained": "trained",
@@ -1254,20 +1267,57 @@
       "CopiedLog": "Copied the Kingmaker map ({claimed} claimed hexes)",
       "Source": {
         "kingmaker": "The kingdom uses the Kingmaker module's map",
-        "ours": "The kingdom uses its own map"
+        "ours": "The kingdom uses its own map",
+        "none": "The kingdom uses no map: it keeps its own counts"
       },
       "Head": "The kingdom's own map (2.0 preview)",
-      "Intro": "2.0 gives the kingdom its own record of every hex, so building and events can change the map without the GM editing hexes. For now you can copy the Kingmaker map into it and switch to it; nothing on the map looks different yet.",
-      "StatusNone": "No copy yet.",
+      "Intro": "2.0 gives the kingdom its own record of every hex, so building and events can change the map without the GM editing hexes. Choose the kingdom's map in Setup: the Kingmaker module's, the kingdom's own on any scene with a hex grid, or none.",
+      "StatusNone": "The kingdom reads the Kingmaker map. No copy of it yet.",
       "StatusCopied": "Copied on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. The kingdom still reads the Kingmaker map.",
-      "StatusOurs": "In use (copied on {date}): {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Hexes you change in Kingmaker's hex editor won't count until you copy again.",
+      "StatusOurs": "In use: the kingdom's own map, copied from Kingmaker on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Hexes changed in Kingmaker's hex editor don't count until you copy again, and copying again replaces hexes claimed with Mark claimed hexes.",
       "Copy": "Copy the Kingmaker map",
       "CopyHint": "Copies every hex (zones, terrain, claimed, settlements, farms, roads, camps, exploration) into the kingdom's own record. Doesn't change the Kingmaker map, and doesn't switch until you say.",
       "CopyAgain": "Copy the Kingmaker map again? It replaces the kingdom's current copy.",
       "UseOurs": "Use the kingdom's own map",
       "UseOursHint": "The kingdom reads its own copy instead of the Kingmaker map. Size, income and everything else should come out the same. You can switch back at any time.",
       "UseKingmaker": "Use the Kingmaker map again",
-      "UseKingmakerHint": "Go back to reading the Kingmaker module's map. The kingdom's copy is kept."
+      "UseKingmakerHint": "Go back to reading the Kingmaker module's map. The kingdom's copy is kept.",
+      "StatusOursScene": "In use: the kingdom's own map on {scene}: {claimed} hexes claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites.",
+      "StatusFree": "In use: no map. The kingdom keeps its own counts below; land projects add to them when they succeed.",
+      "Choose": "Choose the kingdom's map",
+      "ChooseHint": "Opens Setup, where the Kingdom map choice is.",
+      "Claim": "Mark claimed hexes",
+      "ClaimStop": "Stop marking hexes",
+      "ClaimHint": "While this is on, clicking a hex on the kingdom's map claims it, and clicking a claimed hex gives it up. Only you see the tool; everyone sees the border change.",
+      "ClaimOn": "Click hexes on the map to claim or unclaim them. Use Stop marking hexes on the GM tab when you're done.",
+      "ClaimOff": "Stopped marking hexes.",
+      "ShowKingmaker": "Show Kingmaker's hex layer again",
+      "HideKingmaker": "Hide Kingmaker's hex layer",
+      "KingmakerLayerHint": "Kingmaker still draws its own claimed hexes and markers on this scene, under the kingdom's border. Hiding its layer hides its markers (roads, farms, camps) too, which the kingdom's own map doesn't draw yet. If the button does nothing, use Save map data and send the file: it shows what Kingmaker's layer is made of.",
+      "CountsHint": "Map-free mode: these numbers are the kingdom's land. Claim a Hex, Build a Road, Establish Farmland and Establish a Work Site add to them when they succeed. Fix any of them here. \"On commodity\" is how many of those sites pay in full.",
+      "CountsSave": "Save the counts",
+      "CountsSaved": "Saved the kingdom's counts.",
+      "CountsLog": "The GM set the land: {size} hexes, {farmland} farmland, {roads} roads",
+      "Count": {
+        "size": "Hexes claimed",
+        "farmland": "Farmland",
+        "roads": "Roads",
+        "lumber": "Lumber camps",
+        "lumberOn": "On lumber",
+        "quarry": "Quarries",
+        "quarryOn": "On stone",
+        "mine": "Mines",
+        "mineOn": "On ore"
+      },
+      "Counted": {
+        "claim-hex": "The kingdom is one hex larger.",
+        "build-road": "The kingdom has one more road.",
+        "establish-farmland": "The kingdom has one more farmland.",
+        "establish-work-site": "The kingdom has one more work site, counted as on its commodity (the GM can correct this)."
+      },
+      "TaskOursClaim": "On the kingdom's own map: GM tab, Mark claimed hexes, then click the hex.",
+      "TaskOursOther": "The kingdom's own map can't draw this yet (a later 2.0 preview will): mark it in Kingmaker's hex editor and copy the Kingmaker map again, or leave it for now.",
+      "KingmakerLayerMissing": "Couldn't find the Kingmaker module's hex layer to hide. Use Save map data on the GM tab and send the file to the module's author."
     }
   }
 }

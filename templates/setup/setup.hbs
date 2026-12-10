@@ -41,6 +41,15 @@
   </section>
 
   <section>
+    <h3>{{localize "UKM.Setup.MapHead"}}</h3>
+    <div class="form-group">
+      <label>{{localize "UKM.Setup.Map"}}</label>
+      <select name="mapChoice">{{selectOptions mapChoices selected=mapChoice}}</select>
+      <p class="hint">{{localize "UKM.Setup.MapHint"}}</p>
+    </div>
+  </section>
+
+  <section>
     <h3>{{localize "UKM.Setup.Table"}}</h3>
     <div class="form-group">
       <label>{{localize "UKM.Settings.TapTreasury.Name"}}</label>

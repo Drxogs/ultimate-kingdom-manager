@@ -125,15 +125,26 @@ export function getHexCenter(stateKey) {
   return p ? { x: p.x, y: p.y } : null;
 }
 
-/** The keys of a hex's neighbours that are on our map. */
+/**
+ * The keys of a hex's neighbours that are on our map. A map copied from Kingmaker has its own edge (its
+ * hexes); on a hex scene of the GM's own (no zones), every hex inside the scene counts.
+ */
 export function hexNeighbors(hexKey) {
   const grid = sceneGrid();
   if (!grid?.getAdjacentOffsets) return [];
-  const hexes = hexesOf(record());
+  const m = record();
+  const hexes = hexesOf(m);
+  const zoned = Object.values(m?.zones ?? {}).some(Boolean);
+  const rect = getRegionScene()?.dimensions?.sceneRect;
+  const inside = (o) => {
+    if (!rect) return true;
+    const p = grid.getCenterPoint(o);
+    return !!p && rect.contains(p.x, p.y);
+  };
   return grid
     .getAdjacentOffsets(offsetOf(hexKey))
-    .map((o) => keyOf(o.i, o.j))
-    .filter((k) => hexes[k]);
+    .filter((o) => (zoned ? hexes[keyOf(o.i, o.j)] : inside(o)))
+    .map((o) => keyOf(o.i, o.j));
 }
 
 /** The hex under the pointer on our map scene. */

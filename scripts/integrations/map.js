@@ -6,21 +6,42 @@
 import { getRealm } from "../realm/state.js";
 import * as ours from "./hexmap.js";
 import * as kingmaker from "./kingmaker.js";
+import * as none from "./nomap.js";
 
 /** The map sources, by the name realm.map.source uses. */
-const SOURCES = { kingmaker, ours };
+const SOURCES = { kingmaker, ours, none };
 
 /** The source answering map questions right now: the realm's choice, else the Kingmaker module's map. */
 function source() {
   return SOURCES[getRealm()?.map?.source] ?? kingmaker;
 }
 
+/** Hide or show the Kingmaker module's own hex layer (while our map draws the kingdom). Whether it was found. */
+export const setKingmakerOverlayHidden = (hidden) => kingmaker.setOverlayHidden(hidden);
+
+/** The Kingmaker module's map scene, if it's there (whichever map is in use). */
+export const kingmakerScene = () => kingmaker.getRegionScene();
+
+/** The scene our map draws on (whichever map is in use). */
+export const ourMapScene = () => ours.getRegionScene();
+
 /** Whether the Kingmaker module's map is there to copy from (whichever map is in use). */
 export const kingmakerMapAvailable = () => kingmaker.hasMap();
 
-/** Which map is in use: "kingmaker" or "ours". */
+/** Which map is in use: "kingmaker", "ours" or "none" (map-free). */
 export function mapSource() {
-  return source() === ours ? "ours" : "kingmaker";
+  const s = source();
+  return Object.keys(SOURCES).find((k) => SOURCES[k] === s) ?? "kingmaker";
+}
+
+/**
+ * Whether the kingdom's land (size, farms, roads, work sites) comes from the map source: always for our map
+ * and map-free mode, and for the Kingmaker module's map when it's there. Otherwise the size is the kingdom's
+ * own number and there are no farms or sites, as before 2.0.
+ */
+export function hasLand() {
+  const name = mapSource();
+  return name === "none" || name === "ours" || kingmaker.hasMap();
 }
 
 /** Which commodity each kind of work site works. */

@@ -5,9 +5,12 @@ import {
   getClaimedHexes,
   getHexDefinitions,
   getZone,
+  getZones,
   hasFeature,
-  hasMap
+  hasMap,
+  mapSource
 } from "../integrations/map.js";
+import { countProject } from "../integrations/nomap.js";
 import { getKingdom, getPartyLevel } from "../integrations/party.js";
 import { getSetting, SETTINGS } from "../settings.js";
 import { neighbors } from "./deck.js";
@@ -75,11 +78,14 @@ function possibleHexes(def, realm) {
   switch (def.target) {
     case "frontier": {
       const claimedKeys = new Set(claimed.map((h) => h.key));
+      // A hex scene of the GM's own has no zones: every hex on the scene next to the kingdom is open.
+      const open = !getZones().length;
       const known = new Map(getAllHexStates().map((h) => [h.key, h]));
       const keys = new Set();
       for (const hex of claimed) {
         for (const n of neighbors(hex.key)) {
-          if (!claimedKeys.has(n) && defs.get(n) && defs.get(n).zone !== "NA") keys.add(n);
+          const def = defs.get(n);
+          if (!claimedKeys.has(n) && (def ? def.zone !== "NA" : open)) keys.add(n);
         }
       }
       hexes = [...keys].map((key) => known.get(key) ?? { key });
@@ -247,8 +253,15 @@ export async function startProject(request, { canActForSeat }) {
   return { ok: true, cost: quote.cost };
 }
 
-/** What the GM needs to do on the map once a project succeeds. */
+/** What the GM needs to do on the map once a project succeeds. On the kingdom's own map, how to do it there. */
 function mapTask(card) {
+  const task = mapTaskText(card);
+  if (!task || mapSource() !== "ours") return task;
+  const how = card.project.type === "claim-hex" ? "UKM.Map.TaskOursClaim" : "UKM.Map.TaskOursOther";
+  return `${task} ${game.i18n.localize(how)}`;
+}
+
+function mapTaskText(card) {
   const p = card.project;
   const where = card.target?.hexKey
     ? hexLabel(card.target.hexKey)
@@ -347,7 +360,10 @@ async function startDevelopment(def, request, user, { canActForSeat }) {
 export function completeProject(ctx) {
   const card = ctx.card;
   if (!card?.project) return;
-  const task = mapTask(card);
+  // Map-free: the kingdom's own counts go up, and there's nothing for the GM to mark.
+  const counted = mapSource() === "none" && countProject(ctx.realm, card.project);
+  if (counted) ctx.note(game.i18n.localize(`UKM.Map.Counted.${card.project.type}`));
+  const task = counted || (mapSource() === "none" && card.project.type === "found-settlement") ? null : mapTask(card);
   if (task) ctx.gmTask(task);
   if (card.project.type === "fortify-hex" && card.target?.hexKey) {
     ctx.realm.fortified ??= [];

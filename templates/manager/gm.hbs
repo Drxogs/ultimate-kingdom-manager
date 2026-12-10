@@ -26,15 +26,25 @@
     <header class="ukm-major">{{localize "UKM.Map.Head"}}</header>
     <p class="hint">{{localize "UKM.Map.Intro"}} {{map.status}}</p>
     <ul class="ukm-gm-tools">
+      <li><button type="button" data-action="openSetup"><i class="fa-solid fa-map"></i> {{localize "UKM.Map.Choose"}}</button><span class="hint">{{localize "UKM.Map.ChooseHint"}}</span></li>
       {{#if map.canCopy}}<li><button type="button" data-action="mapCopy"><i class="fa-solid fa-copy"></i> {{localize "UKM.Map.Copy"}}</button><span class="hint">{{localize "UKM.Map.CopyHint"}}</span></li>{{/if}}
-      {{#if map.hasOurs}}
-        {{#if map.usingOurs}}
-          <li><button type="button" data-action="mapSource" data-source="kingmaker"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button><span class="hint">{{localize "UKM.Map.UseKingmakerHint"}}</span></li>
-        {{else}}
-          <li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>
-        {{/if}}
+      {{#if map.usingOurs}}
+        <li><button type="button" data-action="mapClaimTool" class="{{#if map.claiming}}active{{/if}}"><i class="fa-solid fa-flag"></i> {{#if map.claiming}}{{localize "UKM.Map.ClaimStop"}}{{else}}{{localize "UKM.Map.Claim"}}{{/if}}</button><span class="hint">{{localize "UKM.Map.ClaimHint"}}</span></li>
+        {{#if map.kingmakerHere}}<li><button type="button" data-action="mapKingmakerLayer"><i class="fa-solid fa-layer-group"></i> {{#if map.hideKingmaker}}{{localize "UKM.Map.ShowKingmaker"}}{{else}}{{localize "UKM.Map.HideKingmaker"}}{{/if}}</button><span class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</span></li>{{/if}}
+      {{else}}
+        {{#if map.copied}}{{#unless map.free}}<li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>{{/unless}}{{/if}}
       {{/if}}
+      {{#if map.canUseKingmaker}}<li><button type="button" data-action="mapSource" data-source="kingmaker"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button><span class="hint">{{localize "UKM.Map.UseKingmakerHint"}}</span></li>{{/if}}
     </ul>
+    {{#if map.free}}
+      <div class="ukm-map-counts">
+        <p class="hint">{{localize "UKM.Map.CountsHint"}}</p>
+        <div class="ukm-map-count-grid">
+          {{#each map.counts}}<label><span>{{label}}</span><input type="number" min="0" step="1" data-count="{{field}}" value="{{value}}"></label>{{/each}}
+        </div>
+        <p><button type="button" data-action="mapCounts"><i class="fa-solid fa-floppy-disk"></i> {{localize "UKM.Map.CountsSave"}}</button></p>
+      </div>
+    {{/if}}
 
     <header class="ukm-major">{{localize "UKM.GmTab.EventsHead"}}</header>
     <ul class="ukm-gm-tools">

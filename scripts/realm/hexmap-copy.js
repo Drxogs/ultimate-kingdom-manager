@@ -6,10 +6,13 @@
  */
 import { MODULE_ID } from "../constants.js";
 import { exportMapData } from "../integrations/kingmaker.js";
-import { MAP_CHANGED } from "../integrations/hexmap.js";
+import { MAP_CHANGED, offsetOf } from "../integrations/hexmap.js";
+import { COUNT_FIELDS, mapCounts } from "../integrations/nomap.js";
+import { getKingdom } from "../integrations/party.js";
+import { hasLand, summarizeRealm } from "../integrations/map.js";
 import { addLog, getRealm, updateRealm } from "./state.js";
 
-const SOURCES = ["kingmaker", "ours"];
+const SOURCES = ["kingmaker", "ours", "none"];
 const keyOf = (offsetKey) => {
   const [i, j] = String(offsetKey).split(".").map(Number);
   return Number.isInteger(i) && Number.isInteger(j) ? String(1000 * i + j) : null;
@@ -111,15 +114,99 @@ export async function copyFromKingmaker() {
   return { ok: true, report, notice: game.i18n.format("UKM.Map.Copied", report) };
 }
 
-/** Which map the kingdom uses: the Kingmaker module's, or ours (which needs a copy or hexes first). GM op. */
+/** Whether a scene has a hex grid our map can use. */
+export function isHexScene(scene) {
+  const grid = scene?.grid;
+  if (!grid) return false;
+  if (typeof grid.isHexagonal === "boolean") return grid.isHexagonal;
+  return [2, 3, 4, 5].includes(grid.type);
+}
+
+/** The kingdom's land as it reads now, as map-free counts: where map-free mode starts. */
+function countsFromNow() {
+  const counts = Object.fromEntries(COUNT_FIELDS.map((f) => [f, 0]));
+  if (hasLand()) {
+    const s = summarizeRealm();
+    counts.size = s.size ?? 0;
+    counts.farmland = s.farmlands ?? 0;
+    counts.roads = s.roads ?? 0;
+    for (const [type, site] of Object.entries(s.workSites ?? {})) {
+      if (!(type in counts)) continue;
+      counts[type] = site.total ?? 0;
+      counts[`${type}On`] = site.onResource ?? 0;
+    }
+  } else {
+    counts.size = Number(getKingdom()?.size) || 1;
+  }
+  return counts;
+}
+
+/**
+ * Which map the kingdom uses: the Kingmaker module's; ours, on a scene with a hex grid; or none (map-free,
+ * counts only). GM op. Ours needs a copy of the Kingmaker map or a hex scene to start on; map-free starts
+ * its counts at what the kingdom reads now, the first time.
+ */
 export async function setMapSource({ source, sceneId }) {
   if (!SOURCES.includes(source)) return { ok: false, reason: "Unknown" };
-  if (source === "ours" && !Object.values(getRealm().map?.hexes ?? {}).some(Boolean)) return { ok: false, reason: "NoOurMap" };
-  await updateRealm((realm) => {
-    realm.map = { ...(realm.map ?? {}), source, ...(sceneId ? { sceneId } : {}) };
-    addLog(realm, { type: "map-source", text: game.i18n.localize(`UKM.Map.Source.${source}`) });
+  const realm = getRealm();
+  const hasHexes = Object.values(realm.map?.hexes ?? {}).some(Boolean);
+  let scene = null;
+  if (source === "ours") {
+    if (sceneId) {
+      scene = game.scenes?.get(sceneId) ?? null;
+      if (!isHexScene(scene)) return { ok: false, reason: "NotHexScene" };
+      // The hexes already recorded only fit the scene they were made on.
+      if (hasHexes && realm.map?.sceneId && realm.map.sceneId !== sceneId) {
+        return { ok: false, reason: "MapOtherScene" };
+      }
+    } else if (!hasHexes) return { ok: false, reason: "NoOurMap" };
+  }
+  const counts = source === "none" && !realm.map?.counts ? countsFromNow() : null;
+  await updateRealm((r) => {
+    r.map = { ...(r.map ?? {}), source, ...(scene ? { sceneId: scene.id } : {}), ...(counts ? { counts } : {}) };
+    addLog(r, { type: "map-source", text: game.i18n.localize(`UKM.Map.Source.${source}`) });
   });
   Hooks.callAll(MAP_CHANGED);
   Hooks.callAll(`${MODULE_ID}.refresh`);
+  return { ok: true };
+}
+
+/** The GM corrects map-free mode's counts. GM op. */
+export async function setMapCounts(values) {
+  const next = mapCounts({ map: { counts: { ...mapCounts(), ...values } } });
+  await updateRealm((r) => {
+    r.map = { ...(r.map ?? {}), counts: next };
+    addLog(r, { type: "map-counts", text: game.i18n.format("UKM.Map.CountsLog", next) });
+  });
+  Hooks.callAll(MAP_CHANGED);
+  return { ok: true };
+}
+
+/**
+ * The GM claims or unclaims a hex on our map by clicking it. GM op. On a map copied from Kingmaker only its
+ * hexes can be claimed; on any other hex scene, any hex inside the scene can.
+ */
+export async function setHexClaimed({ hexKey, claimed }) {
+  const key = String(hexKey ?? "");
+  if (!/^\d+$/.test(key)) return { ok: false, reason: "Unknown" };
+  const realm = getRealm();
+  const map = realm.map ?? {};
+  const known = map.hexes?.[key];
+  const zoned = Object.values(map.zones ?? {}).some(Boolean);
+  if (!known && zoned) return { ok: false, reason: "OffMap" };
+  if (!known) {
+    const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
+    const grid = scene?.grid;
+    const rect = scene?.dimensions?.sceneRect;
+    const p = grid?.getCenterPoint?.(offsetOf(key));
+    if (!p || (rect && !rect.contains(p.x, p.y))) return { ok: false, reason: "OffMap" };
+  }
+  await updateRealm((r) => {
+    const hex = { ...(r.map?.hexes?.[key] ?? {}) };
+    if (claimed) hex.claimed = true;
+    else hex.claimed = null;
+    r.map = { ...(r.map ?? {}), hexes: { ...(r.map?.hexes ?? {}), [key]: hex } };
+  });
+  Hooks.callAll(MAP_CHANGED);
   return { ok: true };
 }

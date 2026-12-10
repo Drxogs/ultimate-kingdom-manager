@@ -166,8 +166,46 @@ export function exportMapData() {
     zones: foundry.utils.deepClone(k.CONST?.ZONES ?? {}),
     hexes: foundry.utils.deepClone(k.CONST?.HEXES ?? {}),
     state: foundry.utils.deepClone(k.state?.hexes ?? {}),
-    centers
+    centers,
+    region: describeRegion(k.region)
   };
+}
+
+/** What the Kingmaker region object is made of (names and types only), to find the layer it draws on. */
+function describeRegion(region) {
+  if (!region) return null;
+  const DisplayObject = globalThis.PIXI?.DisplayObject;
+  const type = (v) => (v === null ? "null" : Array.isArray(v) ? "array" : DisplayObject && v instanceof DisplayObject ? `pixi:${v.constructor?.name}` : typeof v === "object" ? v.constructor?.name ?? "object" : typeof v);
+  const keys = {};
+  for (const key of new Set([...Object.keys(region), ...Object.getOwnPropertyNames(Object.getPrototypeOf(region) ?? {})])) {
+    try {
+      keys[key] = type(region[key]);
+    } catch {
+      keys[key] = "unreadable";
+    }
+  }
+  const children = (region.children ?? []).map((c) => ({ name: c.name ?? null, type: c.constructor?.name ?? null, visible: c.visible }));
+  return { type: type(region), keys, children };
+}
+
+/** The display object the Kingmaker module draws its hexes on, if it can be found. */
+function regionLayer() {
+  const region = km()?.region;
+  const DisplayObject = globalThis.PIXI?.DisplayObject;
+  if (!region || !DisplayObject) return null;
+  if (region instanceof DisplayObject) return region;
+  for (const key of ["layer", "container", "graphics", "overlay"]) {
+    if (region[key] instanceof DisplayObject) return region[key];
+  }
+  return null;
+}
+
+/** Hide (or show again) the Kingmaker module's hex layer on its map. Returns whether it was found. */
+export function setOverlayHidden(hidden) {
+  const layer = regionLayer();
+  if (!layer) return false;
+  layer.visible = !hidden;
+  return true;
 }
 
 /** Called whenever the GM edits the region map. */

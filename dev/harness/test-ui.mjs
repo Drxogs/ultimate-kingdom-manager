@@ -35,6 +35,11 @@ if (process.env.JUMP) {
   const r = getRealm();
   console.log("cards", r.cards.length, "statuses", JSON.stringify(r.cards.reduce((m, c) => ((m[c.status] = (m[c.status] ?? 0) + 1), m), {})), "size", JSON.stringify(r).length);
 }
+if (process.env.MAPMODE) {
+  const H = await import(`${R}/realm/hexmap-copy.js`);
+  if (process.env.MAPMODE === "ours") await H.copyFromKingmaker();
+  await H.setMapSource({ source: process.env.MAPMODE });
+}
 game.actors.filter = () => [];
 game.actors.find = () => null;
 const { KingdomManager } = await import(`${R}/apps/kingdom-manager.js`);
@@ -52,7 +57,7 @@ for (const part of ["header", "overview", "desks", "settlements", "council", "lo
   if (part === "overview") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 2600));
   if (part === "council") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 400));
   if (part === "settlements") { const t = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); const i = t.indexOf("The land"); console.log("LAND@", i, t.slice(i, i + 200)); }
-  if (part === "gm") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 300));
+  if (part === "gm") { const t = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); const i = t.indexOf("own map (2.0"); console.log("MAP@", t.slice(i, i + (process.env.MAPMODE ? 1400 : 300))); }
 }
 if (process.env.PREVIEW) {
   const tabs = ["overview", "desks", "settlements", "council", "log", "gm"].map((t) => `<a class="${t === (process.env.TAB ?? "desks") ? "active" : ""}" data-tab="${t}"><i></i><span>${game.i18n.localize(`UKM.Manager.Tab.${{ overview: "Overview", desks: "Desks", settlements: "Settlements", council: "Council", log: "Log", gm: "Gm" }[t]}`)}</span></a>`).join("");

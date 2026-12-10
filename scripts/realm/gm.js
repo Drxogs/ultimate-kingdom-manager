@@ -54,6 +54,26 @@ const OPS = {
     return setMapSource({ source, sceneId });
   },
 
+  /** 2.0: the GM corrects map-free mode's counts. */
+  mapCounts: async ({ counts }) => {
+    const { setMapCounts } = await import("./hexmap-copy.js");
+    return setMapCounts(counts ?? {});
+  },
+
+  /** 2.0: the GM claims or unclaims a hex on our map. */
+  mapClaim: async ({ hexKey, claimed }) => {
+    const { setHexClaimed } = await import("./hexmap-copy.js");
+    return setHexClaimed({ hexKey, claimed: !!claimed });
+  },
+
+  /** 2.0: hide (or show) the Kingmaker module's own hex layer while the kingdom draws its own map. */
+  mapKingmakerLayer: async ({ hide }) => {
+    await updateRealm((r) => {
+      r.map = { ...(r.map ?? {}), hideKingmaker: !!hide };
+    });
+    return { ok: true };
+  },
+
   fortify: async ({ hexKey, on }) => {
     if (hexKey === undefined || hexKey === null) return { ok: false, reason: "Unknown" };
     await setFortified(hexKey, !!on);

@@ -1,8 +1,10 @@
 import { DEGREES, MODULE_ID, PERSONAL_SKILLS, REALM_STATS, SEATS } from "../constants.js";
 import { getCardEvent, getCompanion } from "../content/data.js";
 import { getImportedPage } from "../content/story-import.js";
-import { CAMP_COMMODITY, hasMap, landSummary } from "../integrations/map.js";
-import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource } from "../integrations/map.js";
+import { CAMP_COMMODITY, hasLand, landSummary } from "../integrations/map.js";
+import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource, ourMapScene } from "../integrations/map.js";
+import { mapCounts } from "../integrations/nomap.js";
+import { isClaiming, toggleClaiming } from "../integrations/map-border.js";
 import { mapReport } from "../realm/hexmap-copy.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
@@ -100,15 +102,43 @@ export function busyText(busy) {
   return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
 }
 
-/** The GM tab's 2.0 map preview: whether there's a copy, which map is in use, and what the GM can do. */
+/** The GM tab's 2.0 map section: which map is in use, what it holds, and what the GM can do. */
 function mapContext(realm) {
   const report = mapReport(realm.map?.zones, realm.map?.hexes);
   const hasOurs = report.hexes > 0;
-  const usingOurs = mapSource() === "ours";
-  const status = !hasOurs
-    ? game.i18n.localize("UKM.Map.StatusNone")
-    : game.i18n.format(usingOurs ? "UKM.Map.StatusOurs" : "UKM.Map.StatusCopied", { ...report, n: report.hexes, date: realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "" });
-  return { hasOurs, usingOurs, canCopy: kingmakerMapAvailable(), status };
+  const source = mapSource();
+  const usingOurs = source === "ours";
+  const copied = report.zones > 0;
+  const date = realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "";
+  const scene = ourMapScene()?.name ?? "";
+  let status;
+  if (source === "none") status = game.i18n.localize("UKM.Map.StatusFree");
+  else if (usingOurs) status = game.i18n.format(copied ? "UKM.Map.StatusOurs" : "UKM.Map.StatusOursScene", { ...report, n: report.hexes, date, scene });
+  else if (copied) status = game.i18n.format("UKM.Map.StatusCopied", { ...report, n: report.hexes, date });
+  else status = game.i18n.localize("UKM.Map.StatusNone");
+  const counts = mapCounts(realm);
+  return {
+    source,
+    hasOurs,
+    usingOurs,
+    free: source === "none",
+    copied,
+    canCopy: kingmakerMapAvailable() && source !== "none",
+    canUseKingmaker: source !== "kingmaker",
+    kingmakerHere: usingOurs && copied && kingmakerMapAvailable(),
+    hideKingmaker: realm.map?.hideKingmaker === true,
+    claiming: isClaiming(),
+    status,
+    counts: [
+      { field: "size", value: counts.size },
+      { field: "farmland", value: counts.farmland },
+      { field: "roads", value: counts.roads },
+      ...["lumber", "quarry", "mine"].flatMap((c) => [
+        { field: c, value: counts[c] },
+        { field: `${c}On`, value: counts[`${c}On`] }
+      ])
+    ].map((row) => ({ ...row, label: game.i18n.localize(`UKM.Map.Count.${row.field}`) }))
+  };
 }
 
 function currentTurnReady(realm, seat) {
@@ -265,7 +295,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       openImport: KingdomManager.#openImport,
       saveMapData: KingdomManager.#saveMapData,
       mapCopy: KingdomManager.#mapCopy,
-      mapSource: KingdomManager.#mapSource
+      mapSource: KingdomManager.#mapSource,
+      mapCounts: KingdomManager.#mapCounts,
+      mapClaimTool: () => toggleClaiming(),
+      mapKingmakerLayer: KingdomManager.#mapKingmakerLayer
     }
   };
 
@@ -604,7 +637,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The Realm tab's "The land": what the Kingmaker map holds in claimed hexes and what it gives. */
   #prepareLand(income) {
-    if (!hasMap()) return { available: false };
+    if (!hasLand()) return { available: false };
     const land = landSummary();
     const label = (group, key) => {
       const k = `UKM.Land.${group}.${key}`;
@@ -636,7 +669,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       idle,
       other,
       // Where the numbers come from: the Kingmaker map, or (2.0) the kingdom's own copy of it.
-      ours: mapSource() === "ours"
+      ours: mapSource() === "ours",
+      free: mapSource() === "none"
     };
   }
 
@@ -1570,6 +1604,20 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   /** 2.0 preview: which map the kingdom reads. */
   static async #mapSource(event, target) {
     await sendRequest("gm", { op: "mapSource", source: target.dataset.source });
+  }
+
+  /** Map-free mode: the GM's corrections to the kingdom's counts. */
+  static async #mapCounts(event, target) {
+    const box = target.closest(".ukm-map-counts");
+    const counts = {};
+    for (const input of box?.querySelectorAll("input[data-count]") ?? []) counts[input.dataset.count] = Number(input.value);
+    const result = await sendRequest("gm", { op: "mapCounts", counts });
+    if (result?.ok) ui.notifications.info(game.i18n.localize("UKM.Map.CountsSaved"));
+  }
+
+  /** Show or hide the Kingmaker module's own hex layer while the kingdom draws its own map. */
+  static async #mapKingmakerLayer() {
+    await sendRequest("gm", { op: "mapKingmakerLayer", hide: getRealm().map?.hideKingmaker !== true });
   }
 
   /** Save the map's data to a file (read-only), for building and checking 2.0's own hex map. */
