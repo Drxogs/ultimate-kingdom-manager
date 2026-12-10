@@ -1,7 +1,7 @@
 {
   "id": "ultimate-kingdom-manager",
   "title": "Ultimate Kingdom Manager",
-  "description": "A full replacement for the Pathfinder 2e Kingmaker kingdom rules. Instead of patching the book's kingdom turn, it runs the kingdom like the Owlcat video game: every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring. Written with Claude, Anthropic's AI model; the art is AI-generated too. See the README for details.",
+  "description": "A full replacement for the Pathfinder 2e Kingmaker kingdom rules. Instead of patching the book's kingdom turn, it throws it out: every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring. Written with Claude, Anthropic's AI model; the art is AI-generated too. See the README for details.",
   "version": "1.0.10",
   "authors": [
     {

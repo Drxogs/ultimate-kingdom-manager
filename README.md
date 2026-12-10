@@ -2,13 +2,13 @@
 
 # Ultimate Kingdom Manager
 
-**A full replacement for the Pathfinder 2e Kingmaker kingdom rules, for Foundry VTT.** It doesn't patch, fix or rebalance the book's kingdom turn the way rules fixes like Vance & Kerenshara's do. It throws the book's kingdom rules out entirely and runs the kingdom the way the Owlcat *Pathfinder: Kingmaker* video game does: every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring.
+**A full replacement for the Pathfinder 2e Kingmaker kingdom rules, for Foundry VTT.** It doesn't patch, fix or rebalance the book's kingdom turn the way rules fixes like Vance & Kerenshara's do. It throws the book's kingdom rules out entirely and replaces them with something that won't make your players want to quit: every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring.
 
 None of the book's kingdom turn is used: no Resource Points or Commodities phases, no activity list, no leadership activities, no kingdom feats. The module keeps its own kingdom instead, with realm stats that rank up, desks and cards, a treasury in BP, settlements that grow along tracks, and its own check math. It keeps the book's sixteen kingdom skill names (Arts, Wilderness and so on) so events read familiar, and it still uses the Kingmaker module's hex map, story and companions, so the adventure itself stays the same.
 
-The kingdom rules in the Kingmaker hardcover are a monthly spreadsheet with dice. You stop the adventure, everyone pulls out their kingdom skills, somebody reads the activity list aloud for the fourth time, and an hour later the realm is slightly bigger and nobody remembers why. The Pathfinder: Kingmaker video game had a better idea. The kingdom runs alongside the adventure. Problems show up on your advisors' desks, you pick who deals with them, time passes and the result comes back. This module brings that to Foundry.
+The kingdom rules in the Kingmaker hardcover are a monthly spreadsheet with dice. You stop the adventure, everyone pulls out their kingdom skills, somebody reads the activity list aloud for the fourth time, and an hour later the realm is slightly bigger and nobody remembers why. Worse, the kingdom only catches up to the party by grinding turns, so you get weeks of nothing but kingdom turns, and two or three sessions later you're doing it again. Here the kingdom runs alongside the adventure instead. Problems show up on your advisors' desks, you pick who deals with them, time passes and the result comes back.
 
-Every seat on the council is a desk and every player sits at one. When something goes wrong in the realm a card lands on the right desk with a deadline. You can send a hero, which means one of the party rolls with their own skills, or you can delegate it to the companion advising that seat, who rolls their own check. Once a month a chat card calls the council to the desks, everyone picks who handles what, every advisor and hero gets one card, and the ruler submits the turn and all the rolls come back at once. It's a kingdom turn but a short one, a few minutes at the start of a session instead of an hour, and anything that turns up later in the month gets handled on the spot by whoever hasn't acted yet. Leave a card too long and it gets worse. The kingdom levels when the party levels, income arrives weekly, events draw themselves each month, and the GM just lets the calendar move.
+Every seat on the council is a desk and every player sits at one. When something goes wrong in the realm a card lands on the right desk with a deadline. You can send a hero, which means one of the party rolls with their own skills, or you can delegate it to the companion advising that seat, who rolls their own check. Once a month a chat card calls the council to the desks, everyone picks who handles what, every advisor and hero gets one card, and the ruler submits the turn and all the rolls come back at once. It's a kingdom turn but a short one, a few minutes at the start of a session instead of an hour, and anything that turns up later in the month gets handled on the spot by whoever hasn't acted yet. Leave a card too long and it gets worse. The kingdom is always the party's level, income arrives weekly, events draw themselves each month, and the GM just lets the calendar move.
 
 Settlements grow along tracks instead of a building grid. A capital can push toward markets or temples or walls, and each stage changes what the town can do and how it looks, with a pixel-art view of the town that fills in as you build. Reach the top of a track and you get a pinnacle.
 
@@ -62,7 +62,7 @@ This module replaces only the kingdom part of *PF2e – Kingdom Building, Campin
 
 This module was written with **Claude**, an AI model made by Anthropic, working in Claude Code sessions. Claude wrote the code, the templates and styles, the original content (desk matters, rank-up scenes, audiences, seat ambitions, companion abilities, crown services) and the handbook text, and ran the balance simulations.
 
-Drxogs came up with the idea of bringing the Owlcat *Pathfinder: Kingmaker* kingdom game to the tabletop adventure in Foundry, made the design and rules decisions, tests every release in Foundry, and maintains the project. Bug reports and feedback go to the [issue tracker](https://github.com/Drxogs/ultimate-kingdom-manager/issues).
+Drxogs came up with the idea of replacing the Kingmaker kingdom rules in Foundry, made the design and rules decisions, tests every release in Foundry, and maintains the project. Bug reports and feedback go to the [issue tracker](https://github.com/Drxogs/ultimate-kingdom-manager/issues).
 
 The art is AI-generated too. The pixel art in the town view on the Settlements tab was made with PixelLab, an AI pixel-art tool, and the settlement tokens on the Stolen Lands map were made with Google Gemini; Claude put them together and cleaned them up. All of it is in the panorama art pack on each release if you'd rather use your own.
 
@@ -70,7 +70,7 @@ Commits made before v0.15.3 don't mark Claude's part; from v0.15.3 on, commits c
 
 ## Legal
 
-Not affiliated with Paizo or Owlcat Games.
+Not affiliated with Paizo.
 
 This module uses trademarks and/or copyrights owned by Paizo Inc., used under Paizo's Community Use Policy ([paizo.com/licenses/communityuse](https://paizo.com/licenses/communityuse)). We are expressly prohibited from charging you to use or access this content. This module is not published, endorsed, or specifically approved by Paizo. For more information about Paizo Inc. and Paizo products, visit [paizo.com](https://paizo.com).
 
