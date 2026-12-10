@@ -1,7 +1,7 @@
 import { FLAG_SCOPE } from "../constants.js";
 import { getCardEvent } from "../content/data.js";
 import { getImportedPage, KINGMAKER_SHEET, kingmakerSheetAvailable } from "../content/story-import.js";
-import { getHexCenter, getRegionScene } from "../integrations/kingmaker.js";
+import { getHexCenter, getRegionScene } from "../integrations/map.js";
 import { getSetting, SETTINGS } from "../settings.js";
 import { getRealm, updateRealm } from "./state.js";
 import { isLeader } from "./leader.js";

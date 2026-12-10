@@ -6,8 +6,8 @@ import {
   getHexDefinitions,
   getZone,
   hasFeature,
-  isKingmakerActive
-} from "../integrations/kingmaker.js";
+  hasMap
+} from "../integrations/map.js";
 import { getKingdom, getPartyLevel } from "../integrations/party.js";
 import { getSetting, SETTINGS } from "../settings.js";
 import { neighbors } from "./deck.js";
@@ -59,10 +59,10 @@ const PARTY_PICKS = { hexKey: null, label: "", factor: 1 };
 /** Where a project of this kind could go right now. */
 export function projectTargets(def, realm = getRealm()) {
   if (isHexProject(def)) {
-    if (!isKingmakerActive()) return [PARTY_PICKS];
+    if (!hasMap()) return [PARTY_PICKS];
     return possibleHexes(def, realm).length ? [PARTY_PICKS] : [];
   }
-  if (!isKingmakerActive()) return def.target === "none" ? [PARTY_PICKS] : [];
+  if (!hasMap()) return def.target === "none" ? [PARTY_PICKS] : [];
   return possibleHexes(def, realm);
 }
 

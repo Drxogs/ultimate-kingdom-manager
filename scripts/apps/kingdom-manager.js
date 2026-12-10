@@ -1,8 +1,8 @@
 import { DEGREES, MODULE_ID, PERSONAL_SKILLS, REALM_STATS, SEATS } from "../constants.js";
 import { getCardEvent, getCompanion } from "../content/data.js";
 import { getImportedPage } from "../content/story-import.js";
-import { CAMP_COMMODITY, isKingmakerActive, landSummary } from "../integrations/kingmaker.js";
-import { focusHex, getHexDefinitions, getZone, hexTerrain } from "../integrations/kingmaker.js";
+import { CAMP_COMMODITY, hasMap, landSummary } from "../integrations/map.js";
+import { focusHex, getHexDefinitions, getZone, hexTerrain } from "../integrations/map.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -250,7 +250,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       chooseRankUp: KingdomManager.#chooseRankUp,
       previewRankUp: KingdomManager.#previewRankUp,
       finishRankUp: KingdomManager.#finishRankUp,
-      openImport: KingdomManager.#openImport
+      openImport: KingdomManager.#openImport,
+      saveMapData: KingdomManager.#saveMapData
     }
   };
 
@@ -588,7 +589,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The Realm tab's "The land": what the Kingmaker map holds in claimed hexes and what it gives. */
   #prepareLand(income) {
-    if (!isKingmakerActive()) return { available: false };
+    if (!hasMap()) return { available: false };
     const land = landSummary();
     const label = (group, key) => {
       const k = `UKM.Land.${group}.${key}`;
@@ -1533,6 +1534,16 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #openSetup() {
     new SetupWizard().render(true);
+  }
+
+  /** Save the map's data to a file (read-only), for building and checking 2.0's own hex map. */
+  static async #saveMapData() {
+    const { exportMapData } = await import("../integrations/map.js");
+    const data = exportMapData();
+    if (!data) return ui.notifications.warn(game.i18n.localize("UKM.GmTab.MapDataNone"));
+    const save = foundry.utils.saveDataToFile ?? globalThis.saveDataToFile;
+    save(JSON.stringify(data, null, 1), "application/json", "ukm-map-data.json");
+    ui.notifications.info(game.i18n.format("UKM.GmTab.MapDataSaved", { n: Object.keys(data.state ?? {}).length }));
   }
 
   static #openImport() {

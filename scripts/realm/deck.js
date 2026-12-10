@@ -7,9 +7,10 @@ import {
   getHexDefinitions,
   getZone,
   hasFeature,
-  isKingmakerActive,
+  hexNeighbors,
+  hasMap,
   summarizeRealm
-} from "../integrations/kingmaker.js";
+} from "../integrations/map.js";
 import { getSetting, SETTINGS } from "../settings.js";
 import { addLog, getRealm, newId } from "./state.js";
 import { secondsPerDay } from "./time.js";
@@ -64,9 +65,7 @@ export function settlementHexes() {
 }
 
 export function neighbors(hexKey) {
-  const hex = globalThis.kingmaker?.region?.hexes?.get?.(Number(hexKey));
-  const list = hex?.getNeighbors?.() ?? [];
-  return list.map((n) => String(n.key ?? 1000 * n.offset.i + n.offset.j));
+  return hexNeighbors(hexKey);
 }
 
 function chooseHex(rule, kind = null) {
@@ -139,7 +138,7 @@ function chooseSettlement(rule, avoid = null) {
 function requirementsMet(event, realm) {
   const req = event.requires;
   if (!req) return true;
-  const map = isKingmakerActive() ? summarizeRealm() : { farmlands: 0, settlements: 0 };
+  const map = hasMap() ? summarizeRealm() : { farmlands: 0, settlements: 0 };
   if (req.farmland && map.farmlands < req.farmland) return false;
   if (req.settlements && realmSettlements(realm).length < req.settlements) return false;
   if (req.relations && (realm.relations?.length ?? 0) < req.relations) return false;

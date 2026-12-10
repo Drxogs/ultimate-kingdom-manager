@@ -846,7 +846,11 @@
       "DrawNow": "Run this month's random draw now instead of waiting for the month to turn.",
       "DrawAudience": "Someone asks for an audience at court.",
       "DrawMatter": "Put a small weekly matter on the quietest desk.",
-      "PickEvent": "Choose any event from the monthly deck and put it on its desk."
+      "PickEvent": "Choose any event from the monthly deck and put it on its desk.",
+      "MapData": "Save map data",
+      "MapDataHint": "Saves a copy of the Kingmaker map's hex data to a file, for building the module's own map in 2.0. Read-only: nothing in the world changes. Open the Stolen Lands map first so it can compare hex positions too.",
+      "MapDataSaved": "Map data saved ({n} edited hexes) to ukm-map-data.json in your downloads.",
+      "MapDataNone": "There's no Kingmaker map to read in this world."
     },
     "Start": {
       "Title": "Joining mid-campaign",

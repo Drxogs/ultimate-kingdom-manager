@@ -1,6 +1,6 @@
 import { LEVEL_DC, MODULE_ID, SKILL_TO_STAT } from "../constants.js";
 import { chatClass, chatKicker } from "./chat-style.js";
-import { isKingmakerActive, summarizeRealm } from "../integrations/kingmaker.js";
+import { hasMap, summarizeRealm } from "../integrations/map.js";
 import { defaultKingdomData, getRealm, realmInFlight, updateRealm } from "./state.js";
 import { settlementState } from "./settlements.js";
 import { advisorProficiency, rankBonus } from "./rules.js";
@@ -158,7 +158,7 @@ export class Kingdom {
     return {};
   }
   get size() {
-    if (isKingmakerActive()) return Math.max(1, summarizeRealm().size);
+    if (hasMap()) return Math.max(1, summarizeRealm().size);
     return Math.max(1, Number(this.data.size) || 1);
   }
   get sizeInfo() {

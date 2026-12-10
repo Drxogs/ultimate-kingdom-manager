@@ -2,7 +2,7 @@ import { COMMODITY_BP, REALM_STATS, RUINS, RUIN_ABILITY, STAT_ALIASES } from "..
 import { getCardEvent, getEvent, getTrack } from "../content/data.js";
 import { getKingdom } from "../integrations/party.js";
 import { resourceDieValue, weeklyIncome } from "./rules.js";
-import { isKingmakerActive, summarizeRealm } from "../integrations/kingmaker.js";
+import { hasMap, summarizeRealm } from "../integrations/map.js";
 import { getRealm, newId } from "./state.js";
 import { secondsPerDay } from "./time.js";
 import { completeProject, refundProject } from "./projects.js";
@@ -293,7 +293,7 @@ function endCards(realm, eventIds) {
 }
 
 function claimedCount() {
-  return isKingmakerActive() ? summarizeRealm().size : getKingdom()?.size ?? 0;
+  return hasMap() ? summarizeRealm().size : getKingdom()?.size ?? 0;
 }
 
 /** Plain instructions for effects the GM applies by hand. */

@@ -146,9 +146,56 @@ export async function focusHex(stateKey) {
   if (hex && region.hud?.activate) await region.hud.activate(hex);
 }
 
+/** The keys of a hex's neighbours on the region map. */
+export function hexNeighbors(hexKey) {
+  const hex = km()?.region?.hexes?.get?.(Number(hexKey));
+  const list = hex?.getNeighbors?.() ?? [];
+  return list.map((n) => String(n.key ?? 1000 * n.offset.i + n.offset.j));
+}
+
+/** The hex the pointer is over on the region map (for the GM's hex editor). */
+export function hoveredHexKey() {
+  return km()?.region?.hoveredHex?.key;
+}
+
 export function getHexCenter(stateKey) {
   const hex = km()?.region?.hexes?.get?.(Number(stateKey));
   return hex?.center ? { x: hex.center.x, y: hex.center.y } : null;
+}
+
+/**
+ * Everything the Kingmaker module knows about the map, for the 2.0 copy to be built and checked against.
+ * Read-only. Includes each region hex's centre next to Foundry's own grid centre for the same offset, to
+ * check the two number hexes the same way.
+ */
+export function exportMapData() {
+  const k = km();
+  if (!k) return null;
+  const scene = k.region?.scene ?? null;
+  const grid = scene?.grid ?? null;
+  const centers = [];
+  const view = globalThis.canvas;
+  const onScene = !!(view?.scene && scene && view.scene.id === scene.id);
+  const regionHexes = typeof k.region?.hexes?.[Symbol.iterator] === "function" ? k.region.hexes : [];
+  for (const [key, hex] of regionHexes) {
+    if (centers.length >= 40) break;
+    const i = Math.floor(Number(key) / 1000);
+    const j = Number(key) % 1000;
+    const gridCenter = onScene ? view.grid?.getCenterPoint?.({ i, j }) ?? null : null;
+    centers.push({ key, offset: hex.offset ?? { i, j }, center: hex.center ? { x: hex.center.x, y: hex.center.y } : null, foundry: gridCenter });
+  }
+  return {
+    exported: new Date().toISOString(),
+    kingmaker: game.modules.get(KINGMAKER_ID)?.version ?? null,
+    foundry: game.version,
+    scene: scene ? { id: scene.id, name: scene.name, width: scene.width, height: scene.height, background: scene.background?.src ?? null } : null,
+    grid: grid ? { type: grid.type, size: grid.size, distance: grid.distance, units: grid.units, sizeX: view?.grid?.sizeX ?? null, sizeY: view?.grid?.sizeY ?? null } : null,
+    viewedOnMapScene: !!onScene,
+    zones: foundry.utils.deepClone(k.CONST?.ZONES ?? {}),
+    hexes: foundry.utils.deepClone(k.CONST?.HEXES ?? {}),
+    state: foundry.utils.deepClone(k.state?.hexes ?? {}),
+    centers
+  };
 }
 
 /** Called whenever the GM edits the region map. */

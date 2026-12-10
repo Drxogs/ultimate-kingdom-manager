@@ -2,7 +2,7 @@ import { MODULE_ID } from "./constants.js";
 import { registerSettings, getSetting, setSetting, SETTINGS } from "./settings.js";
 import { preloadData } from "./content/data.js";
 import { inspectSources } from "./content/story-import.js";
-import { onRegionChange } from "./integrations/kingmaker.js";
+import { hoveredHexKey, onRegionChange } from "./integrations/map.js";
 import { getParty, syncKingdomLevel } from "./integrations/party.js";
 import { registerClock, tick } from "./realm/clock.js";
 import { freshStartFromOld, getRealm, invalidateRealm, REALM_FLAG } from "./realm/state.js";
@@ -146,7 +146,7 @@ function addHexHudLine(app, html) {
 function addHexEditorSection(app, html) {
   if (!game.user.isGM) return;
   const root = html instanceof HTMLElement ? html : html?.[0] ?? app?.element;
-  const key = app?.options?.hex?.key ?? globalThis.kingmaker?.region?.hoveredHex?.key;
+  const key = app?.options?.hex?.key ?? hoveredHexKey();
   if (!root || key === undefined) return;
   root.querySelector(".ukm-hex-edit")?.remove();
   const esc = Handlebars.escapeExpression;

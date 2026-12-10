@@ -1,0 +1,11 @@
+import { env } from "./setup.mjs";
+const R = "/home/claude/ukm-repo/scripts";
+const ok = (c, m) => console.log(c ? "ok  " : "FAIL", m);
+const { exportMapData, hasMap } = await import(`${R}/integrations/map.js`);
+const data = exportMapData();
+ok(hasMap() && !!data, "the GM can save the map's data when the Kingmaker map is there");
+ok(Object.keys(data.state).length > 0 && typeof data.zones === "object" && typeof data.hexes === "object", "it holds the zones, hex definitions and saved hex state");
+ok(Array.isArray(data.centers), "and a list of hex centres to compare with Foundry's grid");
+const before = JSON.stringify(globalThis.kingmaker.state.hexes);
+data.state[Object.keys(data.state)[0]].claimed = "changed";
+ok(JSON.stringify(globalThis.kingmaker.state.hexes) === before, "it's a copy: changing the file's data doesn't touch the world");

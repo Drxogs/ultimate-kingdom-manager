@@ -1,5 +1,6 @@
 import { FLAG_SCOPE, KINGMAKER_JOURNALS, KINGMAKER_JOURNAL_NAMES, STORY_FOLDER_NAME } from "../constants.js";
-import { getHexDefinitions, getZones, isKingmakerActive } from "../integrations/kingmaker.js";
+import { isKingmakerActive } from "../integrations/kingmaker.js";
+import { getHexDefinitions, getZones } from "../integrations/map.js";
 import { getEvents, getQuests, getStoryEvents } from "./data.js";
 
 const GAZETTEER_NAMES = ["Central Stolen Lands", "Eastern Stolen Lands", "Western Stolen Lands", "Pitax"];

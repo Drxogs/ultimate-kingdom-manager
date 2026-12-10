@@ -7,7 +7,7 @@ import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
 import { settlements, settlementHex } from "../realm/settlements.js";
 import { sizeFor } from "../realm/tracks.js";
-import { getHexCenter, getRegionScene } from "./kingmaker.js";
+import { getHexCenter, getRegionScene } from "./map.js";
 import { customArt } from "../apps/panorama-custom.js";
 
 export const MAP_SETTINGS = { pictures: "mapPictures", names: "mapNames" };

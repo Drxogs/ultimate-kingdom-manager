@@ -1,6 +1,6 @@
 import { MODULE_ID, SEATS } from "../constants.js";
 import { getAmbition } from "../content/data.js";
-import { isKingmakerActive, summarizeRealm } from "../integrations/kingmaker.js";
+import { hasMap, summarizeRealm } from "../integrations/map.js";
 import { getFame, getKingdom } from "../integrations/party.js";
 import { applyEffects, commitKingdomChanges, describeEffects, EffectContext } from "./effects.js";
 import { weeklyIncome } from "./rules.js";
@@ -26,7 +26,7 @@ function measure(goal, seat, realm) {
     case "projects":
       return { value: (goal.types ?? []).reduce((sum, t) => sum + (realm.projectRecord?.[t] ?? 0), 0), target: goal.n };
     case "hexes":
-      return { value: isKingmakerActive() ? summarizeRealm().size : getKingdom()?.size ?? 0, target: goal.n };
+      return { value: hasMap() ? summarizeRealm().size : getKingdom()?.size ?? 0, target: goal.n };
     case "income": {
       const income = weeklyIncome(realm);
       return { value: Math.round((income.total / Math.max(income.base, 1)) * 10) / 10, target: goal.n };
