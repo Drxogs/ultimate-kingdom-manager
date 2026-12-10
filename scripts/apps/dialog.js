@@ -2,6 +2,8 @@
  * The module's dialogs, dressed like the Kingdom Manager (parchment, red serif headings, sheet buttons).
  * Same calls as foundry's DialogV2; this only adds the look.
  */
+import { getKingdom } from "../integrations/party.js";
+
 const { DialogV2 } = foundry.applications.api;
 
 export const SHEET_CLASSES = ["ukm", "ukm-sheet", "themed", "theme-light"];
@@ -16,7 +18,8 @@ export const UkmDialog = {
 
 /** The banner across the top of the module's windows: the kingdom's crest and name, and what the window is for. */
 export function bannerContext(titleKey) {
-  const kingdom = game.actors?.party?.campaign;
+  // The same kingdom (and name) the Kingdom Manager's header shows.
+  const kingdom = getKingdom();
   return {
     title: game.i18n.localize(titleKey),
     subtitle: kingdom?.name || "",
