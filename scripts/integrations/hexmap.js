@@ -118,6 +118,16 @@ function sceneGrid() {
   return scene.grid?.getCenterPoint ? scene.grid : null;
 }
 
+/** See map.js placedSettlementHex: placed by Inspect on our map, or (on a copy of Kingmaker's) its own hex. */
+export function placedSettlementHex(id) {
+  const m = record();
+  const hexes = hexesOf(m);
+  const key = Object.keys(hexes).find((k) => hexes[k]?.settlement === id);
+  if (key) return key;
+  // A copy of Kingmaker's map keeps each settlement's own hex; a map of the GM's own has only what was placed.
+  return Object.values(m?.zones ?? {}).some(Boolean) ? undefined : null;
+}
+
 export function getHexCenter(stateKey) {
   const grid = sceneGrid();
   if (!grid || stateKey === undefined || stateKey === null) return null;

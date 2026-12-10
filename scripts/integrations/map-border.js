@@ -11,11 +11,62 @@ import { getRealm } from "../realm/state.js";
 import { sendRequest } from "../realm/requests.js";
 import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene } from "./map.js";
 import { UkmDialog } from "../apps/dialog.js";
+import { settlementHex } from "../realm/settlements.js";
 import { keyOf, MAP_CHANGED, offsetOf } from "./hexmap.js";
 
 export const BORDER = { line: 0xc9a24a, shadow: 0x2a1d10, fill: 0xc9a24a, fillAlpha: 0.12 };
 /** Farmland and roads, drawn plainly until the pixel art for phase 3. */
-export const LAND = { farm: 0x7fa83a, farmAlpha: 0.22, road: 0x8a5a2b, roadEdge: 0x3b2613 };
+export const LAND = { farm: 0xd9c25a, farmAlpha: 0.38, furrow: 0x5f6b22, furrowAlpha: 0.7, road: 0x4a2e14, roadEdge: 0xeadbb0, roadEdgeAlpha: 0.6 };
+
+/**
+ * Furrows for a farmland hex: horizontal lines across the hex, each cut to the hex's edges. corners is the
+ * hex's outline; spacing is the gap between furrows. Pure, for the harness. Returns [{ a, b }].
+ */
+export function hexStripes(corners, spacing) {
+  if (!corners?.length || !(spacing > 0)) return [];
+  const ys = corners.map((p) => p.y);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  const out = [];
+  for (let y = top + spacing / 2; y < bottom; y += spacing) {
+    const xs = [];
+    for (let k = 0; k < corners.length; k++) {
+      const p = corners[k];
+      const q = corners[(k + 1) % corners.length];
+      if (p.y === q.y || y < Math.min(p.y, q.y) || y > Math.max(p.y, q.y)) continue;
+      xs.push(p.x + ((y - p.y) * (q.x - p.x)) / (q.y - p.y));
+    }
+    if (xs.length < 2) continue;
+    const left = Math.min(...xs);
+    const right = Math.max(...xs);
+    // A little in from the edges, like a field inside its hedge.
+    const inset = (right - left) * 0.08;
+    if (right - left > inset * 2) out.push({ a: { x: left + inset, y }, b: { x: right - inset, y } });
+  }
+  return out;
+}
+
+/** A road between two hex centres as a gentle hand-drawn curve: the bend comes from the ends, so it's always the same. */
+function roadCurve(a, b) {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const seed = Math.sin(a.x * 12.9898 + a.y * 78.233 + b.x * 37.719 + b.y * 4.581) * 43758.5453;
+  const bend = (seed - Math.floor(seed) - 0.5) * 0.25 * len;
+  return { a, c: { x: mx - (dy / len) * bend, y: my + (dx / len) * bend }, b };
+}
+
+function curvePoints({ a, c, b }, steps = 24) {
+  const pts = [];
+  for (let n = 0; n <= steps; n++) {
+    const t = n / steps;
+    const u = 1 - t;
+    pts.push({ x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y });
+  }
+  return pts;
+}
 
 /**
  * The road lines: a line between the centres of every two neighbouring hexes that both have a road (or a
@@ -87,6 +138,7 @@ function onOurMap() {
 
 export function drawBorder() {
   removeLayer();
+  ensurePad();
   const here = onOurMap();
   if (!here) return;
   const parent = canvas.interface?.grid ?? canvas.interface;
@@ -116,22 +168,31 @@ export function drawBorder() {
   const states = getAllHexStates();
   const has = (h, type) => (h.features ?? []).some((f) => f.type === type);
   const farms = new PIXI.Graphics();
+  const furrowW = Math.max(1.5, (grid.size ?? 100) * 0.012);
   for (const h of states.filter((x) => has(x, "farmland"))) {
     const corners = grid.getVertices(offsetOf(h.key)) ?? [];
-    if (corners.length) farms.beginFill(LAND.farm, LAND.farmAlpha).drawPolygon(corners.flatMap((p) => [p.x, p.y])).endFill();
+    if (!corners.length) continue;
+    farms.lineStyle(0).beginFill(LAND.farm, LAND.farmAlpha).drawPolygon(corners.flatMap((p) => [p.x, p.y])).endFill();
+    farms.lineStyle({ width: furrowW, color: LAND.furrow, alpha: LAND.furrowAlpha, cap: "round" });
+    for (const { a, b } of hexStripes(corners, (grid.size ?? 100) * 0.09)) farms.moveTo(a.x, a.y).lineTo(b.x, b.y);
   }
   const towns = ["village", "town", "city", "metropolis"];
   const { lines, dots } = roadLines(grid, states.map((h) => ({ key: h.key, road: has(h, "road"), town: towns.some((t) => has(h, t)) })));
+  // Roads as on a drawn map: a pale verge with a dashed track along a gentle curve.
   const roads = new PIXI.Graphics();
-  const roadW = Math.max(2, (grid.size ?? 100) * 0.03);
-  for (const [w, color] of [
-    [roadW * 2, LAND.roadEdge],
-    [roadW, LAND.road]
-  ]) {
-    roads.lineStyle({ width: w, color, alpha: 0.9, cap: "round", join: "round" });
-    for (const { a, b } of lines) roads.moveTo(a.x, a.y).lineTo(b.x, b.y);
+  const roadW = Math.max(2, (grid.size ?? 100) * 0.022);
+  const curves = lines.map(({ a, b }) => curvePoints(roadCurve(a, b)));
+  roads.lineStyle({ width: roadW * 3, color: LAND.roadEdge, alpha: LAND.roadEdgeAlpha, cap: "round", join: "round" });
+  for (const pts of curves) {
+    roads.moveTo(pts[0].x, pts[0].y);
+    for (const p of pts.slice(1)) roads.lineTo(p.x, p.y);
   }
-  for (const d of dots) roads.lineStyle(0).beginFill(LAND.road, 0.9).drawCircle(d.x, d.y, roadW * 1.5).endFill();
+  roads.lineStyle({ width: roadW, color: LAND.road, alpha: 0.95, cap: "round" });
+  for (const pts of curves) {
+    // Dashes: every other pair of steps along the curve.
+    for (let n = 0; n + 1 < pts.length; n += 2) roads.moveTo(pts[n].x, pts[n].y).lineTo(pts[n + 1].x, pts[n + 1].y);
+  }
+  for (const d of dots) roads.lineStyle({ width: roadW, color: LAND.road, alpha: 0.95 }).beginFill(LAND.roadEdge, LAND.roadEdgeAlpha).drawCircle(d.x, d.y, roadW * 2).endFill();
   container.addChild(tint, farms, roads, line);
   layer = container;
   // Under the settlement pictures, which are drawn on the same layer.
@@ -185,8 +246,63 @@ function changesFor(name) {
   return BRUSHES[name] ?? null;
 }
 
+/** Brush colours for the highlight under the pointer and the hexes in a stroke. */
+const BRUSH_COLOR = { claim: 0xc9a24a, unclaim: 0xb33a3a, road: 0x8a5a2b, noroad: 0x777777, farm: 0x7fa83a, nofarm: 0x777777, terrain: 0x3a7fb3, inspect: 0xffffff };
+
+/**
+ * While a brush is in hand, a see-through pad over the map takes the GM's left clicks and drags, so Foundry
+ * doesn't start a selection box, and shows the hex under the pointer and the hexes in the stroke. Right-drag
+ * still pans the map.
+ */
+let pad = null;
+let marks = null;
+
+function removePad() {
+  if (pad && !pad.destroyed) {
+    pad.parent?.removeChild(pad);
+    pad.destroy({ children: true });
+  }
+  pad = null;
+  marks = null;
+  stroke = null;
+}
+
+function ensurePad() {
+  if (!brush || !onOurMap()) return removePad();
+  if (pad && !pad.destroyed) return;
+  const d = canvas.dimensions;
+  pad = new PIXI.Container();
+  pad.name = `${MODULE_ID}-hex-tools`;
+  pad.eventMode = "static";
+  pad.cursor = "crosshair";
+  pad.hitArea = new PIXI.Rectangle(0, 0, d.width, d.height);
+  marks = new PIXI.Graphics();
+  marks.eventMode = "none";
+  pad.addChild(marks);
+  pad.on("pointerdown", onDown);
+  pad.on("pointermove", onMove);
+  pad.on("pointerup", onUp);
+  pad.on("pointerupoutside", onUp);
+  canvas.stage.addChild(pad);
+}
+
+function hexShape(key) {
+  const corners = canvas.grid.getVertices(offsetOf(key)) ?? [];
+  return corners.flatMap((p) => [p.x, p.y]);
+}
+
+function drawMarks(hover) {
+  if (!marks || marks.destroyed) return;
+  const color = BRUSH_COLOR[brush] ?? 0xffffff;
+  const w = Math.max(2, (canvas.grid.size ?? 100) * 0.025);
+  marks.clear();
+  for (const key of stroke ?? []) marks.beginFill(color, 0.35).drawPolygon(hexShape(key)).endFill();
+  if (hover) marks.lineStyle({ width: w, color, alpha: 0.95 }).drawPolygon(hexShape(hover)).lineStyle(0);
+}
+
 function onDown(event) {
-  if (!brush || !onOurMap() || event.button !== 0) return;
+  if (event.button !== 0) return; // right-drag pans as usual
+  event.stopPropagation();
   const key = hexAt(event);
   if (key === null) return;
   if (!key) {
@@ -198,18 +314,21 @@ function onDown(event) {
     return;
   }
   stroke = new Set([key]);
+  drawMarks(key);
 }
 
 function onMove(event) {
-  if (!stroke) return;
   const key = hexAt(event);
-  if (key) stroke.add(key);
+  if (stroke && key) stroke.add(key);
+  drawMarks(key || null);
 }
 
-function onUp() {
+function onUp(event) {
   if (!stroke) return;
+  event?.stopPropagation?.();
   const keys = [...stroke];
   stroke = null;
+  drawMarks(null);
   const changes = changesFor(brush);
   if (changes) sendRequest("gm", { op: "mapEdit", keys, changes });
 }
@@ -221,7 +340,7 @@ async function inspectHex(key) {
   const realm = getRealm();
   const fortified = (realm?.fortified ?? []).includes(key);
   const towns = (realm?.settlements ?? []).filter(Boolean);
-  const here = towns.find((s) => String(s.hexKey ?? "") === key)?.id ?? "";
+  const here = towns.find((s) => String(settlementHex(s) ?? "") === key)?.id ?? "";
   const t = (k) => game.i18n.localize(k);
   const esc = Handlebars.escapeExpression;
   const options = (list, current, prefix) =>
@@ -266,10 +385,11 @@ async function inspectHex(key) {
 export async function pickBrush(name) {
   if (!game.user.isGM || !(name in BRUSHES)) return null;
   brush = brush === name ? null : name;
-  stroke = null;
+  removePad();
   if (brush) {
     const scene = ourMapScene();
     if (scene && canvas.scene?.id !== scene.id) await scene.view();
+    ensurePad();
     ui.notifications.info(game.i18n.localize(brush === "inspect" ? "UKM.Map.InspectOn" : "UKM.Map.PaintOn"));
   }
   Hooks.callAll(`${MODULE_ID}.refresh`);
@@ -284,17 +404,12 @@ export function pickTerrain(value) {
 
 export function registerBorder() {
   Hooks.on("canvasReady", () => {
-    canvas.stage?.on?.("pointerdown", onDown);
-    canvas.stage?.on?.("pointermove", onMove);
-    canvas.stage?.on?.("pointerup", onUp);
-    canvas.stage?.on?.("pointerupoutside", onUp);
+    pad = null;
+    ensurePad();
     redrawBorder();
   });
   Hooks.on("canvasTearDown", () => {
-    canvas.stage?.off?.("pointerdown", onDown);
-    canvas.stage?.off?.("pointermove", onMove);
-    canvas.stage?.off?.("pointerup", onUp);
-    canvas.stage?.off?.("pointerupoutside", onUp);
+    removePad();
     removeLayer();
   });
   Hooks.on(MAP_CHANGED, () => redrawBorder());

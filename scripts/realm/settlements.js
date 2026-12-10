@@ -1,6 +1,7 @@
 import { MODULE_ID, RUINS } from "../constants.js";
 import { getCardEvent } from "../content/data.js";
 import { getKingdom } from "../integrations/party.js";
+import { placedSettlementHex } from "../integrations/map.js";
 import { settlementHexes } from "./deck.js";
 import { addLog, getRealm, newId, updateRealm } from "./state.js";
 import { isLeader } from "./leader.js";
@@ -175,11 +176,21 @@ export function fitSize(settlement) {
   return settlement;
 }
 
-/** Map hex of a settlement, matched by the name the GM gave it on the Kingmaker map. */
+/**
+ * Map hex of a settlement. On the kingdom's own map, where the GM placed it (Inspect's Settlement here);
+ * otherwise its own hex, or the hex the map's label with its name is on.
+ */
 export function settlementHex(settlement) {
-  if (settlement.hexKey) return settlement.hexKey;
+  const placed = placedSettlementHex(settlement.id);
+  if (placed !== undefined) return placed;
   const name = settlement.name.toLowerCase();
-  return settlementHexes().find((h) => h.name?.toLowerCase() === name)?.key ?? null;
+  const onMap = settlementHexes();
+  if (settlement.hexKey) {
+    // A hex that no longer has a town on the map (the settlement was placed on another map) gives way to its name.
+    if (!onMap.length || onMap.some((h) => String(h.key) === String(settlement.hexKey))) return settlement.hexKey;
+    return onMap.find((h) => h.name?.toLowerCase() === name)?.key ?? settlement.hexKey;
+  }
+  return onMap.find((h) => h.name?.toLowerCase() === name)?.key ?? null;
 }
 
 /** Settlements drawn on the map that the realm doesn't know about yet. */
@@ -307,20 +318,31 @@ export async function followMapNames() {
   const realm = getRealm();
   const byKey = new Map(settlementHexes().map((h) => [String(h.key), h]));
   const changes = [];
+  const taken = new Set(settlements(realm).map((s) => String(s.hexKey ?? "")));
   for (const s of settlements(realm)) {
-    const key = s.hexKey ?? settlementHex(s);
+    let key = s.hexKey ?? settlementHex(s);
+    // Its hex has no town on the map, but a town with its name does: it was moved, so follow the name.
+    let moved = false;
+    if (s.hexKey && byKey.size && !byKey.has(String(s.hexKey))) {
+      const match = [...byKey.values()].find((h) => h.name?.toLowerCase() === s.name.toLowerCase() && !taken.has(String(h.key)));
+      if (match) {
+        key = match.key;
+        moved = true;
+      }
+    }
     if (key == null) continue;
     const label = byKey.get(String(key))?.name ?? null;
     // A label never seen before that differs from the name means the map was renamed (they matched when the town joined).
     const renamed = !!label && label !== s.name && (s.mapName === undefined || label !== s.mapName);
-    if (!s.hexKey || s.mapName !== label || renamed) changes.push({ id: s.id, key, label, renamed });
+    if (!s.hexKey || moved || s.mapName !== label || renamed) changes.push({ id: s.id, key, label, renamed, moved });
   }
   if (!changes.length) return;
   await updateRealm((r) => {
     for (const c of changes) {
       const s = r.settlements.find((x) => x.id === c.id);
       if (!s) continue;
-      s.hexKey ??= c.key;
+      if (c.moved) s.hexKey = String(c.key);
+      else s.hexKey ??= c.key;
       s.mapName = c.label;
     }
   });

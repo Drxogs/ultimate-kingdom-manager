@@ -16,6 +16,15 @@ function source() {
   return SOURCES[getRealm()?.map?.source] ?? kingmaker;
 }
 
+/**
+ * Where the GM placed a settlement on the kingdom's own map: its hex key, null if it isn't placed on a map of
+ * the GM's own, or undefined when the settlement's own hex applies (Kingmaker's map, or our copy of it).
+ */
+export function placedSettlementHex(id) {
+  if (mapSource() !== "ours") return undefined;
+  return ours.placedSettlementHex(id);
+}
+
 /** The Kingmaker module's map scene, if it's there (whichever map is in use). */
 export const kingmakerScene = () => kingmaker.getRegionScene();
 

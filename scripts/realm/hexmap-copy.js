@@ -245,15 +245,16 @@ export async function editHexes({ keys, changes }) {
     const hexes = { ...(r.map?.hexes ?? {}) };
     for (const key of good) hexes[key] = applyHexChanges(hexes[key] ?? {}, changes);
     r.map = { ...(r.map ?? {}), hexes };
-    // Inspect's "Settlement here": that settlement moves to this hex; none clears whoever was here.
+    // Inspect's "Settlement here", kept on our map's hex (the settlement's own hex is left for Kingmaker's map):
+    // that settlement moves here from any other hex of ours; none clears this one.
     if ("settlement" in changes && good.length === 1) {
       const key = good[0];
-      r.settlements = (r.settlements ?? []).map((s) => {
-        if (!s) return s;
-        if (changes.settlement && s.id === changes.settlement) return { ...s, hexKey: key };
-        if (s.hexKey === key && s.id !== changes.settlement) return { ...s, hexKey: null };
-        return s;
-      });
+      const id = changes.settlement || null;
+      for (const [k, h] of Object.entries(hexes)) {
+        if (h && k !== key && id && h.settlement === id) hexes[k] = { ...h, settlement: null };
+      }
+      hexes[key] = { ...hexes[key], settlement: id };
+      r.map = { ...(r.map ?? {}), hexes };
     }
     if ("fortified" in changes) {
       const forts = new Set(r.fortified ?? []);

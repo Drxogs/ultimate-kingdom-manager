@@ -61,13 +61,29 @@ out = roadLines(grid, [{ key: k(1, 3), town: true }, { key: k(1, 4), town: true 
 ok(!out.lines.length && !out.dots.length, "two towns with no road between them aren't joined");
 env.advance(0);
 
-// Inspect places a settlement; only hexes on our map have a place to draw.
-await updateRealm((rr) => { rr.settlements = [{ id: "cap", name: "Tatzleford", type: "village", capital: true, buildings: [], hexKey: "1001" }, { id: "b", name: "Bramble", type: "village", buildings: [] }]; });
+// Inspect places a settlement on our map's hex, leaving the settlement's own (Kingmaker) hex alone.
+const { settlementHex } = await import(`${R}/realm/settlements.js`);
+await updateRealm((rr) => { rr.settlements = [{ id: "cap", name: "Tatzleford", type: "village", capital: true, buildings: [], hexKey: "1002" }, { id: "b", name: "Bramble", type: "village", buildings: [] }]; });
 await H.editHexes({ keys: ["1004"], changes: { settlement: "b" } });
-ok(getRealm().settlements.find((s) => s.id === "b").hexKey === "1004", "Inspect's Settlement here moves a settlement onto the hex");
-await H.editHexes({ keys: ["1001"], changes: { settlement: "" } });
-ok(getRealm().settlements.find((s) => s.id === "cap").hexKey === null, "and None takes it off");
+const bramble = () => getRealm().settlements.find((s) => s.id === "b");
+ok(settlementHex(bramble()) === "1004" && !bramble().hexKey, "Settlement here puts a settlement on the hex, on our map only");
+await H.editHexes({ keys: ["1003"], changes: { settlement: "b" } });
+ok(settlementHex(bramble()) === "1003" && getRealm().map.hexes["1004"].settlement === null, "placing it again moves it");
+await H.editHexes({ keys: ["1003"], changes: { settlement: "" } });
+ok(settlementHex(getRealm().settlements.find((s) => s.id === "cap")) === "1002", "a copied Kingmaker map keeps each settlement's own hex");
+await H.setMapSource({ source: "kingmaker" });
+ok(settlementHex(getRealm().settlements.find((s) => s.id === "cap")) === "1002", "and Kingmaker's map still has the capital where it was");
+await updateRealm((rr) => { rr.settlements.find((x) => x.id === "cap").hexKey = "1004"; });
+ok(settlementHex(getRealm().settlements.find((s) => s.id === "cap")) === "1002", "a capital whose hex was moved off its town finds its town by name again");
+await updateRealm((rr) => { rr.settlements.find((x) => x.id === "cap").hexKey = "1002"; });
+await H.setMapSource({ source: "ours" });
 const offKey = String(1000 * 30 + 30);
 ok(M.getHexCenter(offKey) === null, "a hex that isn't on our map has no place to draw a settlement");
 const r2 = await H.editHexes({ keys: ["-5"], changes: { claimed: true } });
 ok(!r2.ok && r2.reason === "OffMap", "a click in the scene's padding is off the map, not an unknown request");
+
+// Farmland furrows stay inside the hex.
+const { hexStripes } = await import(`${R}/integrations/map-border.js`);
+const hexPts = [0, 1, 2, 3, 4, 5].map((k) => ({ x: 100 * Math.cos(((60 * k + 30) * Math.PI) / 180), y: 100 * Math.sin(((60 * k + 30) * Math.PI) / 180) }));
+const stripes = hexStripes(hexPts, 18);
+ok(stripes.length >= 9 && stripes.every((l) => Math.abs(l.a.x) <= 87 && Math.abs(l.b.x) <= 87 && Math.abs(l.a.y) < 100), `${stripes.length} furrows, all inside the hex`);
