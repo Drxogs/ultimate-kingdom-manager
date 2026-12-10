@@ -322,7 +322,10 @@
       "BusyWith": "busy with {card}",
       "ActedThisMonth": "already acted this month",
       "NobodyFree": "Everyone who could take this is busy or has already acted this month.",
-      "HelpingChatTurn": "{name} lends a hand at the {seat} desk this month. {name}'s player makes the roll."
+      "HelpingChatTurn": "{name} lends a hand at the {seat} desk this month. {name}'s player makes the roll.",
+      "BusyFor": "busy with {card} ({days} days left)",
+      "BusyThisTurn": "planned for {card} this turn",
+      "AdvisorBusyWith": "The advisor is {what}."
     },
     "Log": {
       "Edit": {
@@ -443,7 +446,7 @@
         "NotYourCharacter": "That character isn't in the party.",
         "NoSkill": "That character doesn't have that skill.",
         "SeatVacant": "Nobody holds this seat.",
-        "Busy": "{name} is already working on {card}.",
+        "Busy": "{name} is busy with {card}.",
         "NotAssigned": "Nobody is working on that card.",
         "Unknown": "Unknown request.",
         "Timeout": "The GM didn't answer. Try again.",
@@ -497,7 +500,8 @@
         "Spent": "{name} has already acted this month. Each advisor and character takes one card a month.",
         "AfterTurn": "The turn is in: Hold Court and Royal Charge wait for next month.",
         "TurnSubmitted": "This month's turn has already been submitted.",
-        "NoTurn": "Kingdom turns are switched off."
+        "NoTurn": "Kingdom turns are switched off.",
+        "FailedThisMonth": "{name} failed this month. It can be tried again next month."
       }
     },
     "Effect": {

@@ -113,7 +113,7 @@
               {{#if isRolled}}
                 <p class="ukm-working"><i class="fa-solid fa-dice-d20"></i> {{localize "UKM.Card.Rolled" name=assigneeName result=rolledResult}}</p>
               {{/if}}
-              {{#if advisorBusy}}<p class="hint">{{localize "UKM.Card.AdvisorBusy"}}</p>{{/if}}
+              {{#if advisorBusy}}<p class="hint">{{localize "UKM.Card.AdvisorBusyWith" what=advisorBusyText}}</p>{{/if}}
               {{#if advisorSpent}}<p class="hint">{{localize "UKM.Card.AdvisorSpent"}}</p>{{/if}}
               {{#unless isAudience}}
               <details class="ukm-outcomes">

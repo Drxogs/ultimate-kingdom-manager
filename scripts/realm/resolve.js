@@ -7,7 +7,7 @@ import { createCard } from "./deck.js";
 import { applyEffects, commitKingdomChanges, describeEffects, EffectContext, postFlatChecks } from "./effects.js";
 import { addStatPoints, cardWorkDays, isHired, seatCompanionId, weeklyIncome } from "./rules.js";
 import { addLog, getRealm, updateRealm } from "./state.js";
-import { secondsPerDay } from "./time.js";
+import { monthKey, secondsPerDay } from "./time.js";
 import { isLeader } from "./leader.js";
 import { eventSpecials, structureModifiers } from "./settlements.js";
 import { chatClass, chatKicker } from "./chat-style.js";
@@ -45,7 +45,7 @@ export function busyWith(realm, key) {
   const card = realm.cards.find((c) => c.status === "assigned" && assigneeKey(c.assignee) === key);
   if (card) return card;
   const project = realm.projects.find((p) => p.status === "working" && `seat:${p.seat}` === key);
-  return project ? { name: project.name } : null;
+  return project ? { name: project.name, workUntil: project.until ?? null } : null;
 }
 
 /** The seats a character holds or supervises. */
@@ -497,6 +497,10 @@ async function settleCard(realm, card, degreeName, { points = true, skill = null
   const stageBefore = card.stage ?? 0;
   const ctx = new EffectContext({ realm, card, event });
   await applyEffects(ctx, outcomes[degreeName] ?? []);
+  // A failed project can't be tried again until next month.
+  if (card.kind === "project" && card.project?.type && ["failure", "criticalFailure"].includes(degreeName)) {
+    realm.failedProjects = { ...(realm.failedProjects ?? {}), [card.project.type]: monthKey() };
+  }
 
   const stat = SKILL_TO_STAT[skill ?? cardStage(card).skills[0]];
   if (points && stat) addStatPoints(realm, stat, DEGREE_POINTS[degreeName] ?? 0, getKingdom()?.level ?? 1);

@@ -8,7 +8,7 @@ import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
 import { getRealm } from "../realm/state.js";
 import { rankUpChoices, rankUpCost, rankUpProject } from "../realm/ranks.js";
-import { isHexProject, projectDiscount, projectQuote, projectsForSeat, projectTargets, trackUnderway } from "../realm/projects.js";
+import { failedThisMonth, isHexProject, projectDiscount, projectQuote, projectsForSeat, projectTargets, trackUnderway } from "../realm/projects.js";
 import { hasPinnacle, missingNeeds, nextStep, PINNACLE, sizeFor, stageDef, trackBonuses, trackStage } from "../realm/tracks.js";
 import { getTracks } from "../content/data.js";
 import { renderPanorama } from "./panorama.js";
@@ -92,6 +92,13 @@ function oddsView(odds) {
   };
 }
 
+/** "busy with Build a Road (4 days left)": what someone is working on, and for how long. */
+export function busyText(busy) {
+  const left = busy.workUntil ? Math.max(1, Math.ceil((busy.workUntil - game.time.worldTime) / secondsPerDay())) : null;
+  if (busy.waitsForTurn) return game.i18n.format("UKM.Card.BusyThisTurn", { card: busy.name });
+  return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
+}
+
 function currentTurnReady(realm, seat) {
   return !!currentTurn(realm).ready?.[seat];
 }
@@ -129,7 +136,7 @@ function personalChoices(card) {
       const realm = getRealm();
       const busy = busyWith(realm, actor.uuid);
       const spent = !busy && turnCard(card) && spentThisTurn(realm, actor.uuid);
-      const unavailable = busy ? game.i18n.format("UKM.Card.BusyWith", { card: busy.name }) : spent ? game.i18n.localize("UKM.Card.ActedThisMonth") : null;
+      const unavailable = busy ? busyText(busy) : spent ? game.i18n.localize("UKM.Card.ActedThisMonth") : null;
       if (unavailable) group += ` — ${unavailable}`;
       return { actor, options, group, unavailable };
     })
@@ -521,6 +528,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
             assigneePersonal: card.assignee?.type === "pc",
             canDelegate: open && canAct && !!holderName && !advisorBusy && !(advisorSpent && turnCard(card)) && card.kind !== "audience",
             advisorBusy: open && !!advisorBusy,
+            advisorBusyText: open && advisorBusy ? busyText(advisorBusy) : "",
             advisorSpent: open && advisorSpent && turnCard(card),
             waitingTurn: card.status === "assigned" && !!card.waitsForTurn,
             canHandle: open && canAct && !event?.advisorOnly && card.kind !== "audience",
@@ -785,7 +793,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         : await UkmDialog.wait({
             window: { title: game.i18n.localize("UKM.Project.StartTitle") },
             content: `<ul class="ukm-scene-options">${defs.map((d) => `<li><strong>${esc(d.name)}</strong> ${esc(d.hook)}</li>`).join("")}</ul>`,
-            buttons: defs.map((d) => ({ action: d.id, label: d.name })),
+            buttons: defs.map((d) => ({ action: d.id, label: failedThisMonth(d.id) ? `${d.name} (${game.i18n.localize("UKM.Turn.NextTurn")})` : d.name })),
             rejectClose: false
           });
     const def = type ? getProject(type) : null;
@@ -794,6 +802,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #projectDialog(def) {
     const esc = Handlebars.escapeExpression;
+    if (failedThisMonth(def.id)) {
+      ui.notifications.warn(game.i18n.format("UKM.Request.Reason.FailedThisMonth", { name: def.name }));
+      return;
+    }
     const targets = projectTargets(def);
     if (!targets.length) {
       ui.notifications.warn(game.i18n.localize(`UKM.Project.NoTargets.${def.target}`));
