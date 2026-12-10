@@ -45,7 +45,7 @@ await H.editHexes({ keys: ["1003"], changes: { fortified: false } });
 ok(!(getRealm().fortified ?? []).includes("1003"), "and unfortified");
 r = await H.editHexes({ keys: ["1003"], changes: { terrain: "swamp" } });
 ok(M.hexTerrain("1003") === "swamp", "Terrain paints the hex's terrain");
-ok((await H.editHexes({ keys: [], changes: { road: true } })).reason === "Unknown", "an empty stroke does nothing");
+ok(!(await H.editHexes({ keys: [], changes: { road: true } })).ok, "an empty stroke does nothing");
 
 // Road lines: neighbouring road hexes join, each pair once; roads join settlements; a lone road is a dot.
 const grid = {
@@ -60,3 +60,14 @@ ok(!out.lines.length && out.dots.length === 1, "a road on its own is a dot");
 out = roadLines(grid, [{ key: k(1, 3), town: true }, { key: k(1, 4), town: true }]);
 ok(!out.lines.length && !out.dots.length, "two towns with no road between them aren't joined");
 env.advance(0);
+
+// Inspect places a settlement; only hexes on our map have a place to draw.
+await updateRealm((rr) => { rr.settlements = [{ id: "cap", name: "Tatzleford", type: "village", capital: true, buildings: [], hexKey: "1001" }, { id: "b", name: "Bramble", type: "village", buildings: [] }]; });
+await H.editHexes({ keys: ["1004"], changes: { settlement: "b" } });
+ok(getRealm().settlements.find((s) => s.id === "b").hexKey === "1004", "Inspect's Settlement here moves a settlement onto the hex");
+await H.editHexes({ keys: ["1001"], changes: { settlement: "" } });
+ok(getRealm().settlements.find((s) => s.id === "cap").hexKey === null, "and None takes it off");
+const offKey = String(1000 * 30 + 30);
+ok(M.getHexCenter(offKey) === null, "a hex that isn't on our map has no place to draw a settlement");
+const r2 = await H.editHexes({ keys: ["-5"], changes: { claimed: true } });
+ok(!r2.ok && r2.reason === "OffMap", "a click in the scene's padding is off the map, not an unknown request");

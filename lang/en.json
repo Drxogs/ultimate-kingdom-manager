@@ -1287,9 +1287,7 @@
       "StatusFree": "In use: no map. The kingdom keeps its own counts below; land projects add to them when they succeed.",
       "Choose": "Choose the kingdom's map",
       "ChooseHint": "Opens Setup, where the Kingdom map choice is.",
-      "ShowKingmaker": "Show Kingmaker's hex layer again",
-      "HideKingmaker": "Hide Kingmaker's hex layer",
-      "KingmakerLayerHint": "Kingmaker still draws its own claimed hexes and markers on this scene, under the kingdom's. Hiding its layer also hides its work site and settlement markers; the kingdom's map draws its own roads and farmland, but not work sites yet. If the button does nothing, use Save map data and send the file: it shows what Kingmaker's layer is made of.",
+      "KingmakerLayerHint": "The Kingmaker module still draws its own territory and zone outlines on this map, from its own records. To see only the kingdom's border, switch Kingmaker's outlines off with its own map buttons.",
       "CountsHint": "Map-free mode: these numbers are the kingdom's land. Claim a Hex, Build a Road, Establish Farmland and Establish a Work Site add to them when they succeed. Fix any of them here. \"On commodity\" is how many of those sites pay in full.",
       "CountsSave": "Save the counts",
       "CountsSaved": "Saved the kingdom's counts.",
@@ -1313,7 +1311,6 @@
       },
       "TaskOursClaim": "On the kingdom's own map: GM tab, the Claim brush, then click the hex.",
       "TaskOursOther": "On the kingdom's own map: GM tab, use the Road or Farmland brush, or Inspect the hex to add a work site or fortify it.",
-      "KingmakerLayerMissing": "Couldn't find the Kingmaker module's hex layer to hide. Use Save map data on the GM tab and send the file to the module's author.",
       "ClearedLog": "The kingdom's own map was cleared",
       "Brush": {
         "claim": "Claim",
@@ -1350,7 +1347,8 @@
         "terrain": "Terrain",
         "camp": "Work site",
         "commodity": "Commodity",
-        "Save": "Save the hex"
+        "Save": "Save the hex",
+        "settlement": "Settlement here"
       }
     }
   }

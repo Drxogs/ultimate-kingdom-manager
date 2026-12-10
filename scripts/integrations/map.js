@@ -16,9 +16,6 @@ function source() {
   return SOURCES[getRealm()?.map?.source] ?? kingmaker;
 }
 
-/** Hide or show the Kingmaker module's own hex layer (while our map draws the kingdom). Whether it was found. */
-export const setKingmakerOverlayHidden = (hidden) => kingmaker.setOverlayHidden(hidden);
-
 /** The Kingmaker module's map scene, if it's there (whichever map is in use). */
 export const kingmakerScene = () => kingmaker.getRegionScene();
 

@@ -1,7 +1,7 @@
 /**
  * 2.0: the kingdom drawn on its own map. While the kingdom uses its own map, its claimed hexes get a light
- * tint and a border round the outside, on that map's scene, for everyone. The GM can hide the Kingmaker
- * module's own hex layer there, so the two don't draw over each other.
+ * tint and a border round the outside, on that map's scene, for everyone. The Kingmaker module's own
+ * territory and zone outlines are its own to switch off, with its own map buttons.
  *
  * Also the GM's "Mark claimed hexes" tool: while it's on, clicking a hex on the map claims or unclaims it.
  * Drawn on each person's own screen only; nothing is written to the scene.
@@ -9,7 +9,7 @@
 import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
 import { sendRequest } from "../realm/requests.js";
-import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene, setKingmakerOverlayHidden } from "./map.js";
+import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene } from "./map.js";
 import { UkmDialog } from "../apps/dialog.js";
 import { keyOf, MAP_CHANGED, offsetOf } from "./hexmap.js";
 
@@ -70,7 +70,6 @@ export function borderEdges(grid, keys) {
 }
 
 let layer = null;
-let hidKingmaker = false;
 
 function removeLayer() {
   if (layer && !layer.destroyed) {
@@ -86,23 +85,9 @@ function onOurMap() {
   return mapSource() === "ours" && !!scene && globalThis.canvas?.ready && canvas.scene?.id === scene.id;
 }
 
-let warned = false;
-
-function hideKingmaker(hide) {
-  if (hide === hidKingmaker) return;
-  const found = setKingmakerOverlayHidden(hide);
-  if (found || !hide) hidKingmaker = hide;
-  else if (!warned && game.user.isGM) {
-    // Kingmaker's layer wasn't where we looked: say so once, rather than a button that silently does nothing.
-    warned = true;
-    ui.notifications.warn(game.i18n.localize("UKM.Map.KingmakerLayerMissing"));
-  }
-}
-
 export function drawBorder() {
   removeLayer();
   const here = onOurMap();
-  hideKingmaker(here && getRealm()?.map?.hideKingmaker === true);
   if (!here) return;
   const parent = canvas.interface?.grid ?? canvas.interface;
   const grid = canvas.grid;
@@ -190,6 +175,8 @@ function hexAt(event) {
   const pos = event.getLocalPosition?.(canvas.stage) ?? canvas.mousePosition;
   if (!pos) return null;
   const o = canvas.grid.getOffset(pos);
+  // Off the top or left of the grid, or past column 999, the key would name some other hex.
+  if (o.i < 0 || o.j < 0 || o.j > 999) return "";
   return keyOf(o.i, o.j);
 }
 
@@ -201,7 +188,11 @@ function changesFor(name) {
 function onDown(event) {
   if (!brush || !onOurMap() || event.button !== 0) return;
   const key = hexAt(event);
-  if (!key) return;
+  if (key === null) return;
+  if (!key) {
+    ui.notifications.warn(game.i18n.localize("UKM.Request.Reason.OffMap"));
+    return;
+  }
   if (brush === "inspect") {
     inspectHex(key);
     return;
@@ -227,7 +218,10 @@ function onUp() {
 async function inspectHex(key) {
   const { TERRAINS, CAMPS, COMMODITIES } = await import("../realm/hexmap-copy.js");
   const state = getAllHexStates().find((h) => h.key === key) ?? { key, features: [] };
-  const fortified = (getRealm()?.fortified ?? []).includes(key);
+  const realm = getRealm();
+  const fortified = (realm?.fortified ?? []).includes(key);
+  const towns = (realm?.settlements ?? []).filter(Boolean);
+  const here = towns.find((s) => String(s.hexKey ?? "") === key)?.id ?? "";
   const t = (k) => game.i18n.localize(k);
   const esc = Handlebars.escapeExpression;
   const options = (list, current, prefix) =>
@@ -241,6 +235,7 @@ async function inspectHex(key) {
     <div class="ukm-hex-boxes">${box("claimed", state.claimed)}${box("road", has("road"))}${box("farmland", has("farmland"))}${box("fortified", fortified)}</div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.terrain")}</label><select name="terrain">${options(TERRAINS, state.terrain ?? hexTerrain(key), "UKM.Map.Terrain")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.camp")}</label><select name="camp">${options(CAMPS, state.camp, "UKM.Project.Camp")}</select></div>
+    <div class="form-group"><label>${t("UKM.Map.Inspect.settlement")}</label><select name="settlement"><option value="">${t("UKM.Map.Inspect.None")}</option>${towns.map((s) => `<option value="${esc(s.id)}" ${s.id === here ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.commodity")}</label><select name="commodity">${options(COMMODITIES, state.commodity, "UKM.Project.Commodity")}</select></div>
   </div>`;
   const changes = await UkmDialog.prompt({
@@ -257,7 +252,8 @@ async function inspectHex(key) {
           fortified: f.fortified.checked,
           terrain: f.terrain.value,
           camp: f.camp.value,
-          commodity: f.commodity.value
+          commodity: f.commodity.value,
+          settlement: f.settlement.value
         };
       }
     },

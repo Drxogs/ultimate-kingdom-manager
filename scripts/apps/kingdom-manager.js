@@ -128,7 +128,6 @@ function mapContext(realm) {
     canCopy: kingmakerMapAvailable() && source !== "none",
     canUseKingmaker: source !== "kingmaker",
     kingmakerHere: usingOurs && copied && kingmakerMapAvailable(),
-    hideKingmaker: realm.map?.hideKingmaker === true,
     brush: currentBrush(),
     brushes: Object.keys(BRUSHES).map((name) => ({ name, label: game.i18n.localize(`UKM.Map.Brush.${name}`), icon: BRUSH_ICONS[name], active: currentBrush() === name })),
     terrains: TERRAINS.map((value) => ({ value, label: game.i18n.localize(`UKM.Map.Terrain.${value}`), selected: value === currentTerrain() })),
@@ -301,8 +300,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapCopy: KingdomManager.#mapCopy,
       mapSource: KingdomManager.#mapSource,
       mapCounts: KingdomManager.#mapCounts,
-      mapBrush: (event, target) => pickBrush(target.dataset.brush),
-      mapKingmakerLayer: KingdomManager.#mapKingmakerLayer
+      mapBrush: (event, target) => pickBrush(target.dataset.brush)
     }
   };
 
@@ -1619,11 +1617,6 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     for (const input of box?.querySelectorAll("input[data-count]") ?? []) counts[input.dataset.count] = Number(input.value);
     const result = await sendRequest("gm", { op: "mapCounts", counts });
     if (result?.ok) ui.notifications.info(game.i18n.localize("UKM.Map.CountsSaved"));
-  }
-
-  /** Show or hide the Kingmaker module's own hex layer while the kingdom draws its own map. */
-  static async #mapKingmakerLayer() {
-    await sendRequest("gm", { op: "mapKingmakerLayer", hide: getRealm().map?.hideKingmaker !== true });
   }
 
   /** Save the map's data to a file (read-only), for building and checking 2.0's own hex map. */

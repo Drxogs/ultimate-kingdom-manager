@@ -36,7 +36,7 @@
           </div>
           <span class="hint">{{#if map.brush}}{{localize "UKM.Map.BrushOnHint"}}{{else}}{{localize "UKM.Map.BrushHint"}}{{/if}}</span>
         </li>
-        {{#if map.kingmakerHere}}<li><button type="button" data-action="mapKingmakerLayer"><i class="fa-solid fa-layer-group"></i> {{#if map.hideKingmaker}}{{localize "UKM.Map.ShowKingmaker"}}{{else}}{{localize "UKM.Map.HideKingmaker"}}{{/if}}</button><span class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</span></li>{{/if}}
+        {{#if map.kingmakerHere}}<li class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</li>{{/if}}
       {{else}}
         {{#if map.copied}}{{#unless map.free}}<li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>{{/unless}}{{/if}}
       {{/if}}

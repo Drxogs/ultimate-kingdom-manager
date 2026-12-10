@@ -121,6 +121,8 @@ function sceneGrid() {
 export function getHexCenter(stateKey) {
   const grid = sceneGrid();
   if (!grid || stateKey === undefined || stateKey === null) return null;
+  // Only hexes on our map have a place: a settlement or pin from another map isn't drawn somewhere random.
+  if (!hexesOf(record())[String(stateKey)]) return null;
   const p = grid.getCenterPoint(offsetOf(stateKey));
   return p ? { x: p.x, y: p.y } : null;
 }

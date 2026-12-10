@@ -78,14 +78,6 @@ const OPS = {
     return setHexClaimed({ hexKey, claimed: !!claimed });
   },
 
-  /** 2.0: hide (or show) the Kingmaker module's own hex layer while the kingdom draws its own map. */
-  mapKingmakerLayer: async ({ hide }) => {
-    await updateRealm((r) => {
-      r.map = { ...(r.map ?? {}), hideKingmaker: !!hide };
-    });
-    return { ok: true };
-  },
-
   fortify: async ({ hexKey, on }) => {
     if (hexKey === undefined || hexKey === null) return { ok: false, reason: "Unknown" };
     await setFortified(hexKey, !!on);

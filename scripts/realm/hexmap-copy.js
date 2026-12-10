@@ -234,8 +234,10 @@ export function applyHexChanges(hex, changes) {
  * skipped. GM op.
  */
 export async function editHexes({ keys, changes }) {
+  // Keys are 1000 * i + j with both offsets 0–999; anything else is off the map (the scene's padding).
   const list = [...new Set((keys ?? []).map(String))].filter((k) => /^\d+$/.test(k));
-  if (!list.length || !changes || typeof changes !== "object") return { ok: false, reason: "Unknown" };
+  if (!changes || typeof changes !== "object") return { ok: false, reason: "Unknown" };
+  if (!list.length) return { ok: false, reason: "OffMap" };
   const map = getRealm().map ?? {};
   const good = list.filter((k) => onOurMap(map, k));
   if (!good.length) return { ok: false, reason: "OffMap" };
@@ -243,6 +245,16 @@ export async function editHexes({ keys, changes }) {
     const hexes = { ...(r.map?.hexes ?? {}) };
     for (const key of good) hexes[key] = applyHexChanges(hexes[key] ?? {}, changes);
     r.map = { ...(r.map ?? {}), hexes };
+    // Inspect's "Settlement here": that settlement moves to this hex; none clears whoever was here.
+    if ("settlement" in changes && good.length === 1) {
+      const key = good[0];
+      r.settlements = (r.settlements ?? []).map((s) => {
+        if (!s) return s;
+        if (changes.settlement && s.id === changes.settlement) return { ...s, hexKey: key };
+        if (s.hexKey === key && s.id !== changes.settlement) return { ...s, hexKey: null };
+        return s;
+      });
+    }
     if ("fortified" in changes) {
       const forts = new Set(r.fortified ?? []);
       for (const key of good) changes.fortified ? forts.add(key) : forts.delete(key);

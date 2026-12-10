@@ -188,26 +188,6 @@ function describeRegion(region) {
   return { type: type(region), keys, children };
 }
 
-/** The display object the Kingmaker module draws its hexes on, if it can be found. */
-function regionLayer() {
-  const region = km()?.region;
-  const DisplayObject = globalThis.PIXI?.DisplayObject;
-  if (!region || !DisplayObject) return null;
-  if (region instanceof DisplayObject) return region;
-  for (const key of ["layer", "container", "graphics", "overlay"]) {
-    if (region[key] instanceof DisplayObject) return region[key];
-  }
-  return null;
-}
-
-/** Hide (or show again) the Kingmaker module's hex layer on its map. Returns whether it was found. */
-export function setOverlayHidden(hidden) {
-  const layer = regionLayer();
-  if (!layer) return false;
-  layer.visible = !hidden;
-  return true;
-}
-
 /** Called whenever the GM edits the region map. */
 export function onRegionChange(callback) {
   Hooks.on("updateSetting", (setting) => {
