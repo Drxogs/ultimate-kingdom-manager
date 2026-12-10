@@ -176,11 +176,13 @@ export function exportMapData() {
   const centers = [];
   const view = globalThis.canvas;
   const onScene = !!(view?.scene && scene && view.scene.id === scene.id);
-  const regionHexes = typeof k.region?.hexes?.[Symbol.iterator] === "function" ? k.region.hexes : [];
-  for (const [key, hex] of regionHexes) {
+  // The region's hexes are a Foundry Collection: iterating it gives hexes, not [key, hex] pairs.
+  const regionHexes = typeof k.region?.hexes?.values === "function" ? [...k.region.hexes.values()] : [];
+  for (const hex of regionHexes) {
     if (centers.length >= 40) break;
-    const i = Math.floor(Number(key) / 1000);
-    const j = Number(key) % 1000;
+    const key = hex.key;
+    const i = hex.offset?.i ?? Math.floor(Number(key) / 1000);
+    const j = hex.offset?.j ?? Number(key) % 1000;
     const gridCenter = onScene ? view.grid?.getCenterPoint?.({ i, j }) ?? null : null;
     centers.push({ key, offset: hex.offset ?? { i, j }, center: hex.center ? { x: hex.center.x, y: hex.center.y } : null, foundry: gridCenter });
   }
