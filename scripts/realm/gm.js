@@ -54,6 +54,12 @@ const OPS = {
     return setMapSource({ source, sceneId });
   },
 
+  /** 2.0: throw away the kingdom's own map, to start again on another scene. */
+  mapClear: async () => {
+    const { clearOurMap } = await import("./hexmap-copy.js");
+    return clearOurMap();
+  },
+
   /** 2.0: the GM corrects map-free mode's counts. */
   mapCounts: async ({ counts }) => {
     const { setMapCounts } = await import("./hexmap-copy.js");

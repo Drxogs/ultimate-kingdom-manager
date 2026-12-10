@@ -156,7 +156,8 @@
       "MapKingmakerOff": "The Kingmaker module's map (module not active)",
       "MapOurs": "The kingdom's own map, on {scene}",
       "MapOursKingmaker": "The kingdom's own map, on {scene} (copied from Kingmaker)",
-      "MapNone": "No map: the kingdom keeps its own counts"
+      "MapNone": "No map: the kingdom keeps its own counts",
+      "MapRestart": "The kingdom's own map is on {old}, and its hexes only fit that scene. Start a new, empty map on {scene}? The old one is thrown away (on the Stolen Lands map you can copy Kingmaker's again)."
     },
     "Import": {
       "Title": "Import Story Content",
@@ -1317,7 +1318,8 @@
       },
       "TaskOursClaim": "On the kingdom's own map: GM tab, Mark claimed hexes, then click the hex.",
       "TaskOursOther": "The kingdom's own map can't draw this yet (a later 2.0 preview will): mark it in Kingmaker's hex editor and copy the Kingmaker map again, or leave it for now.",
-      "KingmakerLayerMissing": "Couldn't find the Kingmaker module's hex layer to hide. Use Save map data on the GM tab and send the file to the module's author."
+      "KingmakerLayerMissing": "Couldn't find the Kingmaker module's hex layer to hide. Use Save map data on the GM tab and send the file to the module's author.",
+      "ClearedLog": "The kingdom's own map was cleared"
     }
   }
 }

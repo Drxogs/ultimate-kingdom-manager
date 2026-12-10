@@ -171,6 +171,18 @@ export async function setMapSource({ source, sceneId }) {
   return { ok: true };
 }
 
+/** Throw away the kingdom's own map (its hexes and zones), to start again on another scene. GM op. */
+export async function clearOurMap() {
+  await updateRealm((r) => {
+    const old = r.map ?? {};
+    const nulls = (o) => Object.fromEntries(Object.keys(o ?? {}).map((k) => [k, null]));
+    r.map = { ...old, source: old.source === "ours" ? "kingmaker" : old.source ?? "kingmaker", sceneId: null, importedAt: null, zones: nulls(old.zones), hexes: nulls(old.hexes) };
+    addLog(r, { type: "map-cleared", text: game.i18n.localize("UKM.Map.ClearedLog") });
+  });
+  Hooks.callAll(MAP_CHANGED);
+  return { ok: true };
+}
+
 /** The GM corrects map-free mode's counts. GM op. */
 export async function setMapCounts(values) {
   const next = mapCounts({ map: { counts: { ...mapCounts(), ...values } } });

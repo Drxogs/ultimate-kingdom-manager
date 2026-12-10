@@ -6,7 +6,7 @@ const { preloadData, getProject } = await import(`${R}/content/data.js`);
 await preloadData();
 const { getRealm, updateRealm } = await import(`${R}/realm/state.js`);
 const M = await import(`${R}/integrations/map.js`);
-const { setMapSource, setHexClaimed, copyFromKingmaker, isHexScene } = await import(`${R}/realm/hexmap-copy.js`);
+const { setMapSource, setHexClaimed, copyFromKingmaker, isHexScene, clearOurMap } = await import(`${R}/realm/hexmap-copy.js`);
 const { borderEdges } = await import(`${R}/integrations/map-border.js`);
 const P = await import(`${R}/realm/projects.js`);
 await updateRealm((r) => {
@@ -91,6 +91,10 @@ ok(M.summarizeRealm().size === 1, "clicking a claimed hex gives it up");
 scenes.other = { id: "other", name: "Elsewhere", grid };
 r = await setMapSource({ source: "ours", sceneId: "other" });
 ok(!r.ok && r.reason === "MapOtherScene", "the GM can't move a map's hexes to another scene");
+await clearOurMap();
+ok(M.mapSource() === "kingmaker" && !Object.values(getRealm().map.hexes).some(Boolean), "clearing the map throws its hexes away and goes back to Kingmaker's");
+r = await setMapSource({ source: "ours", sceneId: "other" });
+ok(r.ok && M.ourMapScene()?.id === "other" && M.summarizeRealm().size === 0, "then a new, empty map starts on the other scene");
 
 // On a map copied from Kingmaker only its own hexes can be claimed.
 await copyFromKingmaker();

@@ -38,8 +38,21 @@ async function applyMapChoice(choice) {
   if (!choice || choice === currentMapChoice()) return;
   const [source, sceneId] = String(choice).split(":");
   if (source === "ours") {
-    const realm = getRealm();
-    const hasHexes = Object.values(realm.map?.hexes ?? {}).some(Boolean);
+    let realm = getRealm();
+    let hasHexes = Object.values(realm.map?.hexes ?? {}).some(Boolean);
+    // The kingdom's map is on another scene: its hexes don't fit this one, so start again (after asking).
+    if (hasHexes && realm.map?.sceneId && realm.map.sceneId !== sceneId) {
+      const ok = await UkmDialog.confirm({
+        window: { title: game.i18n.localize("UKM.Setup.MapHead") },
+        content: `<p>${game.i18n.format("UKM.Setup.MapRestart", { old: game.scenes.get(realm.map.sceneId)?.name ?? "?", scene: game.scenes.get(sceneId)?.name ?? "?" })}</p>`,
+        rejectClose: false
+      });
+      if (!ok) return;
+      const cleared = await sendRequest("gm", { op: "mapClear" });
+      if (!cleared?.ok) return;
+      realm = getRealm();
+      hasHexes = false;
+    }
     if (!hasHexes && kingmakerMapAvailable() && kingmakerScene()?.id === sceneId) {
       const copied = await sendRequest("gm", { op: "mapCopy" });
       if (!copied?.ok) return;
