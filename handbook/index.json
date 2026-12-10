@@ -126,6 +126,12 @@
       "key": "trouble",
       "name": "Troubleshooting",
       "file": "gm-trouble.html"
+    },
+    {
+      "book": "gm",
+      "key": "about",
+      "name": "About this Module",
+      "file": "gm-about.html"
     }
   ]
 }

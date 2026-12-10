@@ -62,6 +62,8 @@ This module was written with **Claude**, an AI model made by Anthropic, working 
 
 Drxogs came up with the idea of bringing the Owlcat *Pathfinder: Kingmaker* kingdom game to the tabletop adventure in Foundry, made the design and rules decisions, tests every release in Foundry, and maintains the project. Bug reports and feedback go to the [issue tracker](https://github.com/Drxogs/ultimate-kingdom-manager/issues).
 
+The art is AI-generated too. The pixel art in the town view on the Settlements tab was made with PixelLab, an AI pixel-art tool, and the settlement tokens on the Stolen Lands map were made with Google Gemini; Claude put them together and cleaned them up. All of it is in the panorama art pack on each release if you'd rather use your own.
+
 Commits made before v0.15.3 don't mark Claude's part; from v0.15.3 on, commits carry a co-author line.
 
 ## Legal
