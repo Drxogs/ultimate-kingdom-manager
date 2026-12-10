@@ -93,7 +93,7 @@
         <li><i class="fa-solid fa-gem"></i> {{#if @root.land.commodities.length}}{{localize "UKM.Land.Commodities"}} {{#each @root.land.commodities}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}{{#if @root.land.idle.length}} <span class="hint">· {{localize "UKM.Land.Idle"}} {{#each @root.land.idle}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}</span>{{/if}}{{else}}{{localize "UKM.Land.NoCommodities"}}{{/if}}</li>
         {{#if @root.land.other.length}}<li><i class="fa-solid fa-landmark"></i> {{#each @root.land.other}}{{this}}{{#unless @last}} · {{/unless}}{{/each}}</li>{{/if}}
       </ul>
-      <p class="hint">{{localize land.hint}}</p>
+      <p class="hint">{{#if land.ours}}{{localize "UKM.Land.HintOurs"}}{{else}}{{localize "UKM.Land.Hint"}}{{/if}}</p>
     {{else}}
       <p class="hint">{{localize "UKM.Land.NoMap"}}</p>
     {{/if}}

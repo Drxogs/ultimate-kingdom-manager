@@ -635,7 +635,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       idle,
       other,
       // Where the numbers come from: the Kingmaker map, or (2.0) the kingdom's own copy of it.
-      hint: mapSource() === "ours" ? "UKM.Land.HintOurs" : "UKM.Land.Hint"
+      ours: mapSource() === "ours"
     };
   }
 
