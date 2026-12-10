@@ -446,7 +446,11 @@
 .ukm-custom-event .ukm-custom-ruin { display: flex; gap: 0.25rem; }
 .ukm-custom-event .ukm-custom-ruin select { flex: 1 1 auto; min-width: 0; }
 .ukm-custom-event .ukm-custom-ruin input { flex: 0 0 3rem; width: 3rem; }
-.ukm-custom-event .form-group select + select { margin-left: 0.3rem; }
+.ukm-custom-event .form-group.ukm-custom-hook { display: flex; flex-direction: column; align-items: stretch; gap: 0.2rem; }
+.ukm-custom-event .ukm-custom-hook textarea { width: 100%; min-height: 4.5em; resize: vertical; }
+.ukm-custom-event .form-group.ukm-custom-skills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.2rem 0.4rem; align-items: center; }
+.ukm-custom-event .ukm-custom-skills > label { grid-column: 1 / -1; }
+.ukm-custom-event .ukm-custom-skills select { width: 100%; min-width: 0; margin: 0; }
 .ukm-sheet .ukm-gm-hide-done { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.75rem; font-weight: normal; white-space: nowrap; }
 
 /* Desks tab */
