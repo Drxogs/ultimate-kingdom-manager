@@ -1,33 +1,104 @@
-Ultimate Kingdom Manager - panorama art pack
-============================================
+ULTIMATE KINGDOM MANAGER - ART PACK
+===================================
 
-These are the module's own Settlements tab pictures and settlement map tokens, shown 4 times bigger so they're easy to paint on.
-Change any of them however you like (recolour, add a symbol, repaint, or replace with your own picture),
-then use them in your game:
+This folder has every picture the module draws: the town view on the Settlements tab (backgrounds,
+buildings, houses, walls, the river) and the settlement tokens on the Stolen Lands map. Change any of
+them, put the ones you changed in a folder Foundry can see, point the module at that folder, and your
+pictures replace ours. Anything you don't replace stays as it is.
 
-1. Upload the ones you changed to a folder in your Foundry Data or your Forge Assets Library.
-   You only need the ones you changed; anything missing stays as the module's pixel art.
-2. Module Settings > Panorama art folder: pick that folder and save.
-3. Open the Kingdom Manager. A notice says how many of your images it used.
+FILES.txt lists every file and exactly what it shows.
 
-Names matter: keep each file's name exactly (faith-1.png replaces the Church). png, webp and jpg all work.
-On Windows, turn on View > File name extensions in File Explorer, or "faith-1.png" ends up as
-faith-1.png.png (the module copes, but it's easy to get confused).
 
-Size doesn't matter: with Panorama art scale on Auto, a building is drawn the size of the one it replaces,
-keeping its shape, and a background always fills the frame. Buildings stand on the bottom edge of their
-picture, so trim empty space from the bottom.
+HOW TO USE IT
+-------------
 
-What's what
-- bg-{terrain}.png        backgrounds: forest, hills, mountains, plains, swamp
-- water.png               the river strip along the bottom
-- {track}-{stage}.png     the track buildings, stage 0 (starter) to 3, e.g. faith-0 Shrine, faith-1 Church
-- {track}-pinnacle.png    the landmark at the end of a track
-- homes-{stage}-{a..f}.png  the houses the town is built from (0 huts, 1 tenements, 2 neighbourhoods, 3 boroughs)
-- walls-...               wall pieces, towers and the keep
-- map-{size}.png          the settlement tokens on the Stolen Lands map: map-village (huts), map-town
-                          (tenements), map-city (neighbourhoods), map-metropolis (boroughs). These are
-                          drawn to fit the hex, so any size works; keep the background transparent.
+1. Change the pictures you want.
+   Open them in any image editor (Aseprite, Krita, GIMP, Photoshop, Paint.NET ...). Recolour a roof,
+   paint a symbol on a temple, redraw a building, or replace it with a picture of your own.
+   - Keep the file name exactly as it is. The name is how the module knows what a picture replaces.
+   - Keep the background transparent. Save as PNG (WebP and JPG also work, but JPG has no transparency,
+     so a building saved as JPG shows as a rectangle).
+   - Windows Paint throws away transparency. Use something else for buildings.
 
-Made for Drxogs's Ultimate Kingdom Manager. The pixel art was generated with PixelLab and arranged by Claude.
-Use and change it freely for your own games.
+2. Make a folder for your art and upload the pictures you changed.
+   - Foundry on your own computer or a server: make a folder inside your Foundry user data, for example
+     Data/ukm-art, and copy the pictures in.
+   - The Forge: open the Assets Library, press New Folder (for example ukm-art), open it and upload.
+   You only need the pictures you changed. Don't upload the whole pack unless you changed everything.
+
+3. Point the module at the folder (GM).
+   Game Settings > Configure Settings > Ultimate Kingdom Manager > Panorama art folder. Press the folder
+   button, choose your folder, press Select, then Save Changes.
+
+4. Check it worked.
+   A notice says how many of the images in the folder were used, for example "Panorama art: 3 of the 3
+   images in the folder replace the pixel art". Open a settlement on the Settlements tab, or look at the
+   Stolen Lands map for the tokens.
+   If it says "0 of the 3", the names don't match (see Names below).
+
+5. Adding or changing pictures later.
+   Upload them to the same folder, then the GM opens the Kingdom Manager: it looks in the folder again by
+   itself and shows the notice when something new is found. No need to touch the setting.
+
+6. Going back to ours.
+   Delete a picture from your folder and reopen the Kingdom Manager, and ours comes back for that one.
+   To go back to ours for everything, clear the Panorama art folder setting.
+
+Everyone at the table sees the same pictures, as long as the folder is in your Foundry data or your Forge
+Assets Library (anywhere players can load images from).
+
+
+NAMES
+-----
+- The file name (without .png) must match one of ours exactly: faith-1.png replaces the Church.
+- Capitals don't matter (Faith-1.PNG works). png, webp, jpg and jpeg all work.
+- Windows hides file extensions, so a file you rename to "faith-1.png" may really be "faith-1.png.png".
+  The module copes with that, but to see real names turn on View > File name extensions in File Explorer.
+- Anything in the folder with another name is ignored, so you can keep notes or spare versions there.
+
+
+SIZES: HOW YOUR PICTURES ARE FITTED
+-----------------------------------
+Any size works. With the Panorama art scale setting on Auto (the default, leave it there):
+
+- Buildings, houses and wall pieces are drawn at the height of the picture they replace, keeping your
+  picture's shape (up to half as wide again). A huge painting comes out building-sized, a tiny one is
+  scaled up.
+- The river (water.png) is always stretched across the whole width, at the height of ours.
+- A building stands on the bottom edge of its picture. Trim empty space from the bottom, or the
+  building will float. Empty space at the top and sides is fine.
+- Backgrounds are stretched to fill the town view, which is 24:5 (the pack's are 2304 x 480). Keep that
+  shape or they'll look squashed. The ground the town stands on is the lower quarter.
+- Map tokens are drawn to fit the hex and cropped by the token's ring, so make them roughly square with
+  the town in the middle. The village is drawn smallest and the metropolis biggest, whatever size your
+  files are.
+
+The pack's pictures are 4 times the size the module draws them. If you'd rather your buildings keep the
+exact size of your own art, set Panorama art scale to 4 and draw at the pack's scale.
+
+
+HOW THE TOWN IS PUT TOGETHER
+----------------------------
+- Each track (Faith, Food, Commerce ...) shows one building: the picture for the stage it has reached
+  (faith-0 the Shrine up to faith-3 the Cathedral, then faith-pinnacle the Monastery).
+- Houses are picked at random from six variants for each Homes stage (homes-1-a to homes-1-f for
+  tenements). Change one and it shows up some of the time; change all six to change the whole look.
+- Walls are built from pieces: a tile repeated along the front (walls-1-tile), end caps
+  (walls-1-cap-left/right), towers spaced along it (walls-2-tower), and a keep (walls-3-keep).
+- The background is picked by the terrain of the settlement's hex (forest, hills, mountains, plains,
+  swamp; lakes and wetland count as swamp). water.png is the river along the bottom for waterside
+  settlements.
+
+
+TIPS
+----
+- To keep the pixel look, paint in 4 x 4 blocks on the pack's pictures, or shrink one to a quarter, edit
+  it pixel by pixel and scale it back up with nearest-neighbour (no smoothing).
+- Painted or detailed art works too. Map tokens are smoothed, so painted towns look fine on the map.
+  Town buildings are drawn small, so bold shapes read better than fine detail.
+- Change one picture first and check it in the game before doing a batch.
+
+
+The pixel art was generated with PixelLab and arranged by Claude; the map tokens were generated with
+Google Gemini. Made for Drxogs's Ultimate Kingdom Manager
+(https://github.com/Drxogs/ultimate-kingdom-manager). Use and change it freely for your own games.
