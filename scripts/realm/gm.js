@@ -59,7 +59,11 @@ const OPS = {
     await updateRealm((realm) => applyTrackStage(realm, settlementId, trackId, value, null, { free: true }));
     return {};
   },
-  settlement: async ({ settlementId, waterside, capital, remove }) => {
+  settlement: async ({ settlementId, waterside, capital, remove, name }) => {
+    if (name !== undefined) {
+      const { renameSettlement } = await import("./settlements.js");
+      return renameSettlement(settlementId, name);
+    }
     let capitalName = null;
     await updateRealm((realm) => {
       const target = settlements(realm).find((s) => s.id === settlementId);

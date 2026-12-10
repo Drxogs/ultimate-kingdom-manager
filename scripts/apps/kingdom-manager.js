@@ -237,6 +237,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       openMidCampaign: () => new MidCampaignApp().render(true),
       makeCapital: KingdomManager.#makeCapital,
       toggleWaterside: KingdomManager.#toggleWaterside,
+      renameSettlement: KingdomManager.#renameSettlement,
       deleteSettlement: KingdomManager.#deleteSettlement,
       reveal: KingdomManager.#reveal,
       tapTreasury: KingdomManager.#tapTreasury,
@@ -978,6 +979,22 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #makeCapital(event, target) {
     const settlementId = target.closest("[data-settlement]")?.dataset.settlement;
     if (settlementId) await sendRequest("gm", { op: "settlement", settlementId, capital: true });
+  }
+
+  /** The GM renames a settlement. The Kingmaker map keeps its own label until the GM changes it there too. */
+  static async #renameSettlement(event, target) {
+    const settlementId = target.closest("[data-settlement]")?.dataset.settlement;
+    const settlement = settlements().find((s) => s.id === settlementId);
+    if (!settlement) return;
+    const esc = Handlebars.escapeExpression;
+    const name = await UkmDialog.prompt({
+      window: { title: game.i18n.localize("UKM.Settlement.Rename") },
+      content: `<div class="form-group"><label>${game.i18n.localize("UKM.Settlement.NewName")}</label><input type="text" name="name" maxlength="40" value="${esc(settlement.name)}" autofocus></div><p class="hint">${game.i18n.localize("UKM.Settlement.RenameHint")}</p>`,
+      ok: { label: game.i18n.localize("UKM.Settlement.Rename"), callback: (event, button) => button.form.elements.name.value },
+      rejectClose: false
+    });
+    if (!name || name.trim() === settlement.name) return;
+    await sendRequest("gm", { op: "settlement", settlementId, name });
   }
 
   static async #toggleWaterside(event, target) {

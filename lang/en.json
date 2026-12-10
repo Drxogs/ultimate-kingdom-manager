@@ -828,7 +828,10 @@
       "ToggleWater": "Waterside",
       "Delete": "Remove this settlement",
       "DeleteConfirm": "Remove {name} from the realm? Its tracks go with it. The map isn't changed.",
-      "NotOnMap": "not on the map yet"
+      "NotOnMap": "not on the map yet",
+      "Rename": "Rename",
+      "NewName": "New name",
+      "RenameHint": "Renames it in the kingdom: the Settlements tab, the cards that name it, and its token on the map. The Kingmaker map's own label keeps the old name until you change it in Kingmaker's hex editor too. Renaming it there renames it here as well."
     },
     "Ability": {
       "TheAdvisor": "The advisor"
