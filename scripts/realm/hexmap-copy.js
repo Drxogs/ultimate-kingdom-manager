@@ -66,11 +66,16 @@ export function buildCopy(data) {
     };
   }
 
-  const all = Object.values(hexes);
+  return { zones, hexes, report: mapReport(zones, hexes) };
+}
+
+/** The counts the GM sees for a copied map: hexes, claimed, and what's on the claimed ones. */
+export function mapReport(zones, hexes) {
+  const all = Object.values(hexes ?? {}).filter(Boolean);
   const claimed = all.filter((h) => h.claimed);
   const withFeature = (type) => claimed.filter((h) => h.features?.some((f) => f.type === type)).length;
   const report = {
-    zones: Object.keys(zones).length,
+    zones: 0,
     hexes: all.length,
     claimed: claimed.length,
     settlements: claimed.filter((h) => h.features?.some((f) => ["village", "town", "city", "metropolis"].includes(f.type))).length,
@@ -79,7 +84,8 @@ export function buildCopy(data) {
     camps: claimed.filter((h) => h.camp).length,
     explored: all.filter((h) => h.exploration).length
   };
-  return { zones, hexes, report };
+  report.zones = Object.values(zones ?? {}).filter(Boolean).length;
+  return report;
 }
 
 /** Copy the Kingmaker module's map into ours. GM op, on the leader. Doesn't switch maps. */

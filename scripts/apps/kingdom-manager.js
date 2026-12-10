@@ -3,6 +3,7 @@ import { getCardEvent, getCompanion } from "../content/data.js";
 import { getImportedPage } from "../content/story-import.js";
 import { CAMP_COMMODITY, hasMap, landSummary } from "../integrations/map.js";
 import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource } from "../integrations/map.js";
+import { mapReport } from "../realm/hexmap-copy.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -101,12 +102,12 @@ export function busyText(busy) {
 
 /** The GM tab's 2.0 map preview: whether there's a copy, which map is in use, and what the GM can do. */
 function mapContext(realm) {
-  const hexes = Object.values(realm.map?.hexes ?? {}).filter(Boolean);
-  const hasOurs = hexes.length > 0;
+  const report = mapReport(realm.map?.zones, realm.map?.hexes);
+  const hasOurs = report.hexes > 0;
   const usingOurs = mapSource() === "ours";
   const status = !hasOurs
     ? game.i18n.localize("UKM.Map.StatusNone")
-    : game.i18n.format(usingOurs ? "UKM.Map.StatusOurs" : "UKM.Map.StatusCopied", { n: hexes.length, claimed: hexes.filter((h) => h.claimed).length, date: realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "" });
+    : game.i18n.format(usingOurs ? "UKM.Map.StatusOurs" : "UKM.Map.StatusCopied", { ...report, n: report.hexes, date: realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "" });
   return { hasOurs, usingOurs, canCopy: kingmakerMapAvailable(), status };
 }
 
