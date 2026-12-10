@@ -502,7 +502,9 @@
         "TurnSubmitted": "This month's turn has already been submitted.",
         "NoTurn": "Kingdom turns are switched off.",
         "FailedThisMonth": "{name} failed this month. It can be tried again next month.",
-        "TrackFailedThisMonth": "{track} in {settlement} failed this month. It can be tried again next month; other tracks and settlements can still build."
+        "TrackFailedThisMonth": "{track} in {settlement} failed this month. It can be tried again next month; other tracks and settlements can still build.",
+        "NoKingmakerMap": "There's no Kingmaker map in this world to copy.",
+        "NoOurMap": "The kingdom has no map of its own yet: copy the Kingmaker map first."
       }
     },
     "Effect": {
@@ -1245,6 +1247,26 @@
       "ChatNone": "{month}'s turn is in. Nothing was planned this month.",
       "NextTurn": "next month",
       "ChatTextOne": "{month}'s turn is in. One matter was dealt with; the result is on the desks."
+    },
+    "Map": {
+      "Copied": "Copied the Kingmaker map: {hexes} hexes in {zones} zones, {claimed} claimed, with {settlements} settlements, {farmland} farmland, {roads} roads and {camps} work sites.",
+      "CopiedLog": "Copied the Kingmaker map ({claimed} claimed hexes)",
+      "Source": {
+        "kingmaker": "The kingdom uses the Kingmaker module's map",
+        "ours": "The kingdom uses its own map"
+      },
+      "Head": "The kingdom's own map (2.0 preview)",
+      "Intro": "2.0 gives the kingdom its own record of every hex, so building and events can change the map without the GM editing hexes. For now you can copy the Kingmaker map into it and switch to it; nothing on the map looks different yet.",
+      "StatusNone": "No copy yet.",
+      "StatusCopied": "Copied on {date}: {n} hexes, {claimed} claimed. The kingdom still reads the Kingmaker map.",
+      "StatusOurs": "In use: {n} hexes, {claimed} claimed (copied on {date}). Hexes you change in Kingmaker's hex editor now won't count until you copy again.",
+      "Copy": "Copy the Kingmaker map",
+      "CopyHint": "Copies every hex (zones, terrain, claimed, settlements, farms, roads, camps, exploration) into the kingdom's own record. Doesn't change the Kingmaker map, and doesn't switch until you say.",
+      "CopyAgain": "Copy the Kingmaker map again? It replaces the kingdom's current copy.",
+      "UseOurs": "Use the kingdom's own map",
+      "UseOursHint": "The kingdom reads its own copy instead of the Kingmaker map. Size, income and everything else should come out the same. You can switch back at any time.",
+      "UseKingmaker": "Use the Kingmaker map again",
+      "UseKingmakerHint": "Go back to reading the Kingmaker module's map. The kingdom's copy is kept."
     }
   }
 }

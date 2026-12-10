@@ -42,6 +42,18 @@ const OPS = {
     if (task) await completeGmTask(taskId, !task.done);
     return {};
   },
+  /** 2.0: copy the Kingmaker module's map into our own hex record (doesn't switch maps). */
+  mapCopy: async () => {
+    const { copyFromKingmaker } = await import("./hexmap-copy.js");
+    return copyFromKingmaker();
+  },
+
+  /** 2.0: which map the kingdom uses, the Kingmaker module's or ours. */
+  mapSource: async ({ source, sceneId }) => {
+    const { setMapSource } = await import("./hexmap-copy.js");
+    return setMapSource({ source, sceneId });
+  },
+
   fortify: async ({ hexKey, on }) => {
     if (hexKey === undefined || hexKey === null) return { ok: false, reason: "Unknown" };
     await setFortified(hexKey, !!on);

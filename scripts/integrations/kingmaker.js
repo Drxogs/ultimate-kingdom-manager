@@ -4,7 +4,14 @@
  * module only ever needs changes in this file.
  */
 
+import { CAMP_COMMODITY, hasFeature, landSummaryOf, summarizeOf } from "./hex-common.js";
+
 const KINGMAKER_ID = "pf2e-kingmaker";
+
+/** Whether this source has a map: the Kingmaker module is installed and running. */
+export function hasMap() {
+  return isKingmakerActive();
+}
 
 export function isKingmakerActive() {
   return !!game.modules.get(KINGMAKER_ID)?.active && !!globalThis.kingmaker?.CONST;
@@ -82,52 +89,15 @@ export function getClaimedHexes() {
   return getAllHexStates().filter((h) => h.claimed);
 }
 
-export function hasFeature(hexState, type) {
-  return (hexState.features ?? []).some((f) => f.type === type);
-}
+export { CAMP_COMMODITY, hasFeature };
 
-/** Which commodity each kind of work site works. */
-export const CAMP_COMMODITY = { lumber: "lumber", quarry: "stone", mine: "ore" };
-
-/**
- * Everything the map holds in the realm's claimed hexes, for the Realm tab: farms, roads, camps,
- * commodities (worked or not) and any other hex features, counted.
- */
+/** Everything the map holds in the realm's claimed hexes, for the Realm tab. */
 export function landSummary() {
-  const claimed = getClaimedHexes();
-  const camps = {};
-  const commodities = {};
-  const idle = {};
-  const features = {};
-  for (const h of claimed) {
-    if (h.camp) camps[h.camp] = (camps[h.camp] ?? 0) + 1;
-    if (h.commodity) {
-      commodities[h.commodity] = (commodities[h.commodity] ?? 0) + 1;
-      if (!h.camp || CAMP_COMMODITY[h.camp] !== h.commodity) idle[h.commodity] = (idle[h.commodity] ?? 0) + 1;
-    }
-    for (const f of h.features ?? []) if (f?.type) features[f.type] = (features[f.type] ?? 0) + 1;
-  }
-  return { hexes: claimed.length, camps, commodities, idle, features };
+  return landSummaryOf(getClaimedHexes());
 }
 
 export function summarizeRealm() {
-  const claimed = getClaimedHexes();
-  const count = (type) => claimed.filter((h) => hasFeature(h, type)).length;
-  const camps = (type) => claimed.filter((h) => h.camp === type);
-  return {
-    size: claimed.length,
-    farmlands: count("farmland"),
-    roads: count("road"),
-    workSites: ["quarry", "mine", "lumber"].reduce((acc, type) => {
-      const sites = camps(type);
-      // Only a site on its own commodity (a mine on ore, a quarry on stone, a lumber camp on lumber) is on a resource.
-      acc[type] = { total: sites.length, onResource: sites.filter((h) => h.commodity === CAMP_COMMODITY[type]).length };
-      return acc;
-    }, {}),
-    settlements: claimed.filter((h) =>
-      ["village", "town", "city", "metropolis"].some((t) => hasFeature(h, t))
-    ).length
-  };
+  return summarizeOf(getClaimedHexes());
 }
 
 export function getRegionScene() {

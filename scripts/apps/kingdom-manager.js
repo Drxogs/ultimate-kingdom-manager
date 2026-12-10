@@ -2,7 +2,7 @@ import { DEGREES, MODULE_ID, PERSONAL_SKILLS, REALM_STATS, SEATS } from "../cons
 import { getCardEvent, getCompanion } from "../content/data.js";
 import { getImportedPage } from "../content/story-import.js";
 import { CAMP_COMMODITY, hasMap, landSummary } from "../integrations/map.js";
-import { focusHex, getHexDefinitions, getZone, hexTerrain } from "../integrations/map.js";
+import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource } from "../integrations/map.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -97,6 +97,17 @@ export function busyText(busy) {
   const left = busy.workUntil ? Math.max(1, Math.ceil((busy.workUntil - game.time.worldTime) / secondsPerDay())) : null;
   if (busy.waitsForTurn) return game.i18n.format("UKM.Card.BusyThisTurn", { card: busy.name });
   return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
+}
+
+/** The GM tab's 2.0 map preview: whether there's a copy, which map is in use, and what the GM can do. */
+function mapContext(realm) {
+  const hexes = Object.values(realm.map?.hexes ?? {}).filter(Boolean);
+  const hasOurs = hexes.length > 0;
+  const usingOurs = mapSource() === "ours";
+  const status = !hasOurs
+    ? game.i18n.localize("UKM.Map.StatusNone")
+    : game.i18n.format(usingOurs ? "UKM.Map.StatusOurs" : "UKM.Map.StatusCopied", { n: hexes.length, claimed: hexes.filter((h) => h.claimed).length, date: realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "" });
+  return { hasOurs, usingOurs, canCopy: kingmakerMapAvailable(), status };
 }
 
 function currentTurnReady(realm, seat) {
@@ -251,7 +262,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       previewRankUp: KingdomManager.#previewRankUp,
       finishRankUp: KingdomManager.#finishRankUp,
       openImport: KingdomManager.#openImport,
-      saveMapData: KingdomManager.#saveMapData
+      saveMapData: KingdomManager.#saveMapData,
+      mapCopy: KingdomManager.#mapCopy,
+      mapSource: KingdomManager.#mapSource
     }
   };
 
@@ -305,6 +318,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     context.gmAway = !game.user.isGM && !game.users.activeGM;
     context.kingdomActive = !!kingdom?.active;
     context.storyImported = getSetting(SETTINGS.storyImported);
+    if (game.user.isGM) context.map = mapContext(realm);
     const fame = getFame();
     context.kingdom = {
       name: kingdom?.name || game.i18n.localize("UKM.Manager.Unnamed"),
@@ -1534,6 +1548,25 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #openSetup() {
     new SetupWizard().render(true);
+  }
+
+  /** 2.0 preview: copy the Kingmaker map into the kingdom's own hex record (asks first if there's one). */
+  static async #mapCopy() {
+    const realm = getRealm();
+    if (Object.values(realm.map?.hexes ?? {}).some(Boolean)) {
+      const ok = await UkmDialog.confirm({
+        window: { title: game.i18n.localize("UKM.Map.Copy") },
+        content: `<p>${game.i18n.localize("UKM.Map.CopyAgain")}</p>`,
+        rejectClose: false
+      });
+      if (!ok) return;
+    }
+    await sendRequest("gm", { op: "mapCopy" });
+  }
+
+  /** 2.0 preview: which map the kingdom reads. */
+  static async #mapSource(event, target) {
+    await sendRequest("gm", { op: "mapSource", source: target.dataset.source });
   }
 
   /** Save the map's data to a file (read-only), for building and checking 2.0's own hex map. */

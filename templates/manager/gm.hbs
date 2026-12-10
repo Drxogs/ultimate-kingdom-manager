@@ -23,6 +23,19 @@
       <li><button type="button" data-action="saveMapData"><i class="fa-solid fa-map"></i> {{localize "UKM.GmTab.MapData"}}</button><span class="hint">{{localize "UKM.GmTab.MapDataHint"}}</span></li>
     </ul>
 
+    <header class="ukm-major">{{localize "UKM.Map.Head"}}</header>
+    <p class="hint">{{localize "UKM.Map.Intro"}} {{map.status}}</p>
+    <ul class="ukm-gm-tools">
+      {{#if map.canCopy}}<li><button type="button" data-action="mapCopy"><i class="fa-solid fa-copy"></i> {{localize "UKM.Map.Copy"}}</button><span class="hint">{{localize "UKM.Map.CopyHint"}}</span></li>{{/if}}
+      {{#if map.hasOurs}}
+        {{#if map.usingOurs}}
+          <li><button type="button" data-action="mapSource" data-source="kingmaker"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button><span class="hint">{{localize "UKM.Map.UseKingmakerHint"}}</span></li>
+        {{else}}
+          <li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>
+        {{/if}}
+      {{/if}}
+    </ul>
+
     <header class="ukm-major">{{localize "UKM.GmTab.EventsHead"}}</header>
     <ul class="ukm-gm-tools">
       <li><button type="button" data-action="drawEvents"><i class="fa-solid fa-layer-group"></i> {{localize "UKM.Manager.DrawNow"}}</button><span class="hint">{{localize "UKM.GmTab.DrawNow"}}</span></li>
