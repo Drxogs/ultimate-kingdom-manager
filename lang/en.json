@@ -1239,7 +1239,8 @@
       "ChatTitle": "The council has decided",
       "ChatText": "{month}'s turn is in. {n} matters were dealt with; the results are on the desks.",
       "ChatNone": "{month}'s turn is in. Nothing was planned this month.",
-      "NextTurn": "next month"
+      "NextTurn": "next month",
+      "ChatTextOne": "{month}'s turn is in. One matter was dealt with; the result is on the desks."
     }
   }
 }

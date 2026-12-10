@@ -8,7 +8,7 @@
       <input type="text" name="name" value="{{form.name}}" maxlength="80" required>
     </div>
     <p class="hint">{{localize "UKM.Custom.Hint.Name"}}</p>
-    <div class="form-group stacked">
+    <div class="form-group ukm-custom-hook">
       <label>{{localize "UKM.Custom.Field.Hook"}}</label>
       <textarea name="hook" rows="3">{{form.hook}}</textarea>
     </div>
@@ -27,7 +27,7 @@
       <select name="seat"><option value="">—</option>{{#each seats}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
     </div>
     <p class="hint">{{localize "UKM.Custom.Hint.Seat"}}</p>
-    <div class="form-group">
+    <div class="form-group ukm-custom-skills">
       <label>{{localize "UKM.Custom.Field.Skill"}}</label>
       <select name="skill1"><option value="">—</option>{{#each skills1}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
       <select name="skill2"><option value="">{{localize "UKM.Custom.NoSecondSkill"}}</option>{{#each skills2}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>

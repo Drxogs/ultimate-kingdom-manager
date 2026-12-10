@@ -48,7 +48,8 @@ const before = env.messages.length;
 r = await T.submitTurn({ userId: "gm" });
 ok(r.ok && card(vic[0].id).status === "rolled", "submitting the turn rolls every planned card at once");
 ok(T.currentTurn().submitted && T.spentThisTurn(getRealm(), "seat:viceroy"), "the turn is in and the advisor has acted this month");
-ok(env.messages.slice(before).some((m) => m.content.includes("The council has decided")), "chat says the council has decided");
+const said = env.messages.slice(before).find((m) => m.content.includes("The council has decided"))?.content ?? "";
+ok(!!said && !said.includes("undefined") && !said.includes("{"), "chat says the council has decided, naming the month");
 r = await T.submitTurn({ userId: "gm" });
 ok(!r.ok && r.reason === "TurnSubmitted", "the turn can't be submitted twice in a month");
 

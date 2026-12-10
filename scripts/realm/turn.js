@@ -136,7 +136,7 @@ async function announceTurn(n) {
   const month = esc(monthOf(formatDate(game.time.worldTime)));
   await ChatMessage.create({
     speaker: { alias: getKingdom()?.name || i18n.localize("UKM.Manager.Unnamed") },
-    content: `<div class="ukm-chat ukm-month"><h3><i class="fa-solid fa-chess-rook"></i> ${i18n.format("UKM.Turn.ChatTitle", { month })}</h3><p>${i18n.format(n ? "UKM.Turn.ChatText" : "UKM.Turn.ChatNone", { n })}</p><button type="button" class="ukm-month-open" data-ukm-open="desks"><i class="fa-solid fa-chess-rook"></i> ${i18n.localize("UKM.Month.Open")}</button></div>`,
+    content: `<div class="ukm-chat ukm-month"><h3><i class="fa-solid fa-chess-rook"></i> ${i18n.localize("UKM.Turn.ChatTitle")}</h3><p>${i18n.format(n === 1 ? "UKM.Turn.ChatTextOne" : n ? "UKM.Turn.ChatText" : "UKM.Turn.ChatNone", { n, month })}</p><button type="button" class="ukm-month-open" data-ukm-open="desks"><i class="fa-solid fa-chess-rook"></i> ${i18n.localize("UKM.Month.Open")}</button></div>`,
     flags: { [MODULE_ID]: { turn: true } }
   });
 }
