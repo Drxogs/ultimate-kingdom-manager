@@ -1074,7 +1074,8 @@
         "lair": "Lairs",
         "resource": "Resources"
       },
-      "FoodShort": "The treasury buys the other {short} (−{bp} BP a week)."
+      "FoodShort": "The treasury buys the other {short} (−{bp} BP a week).",
+      "HintOurs": "Read from the kingdom's own map (2.0 preview). Changes made in Kingmaker's hex editor don't count until you copy the Kingmaker map again on the GM tab."
     },
     "Proficiency": {
       "trained": "trained",
