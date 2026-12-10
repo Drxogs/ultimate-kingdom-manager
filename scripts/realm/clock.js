@@ -10,7 +10,7 @@ import { checkAmbitions } from "./ambitions.js";
 import { checkWatchers, commitKingdomChanges } from "./effects.js";
 import { addStatPoints, isHired, routinePoints, weeklyFoodShortfall, weeklyIncome } from "./rules.js";
 import { addLog, getRealm, updateRealm } from "./state.js";
-import { monthKey, secondsPerDay, weekNumber } from "./time.js";
+import { monthKey, sameMonthKind, secondsPerDay, weekNumber } from "./time.js";
 import { syncPins } from "./pins.js";
 import { resolveDue } from "./resolve.js";
 import { advanceRankUps } from "./ranks.js";
@@ -19,6 +19,9 @@ import { adoptMapSettlements, hasCapital, settlementHex } from "./settlements.js
 import { kingdomPerks } from "./tracks.js";
 import { applyEffects, EffectContext } from "./effects.js";
 import { monthlyStanding, setUnrest } from "./standing.js";
+import { customPace, isDue, takeDue } from "./pacing.js";
+import { announceMonth } from "./month-card.js";
+import { closeTurn } from "./turn.js";
 
 const MAX_CATCH_UP_WEEKS = 26;
 const MAX_MATTERS_PER_TICK = 2;
@@ -29,8 +32,23 @@ function inCombat() {
   return game.combats?.some((c) => c.started) ?? false;
 }
 
+let shownDay = null;
+let redraw = null;
+
+/** Days left on cards count down: redraw the manager for everyone when the day changes. */
+function redrawOnNewDay() {
+  const day = Math.floor(game.time.worldTime / secondsPerDay());
+  if (day === shownDay) return;
+  shownDay = day;
+  clearTimeout(redraw);
+  redraw = setTimeout(() => import("../apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.()), 300);
+}
+
 export function registerClock() {
-  Hooks.on("updateWorldTime", () => tick());
+  Hooks.on("updateWorldTime", () => {
+    redrawOnNewDay();
+    tick();
+  });
   Hooks.on("deleteCombat", () => tick());
   Hooks.on("updateCombat", (combat, changes) => {
     if ("round" in changes && !combat.started) tick();
@@ -46,14 +64,17 @@ export async function tick() {
     const week = weekNumber();
     const month = monthKey();
 
-    if (clock.week === undefined || clock.month === undefined) {
+    // First run, or the month's key changed kind (an update): note where we are without turning a month.
+    if (clock.week === undefined || clock.month === undefined || !sameMonthKind(clock.month, month)) {
       await setSetting(SETTINGS.clock, { week, month });
       return;
     }
 
     const weeks = Math.min(Math.max(0, week - clock.week), MAX_CATCH_UP_WEEKS);
     const newMonth = month !== clock.month;
-    if (!weeks && !newMonth) {
+    // A GM can draw events and desk matters on a rhythm of their own (see pacing.js).
+    const paceDue = isDue(getRealm(), "events") || isDue(getRealm(), "matters");
+    if (!weeks && !newMonth && !paceDue) {
       if (hasExpiring(getRealm())) await updateRealm((realm) => expireCards(realm));
       await resolveDue();
       await advanceRankUps();
@@ -64,20 +85,25 @@ export async function tick() {
       return;
     }
 
+    // Kingdom turns: last month's plans that were never submitted are rolled as last month's work.
+    if (newMonth) await closeTurn();
+
     let drawn = [];
     let unrest = 0;
     await updateRealm((realm) => {
       const founded = hasCapital(realm);
       for (let i = 0; i < weeks; i++) unrest += runWeek(realm);
       expireCards(realm);
-      if (newMonth && founded) drawn = drawMonthlyEvents(realm);
+      const eventDraws = customPace("events") ? (founded ? takeDue(realm, "events") : 0) : newMonth && founded ? 1 : 0;
+      for (let i = 0; i < eventDraws; i++) drawn.push(...drawMonthlyEvents(realm));
       if (newMonth && founded) drawn.push(...drawTroubles(realm, { hexOf: settlementHex }));
       if (newMonth && founded && getSetting(SETTINGS.audiences)) {
         const card = drawAudience(realm);
         if (card) drawn.push(card);
       }
-      if (weeks && founded && getSetting(SETTINGS.deskMatters)) {
-        for (let i = 0; i < Math.min(weeks, MAX_MATTERS_PER_TICK); i++) {
+      const matterDraws = customPace("matters") ? (founded ? takeDue(realm, "matters") : 0) : Math.min(weeks, MAX_MATTERS_PER_TICK);
+      if (matterDraws && founded && getSetting(SETTINGS.deskMatters)) {
+        for (let i = 0; i < matterDraws; i++) {
           const card = drawWeeklyMatter(realm);
           if (card) drawn.push(card);
         }
@@ -95,6 +121,7 @@ export async function tick() {
     await syncPins();
 
     if (newMonth && getSetting(SETTINGS.council)) await announceCouncil();
+    if (newMonth && hasCapital()) await announceMonth(drawn).catch((err) => console.error(`${MODULE_ID} |`, err));
     if (newMonth) Hooks.callAll(`${MODULE_ID}.newMonth`, { month, drawn });
   } finally {
     running = false;
@@ -156,6 +183,8 @@ function runWeek(realm) {
 
 function isExpiring(card, now) {
   if (!["open", "assigned"].includes(card.status) || card.deadline > now) return false;
+  // A card planned for the turn is rolled when its time runs out instead (see resolveDue).
+  if (card.status === "assigned" && card.waitsForTurn) return false;
   return !(card.status === "assigned" && card.workUntil && card.workUntil <= card.deadline);
 }
 

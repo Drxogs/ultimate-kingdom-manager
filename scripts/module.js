@@ -21,6 +21,10 @@ import { StoryImportApp } from "./apps/story-import-app.js";
 import { bindFlatButtons } from "./realm/flat.js";
 import { clearAdventureLinks } from "./content/adventure-links.js";
 import { announceAnarchy, noteUnrest } from "./realm/standing.js";
+import { scanCustomArt } from "./apps/panorama-custom.js";
+import { applyRulerTitle } from "./realm/ruler-title.js";
+import { registerMapPictures } from "./integrations/map-pictures.js";
+import { bindOpenButtons } from "./realm/month-card.js";
 
 const TEMPLATES = [
   "setup/setup.hbs",
@@ -48,6 +52,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
+  applyRulerTitle();
   await preloadData();
   startLeader();
   registerRequests();
@@ -68,6 +73,8 @@ Hooks.once("ready", async () => {
     noteUnrest();
     await tick();
     await ensureHandbook().catch((err) => console.error(`${MODULE_ID} |`, err));
+    // Pick up any images the GM added to their panorama art folder since last time.
+    await scanCustomArt({ quiet: true }).catch((err) => console.error(`${MODULE_ID} |`, err));
   }
 
   if (game.modules.get("pf2e-kingmaker-tools")?.active && !getSetting(SETTINGS.toolsNotice)) {
@@ -222,9 +229,14 @@ Hooks.on("renderActorSheet", (app, html) => {
 });
 
 // Flat-check buttons in chat: any player can roll them.
-Hooks.on("renderChatMessageHTML", (message, html) => bindFlatButtons(html));
+Hooks.on("renderChatMessageHTML", (message, html) => {
+  bindFlatButtons(html);
+  bindOpenButtons(html);
+});
 // A newly imported adventure can now be linked from story cards.
 for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEntryPage"]) Hooks.on(hook, () => clearAdventureLinks());
+
+registerMapPictures();
 
 Hooks.on("renderHexHUD", addHexHudLine);
 Hooks.on("renderKingmakerHexHUD", addHexHudLine);

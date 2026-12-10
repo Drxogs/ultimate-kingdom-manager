@@ -16,7 +16,28 @@
         </div>
       </div>
   {{/unless}}
-  {{#each desks}}
+  {{#if turn}}
+    <section class="ukm-turn {{#if turn.submitted}}done{{/if}}">
+      <header><i class="fa-solid fa-chess-rook"></i> {{turn.title}}</header>
+      <p class="hint">{{turn.text}}</p>
+      {{#unless turn.submitted}}
+        <div class="ukm-turn-ready">
+          <span class="hint">{{localize "UKM.Turn.Ready"}}</span>
+          {{#each turn.desks}}
+            <button type="button" class="ukm-turn-desk {{#if ready}}ready{{/if}}" data-action="turnReady" data-seat="{{seat}}" {{#unless canToggle}}disabled{{/unless}} aria-pressed="{{#if ready}}true{{else}}false{{/if}}"><i class="fa-{{#if ready}}solid fa-circle-check{{else}}regular fa-circle{{/if}}"></i> {{label}}</button>
+          {{/each}}
+        </div>
+        <div class="ukm-turn-actions">
+          {{#if turn.canCourt}}<button type="button" class="ukm-royal-btn" data-action="royalCourt" data-tooltip="{{localize "UKM.Royal.CourtHint"}}"><i class="fa-solid fa-crown"></i> {{localize "UKM.Royal.HoldCourt"}}</button>{{/if}}
+          {{#if turn.canSubmit}}<button type="button" class="ukm-turn-submit" data-action="submitTurn"><i class="fa-solid fa-chess-rook"></i> {{localize "UKM.Turn.Submit"}}</button>{{/if}}
+        </div>
+      {{/unless}}
+    </section>
+  {{/if}}
+  <div class="ukm-desk-columns">
+  {{#each deskColumns as |column|}}
+  <div class="ukm-desk-column">
+  {{#each column}}
     <article class="ukm-desk {{#if mine}}mine{{/if}}" data-seat="{{seat}}">
       <header class="ukm-leader">
         <div class="image">{{#if img}}<img src="{{img}}" alt="">{{/if}}</div>
@@ -38,13 +59,15 @@
           </span>
         </div>
       </header>
+      {{#if (gt cards.length 1)}}<a class="ukm-fold-desk" data-fold-desk data-tooltip="{{localize "UKM.Manager.FoldDeskHint"}}"><i class="fa-solid fa-layer-group"></i> {{localize "UKM.Manager.FoldDesk"}}</a>{{/if}}
       {{#if empty}}
         <p class="hint ukm-empty">{{localize "UKM.Manager.DeskEmpty"}}</p>
       {{else}}
         <ul class="ukm-cards">
           {{#each cards}}
-            <li class="ukm-card {{kind}} {{#if urgent}}urgent{{/if}}" data-card="{{id}}">
+            <li class="ukm-card {{kind}} {{#if urgent}}urgent{{/if}} {{#if folded}}folded{{/if}}" data-card="{{id}}">
               <div class="ukm-card-head">
+                <a class="ukm-fold-card" data-fold-card aria-expanded="{{#if folded}}false{{else}}true{{/if}}" data-tooltip="{{localize "UKM.Manager.FoldCard"}}"><i class="fa-solid fa-chevron-down"></i></a>
                 <strong>{{name}}</strong>
                 <span class="ukm-tag {{kind}}">{{localize (concat "UKM.Card.Kind." kind)}}</span>
                 {{#if continuous}}<span class="ukm-tag" {{#if continuousHint}}data-tooltip="{{continuousHint}}"{{/if}}>{{localize "UKM.Card.Continuous"}}</span>{{/if}}
@@ -55,6 +78,10 @@
                 {{#if rerollTag}}<span class="ukm-tag ukm-reroll-tag" data-tooltip="{{localize "UKM.Fortune.What"}}"><i class="fa-solid fa-rotate"></i> {{localize "UKM.Fortune.Available" n=rerollTag}}</span>{{/if}}
                 {{#if tryLabel}}<span class="ukm-tag">{{tryLabel}}</span>{{/if}}
               </div>
+              <p class="ukm-folded-line hint">
+                {{#if isAssigned}}<i class="fa-solid {{#if assigneePersonal}}fa-user{{else}}fa-user-tie{{/if}}"></i> {{assigneeName}} · {{/if}}{{#if isRolled}}<i class="fa-solid fa-dice-d20"></i> {{rolledResult}} · {{/if}}{{#if isProject}}{{#if project.days}}{{localize "UKM.Card.WorkDays" days=project.days}}{{/if}}{{else if isEscalated}}{{localize "UKM.Card.WithParty"}}{{else}}<span class="{{#if urgent}}ukm-urgent{{/if}}">{{localize "UKM.Card.DaysLeft" days=daysLeft}}</span>{{/if}}
+              </p>
+              <div class="ukm-card-body">
               <p class="ukm-hook">{{hook}}</p>
               {{#if gmNote}}<p class="hint ukm-gm-note"><i class="fa-solid fa-user-secret"></i> {{gmNote}}{{#if adventureLink}} <a data-action="openAdventure"><i class="fa-solid fa-book-open"></i> {{localize "UKM.Card.InAdventure"}}</a>{{/if}}</p>{{/if}}
               <div class="ukm-card-meta">
@@ -72,7 +99,7 @@
               {{#if isAssigned}}
                 <p class="ukm-working">
                   <i class="fa-solid {{#if assigneePersonal}}fa-user{{else}}fa-user-tie{{/if}}"></i>
-                  {{localize "UKM.Card.Working" name=assigneeName days=workDays}}
+                  {{#if waitingTurn}}{{localize "UKM.Card.WaitingTurn" name=assigneeName}}{{else}}{{localize "UKM.Card.Working" name=assigneeName days=workDays}}{{/if}}
                   {{#if helping}}<span class="ukm-tag">{{localize "UKM.Card.Helping"}}</span>{{/if}}
                   {{#if currentOdds}}<span class="ukm-odds {{currentOdds.key}}" data-tooltip="{{currentOdds.detail}}">{{currentOdds.label}}</span>{{/if}}
                 </p>
@@ -86,7 +113,8 @@
               {{#if isRolled}}
                 <p class="ukm-working"><i class="fa-solid fa-dice-d20"></i> {{localize "UKM.Card.Rolled" name=assigneeName result=rolledResult}}</p>
               {{/if}}
-              {{#if advisorBusy}}<p class="hint">{{localize "UKM.Card.AdvisorBusy"}}</p>{{/if}}
+              {{#if advisorBusy}}<p class="hint">{{localize "UKM.Card.AdvisorBusyWith" what=advisorBusyText}}</p>{{/if}}
+              {{#if advisorSpent}}<p class="hint">{{localize "UKM.Card.AdvisorSpent"}}</p>{{/if}}
               {{#unless isAudience}}
               <details class="ukm-outcomes">
                 <summary>{{localize "UKM.Card.Outcomes"}}</summary>
@@ -119,10 +147,14 @@
                 {{#if canFocus}}<button type="button" data-action="focusHex" data-tooltip="{{localize "UKM.Card.Focus"}}"><i class="fa-solid fa-map-location-dot"></i></button>{{/if}}
                 {{#if hasPage}}<button type="button" data-action="openCard" data-tooltip="{{localize "UKM.Card.Read"}}"><i class="fa-solid fa-book"></i></button>{{/if}}
               </div>
+              </div>
             </li>
           {{/each}}
         </ul>
       {{/if}}
     </article>
   {{/each}}
+  </div>
+  {{/each}}
+  </div>
 </section>

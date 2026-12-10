@@ -13,6 +13,17 @@
         "Allowed": "Allowed",
         "Disabled": "Disabled"
       },
+      "ArtFolder": {
+        "Name": "Panorama art folder",
+        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-1.png, homes-1-c.png …, or map-village.png for the settlement tokens on the map) replaces it; anything missing uses the pixel art. To start from ours, get the panorama art pack (linked in the GM's Handbook, Settings page): every stock picture, named and ready to change. Images you add later are picked up the next time the GM opens the Kingdom Manager.",
+        "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
+        "Found": "Panorama art: {n} of the {files} images in the folder replace the pixel art. Files must be named like the module's (bg-plains.png, faith-2.png …)."
+      },
+      "ArtScale": {
+        "Name": "Panorama art scale",
+        "Hint": "Auto: your backgrounds fill the frame and each of your buildings is drawn the size of the pixel art it replaces, so any image works whatever its size. Set a number to draw buildings at your art's own size instead: how many pixels of your art make one pixel of the 576 × 120 panorama (a 2304-wide background is 4).",
+        "Auto": "Auto"
+      },
       "PinResolved": {
         "Name": "Resolved event pins",
         "Hint": "What happens to a map pin once its event is over.",
@@ -42,6 +53,38 @@
       "RollDice": {
         "Name": "Players roll reward dice",
         "Hint": "On: dice in a result (Unrest −1d4, say) get a button in chat, and the result applies when someone rolls. Off: the module rolls them straight away."
+      },
+      "CouncilVote": {
+        "Name": "The council's vote decides",
+        "Hint": "Off: the ruler decides which proposals get funded, after the council has had its say. On: the council decides by vote. A proposal passes (or fails) as soon as most of the players vote the same way, and at the start of each month every proposal with votes is settled: more for than against passes, a tie waits another month. Suits an oligarchy or a republic. The ruler keeps every other power, including stepping down."
+      },
+      "EventDays": {
+        "Name": "Kingdom events: days between draws",
+        "Hint": "30 (the standard): the month's events are drawn at the start of each month. Anything less draws them every that many days instead, counted from when you change this: 14 is every two weeks, 7 every week. Worth lowering if you've added a lot of events of your own. Audiences, trouble and Fame stay monthly; income, upkeep and food stay weekly."
+      },
+      "MatterDays": {
+        "Name": "Desk matters: days between draws",
+        "Hint": "7 (the standard): one desk matter at the start of each week. Lower draws them every 4, 5 or 6 days instead."
+      },
+      "MapPictures": {
+        "Name": "Settlement pictures on the map",
+        "Hint": "Draw a picture of each settlement on its hex on the Stolen Lands map, growing with its Homes (huts, tenements, neighbourhoods, boroughs). Turn off to keep the map as it is for everyone."
+      },
+      "MapNames": {
+        "Name": "Settlement names on the map",
+        "Hint": "Show each settlement's name under its picture on the Stolen Lands map. This is your own choice and doesn't change what others see."
+      },
+      "Turn": {
+        "Name": "Kingdom turns",
+        "Hint": "Once a month the council plans: each advisor and character takes one card, and the ruler submits the turn to roll them all at once. Off: cards are worked on the world clock, a few days each, as before."
+      },
+      "TurnGmOnly": {
+        "Name": "Only the GM submits the turn",
+        "Hint": "Keep the Submit the turn button for yourself, instead of letting the ruler's player press it."
+      },
+      "TurnClock": {
+        "Name": "Submitting the turn moves the clock",
+        "Hint": "Advance the world clock by the longest job when the turn is submitted. Off (the default), the rolls happen at once and the clock doesn't move, so the adventure's time, weather and camping aren't touched."
       }
     },
     "Setup": {
@@ -54,7 +97,7 @@
       "Reimport": "Re-import",
       "Table": "Your table",
       "Seats": "Leadership seats",
-      "SeatsHint": "Each seat has a player character who holds it and an advisor who works the cards you delegate. Handle personally sends a character instead. Pick a companion as each seat's advisor once the party has met them; until then a hired advisor steps in (−2 on rolls, 1 BP a week). A seat no character holds needs a player as its supervisor.",
+      "SeatsHint": "Each seat has a player character who holds it and an advisor who works the cards you delegate. Send a hero sends a character instead. Pick a companion as each seat's advisor once the party has met them; until then a hired advisor steps in (−2 on rolls, 1 BP a week). A seat no character holds needs a player as its supervisor.",
       "Seat": "Seat",
       "Holder": "Held by",
       "Companion": "Advisor",
@@ -94,9 +137,18 @@
       "KingdomHint": "The kingdom's numbers (Unrest, Ruin, Fame, level) are kept by the Kingdom Manager, not the PF2e kingdom sheet.",
       "Ruler": "Ruler",
       "RulerHint": "One player character wears the crown. The ruler isn't a seat: they also hold whatever seat they sit in, and they get the royal powers (Realm tab, The crown).",
+      "RulerTitle": "Ruler's title",
+      "RulerTitlePlaceholder": "Ruler",
+      "RulerTitleHint": "What the realm calls its ruler: First Councillor, High Priestess, Speaker of the Guilds. Leave empty for Ruler. Only the name changes: one character still holds the crown, and can still step down.",
       "CapitalName": "Capital's name",
       "WantsAdvisor": "A companion who suits this seat is available: they'd roll better than a hired advisor.",
-      "AutoHired": "Hired advisor (until a companion is chosen)"
+      "AutoHired": "Hired advisor (until a companion is chosen)",
+      "AdvisorSeatsEdit": "Change the desks this advisor suits",
+      "AdvisorSeatsTitle": "Desks {name} suits",
+      "AdvisorSeatsHint": "An advisor can be put on any desk they suit, and a companion gives that desk's rolls a bonus. Tick every desk that fits them in your game.",
+      "AdvisorSeatsBook": "In the book: {seats}. Tick exactly those to go back to the book.",
+      "AdvisorSeatsSave": "Save",
+      "AdvisorSeatsNone": "An advisor needs at least one desk."
     },
     "Import": {
       "Title": "Import Story Content",
@@ -171,6 +223,12 @@
       "PickEvent": "Pick an event",
       "PickEventHint": "Put any event from the monthly deck on its desk now, instead of waiting for the draw to turn it up.",
       "PickEventGo": "Put it on the desk",
+      "StorySendAgain": "Send again",
+      "StoryMarkDone": "Mark done",
+      "StoryUndo": "Undo",
+      "StoryDone": "Done",
+      "StoryHideDone": "Hide done",
+      "StoryAllDone": "Every story event in this chapter is done. Untick Hide done to see them.",
       "PickEventProblem": "problem",
       "PickEventOpportunity": "opportunity",
       "StoryEventsHint": "These come from the adventure's story, not the monthly draw. Put one on its desk when the story reaches it.",
@@ -203,7 +261,10 @@
         "8": "While Avinash's armies raid the realm, each month: Unrest +1d6+4, one Ruin +2 and the other three +1. Once he has retreated to Pitax: Unrest +1d4 and one Ruin +1 each month until his field armies are beaten.",
         "9": "As Yog-Sothoth's influence spreads, you can draw extra problem events.",
         "10": "The blooms play out over one month with no kingdom turns; the capital's siege is the card above."
-      }
+      },
+      "FoldCard": "Fold or open this card",
+      "FoldDesk": "Fold or open all",
+      "FoldDeskHint": "Fold every card on this desk to its title line, or open them all. Only for you: other players see their own."
     },
     "Card": {
       "Kind": {
@@ -218,7 +279,7 @@
       "Focus": "Show on map",
       "Read": "Read event",
       "Delegate": "Delegate",
-      "HandlePersonally": "Handle personally",
+      "HandlePersonally": "Send a hero",
       "Unassign": "Call back",
       "RollNow": "Roll now",
       "Record": "Record outcome",
@@ -255,9 +316,32 @@
       "NoAdventure": "This event's section wasn't found in the imported adventure.",
       "Week": "Week {n}",
       "RestingIn": "Back in {days} days ({date}). An ongoing card waits between tries.",
-      "RestingStage": "{stage} in {days} days ({date})."
+      "RestingStage": "{stage} in {days} days ({date}).",
+      "WaitingTurn": "{name} will see to it this turn",
+      "AdvisorSpent": "The advisor has already acted this month.",
+      "BusyWith": "busy with {card}",
+      "ActedThisMonth": "already acted this month",
+      "NobodyFree": "Everyone who could take this is busy or has already acted this month.",
+      "HelpingChatTurn": "{name} lends a hand at the {seat} desk this month. {name}'s player makes the roll.",
+      "BusyFor": "busy with {card} ({days} days left)",
+      "BusyThisTurn": "planned for {card} this turn",
+      "AdvisorBusyWith": "The advisor is {what}."
     },
     "Log": {
+      "Edit": {
+        "Add": "Add entry",
+        "AddTitle": "Add to the Chronicle",
+        "EditTitle": "Edit entry",
+        "Delete": "Delete entry",
+        "Clear": "Clear the Chronicle",
+        "ClearTitle": "Clear the Chronicle",
+        "ClearConfirm": "Remove every entry from the Chronicle? This can't be undone. Nothing else in the kingdom changes.",
+        "Text": "What happened",
+        "DaysAgo": "Days before today",
+        "DaysAgoHint": "0 is today. The Chronicle sorts itself by date.",
+        "Save": "Save",
+        "Older": "{n} older entries aren't shown."
+      },
       "income": "Treasury collected {amount} BP.",
       "food": "Food upkeep cost {amount} BP.",
       "food-shortfall": "The treasury could not cover food upkeep. Unrest rises.",
@@ -362,7 +446,7 @@
         "NotYourCharacter": "That character isn't in the party.",
         "NoSkill": "That character doesn't have that skill.",
         "SeatVacant": "Nobody holds this seat.",
-        "Busy": "{name} is already working on {card}.",
+        "Busy": "{name} is busy with {card}.",
         "NotAssigned": "Nobody is working on that card.",
         "Unknown": "Unknown request.",
         "Timeout": "The GM didn't answer. Try again.",
@@ -412,7 +496,13 @@
         "ServiceCooldown": "That service can be used again in {days} days.",
         "ServiceTooCostly": "The treasury can't pay for that.",
         "ServiceTarget": "Pick who or where it's for.",
-        "TrackEvent": "{event} is stopping that until it ends."
+        "TrackEvent": "{event} is stopping that until it ends.",
+        "Spent": "{name} has already acted this month. Each advisor and character takes one card a month.",
+        "AfterTurn": "The turn is in: Hold Court and Royal Charge wait for next month.",
+        "TurnSubmitted": "This month's turn has already been submitted.",
+        "NoTurn": "Kingdom turns are switched off.",
+        "FailedThisMonth": "{name} failed this month. It can be tried again next month.",
+        "TrackFailedThisMonth": "{track} in {settlement} failed this month. It can be tried again next month; other tracks and settlements can still build."
       }
     },
     "Effect": {
@@ -642,7 +732,13 @@
       "DecisionRejectedTitle": "The crown turns down a proposal",
       "DecisionRejected": "{ruler} turns down <strong>{name}</strong>. The council voted {yes} for, {no} against.",
       "ProposeOrStart": "Start it now from the treasury, or put it to the council?",
-      "Heading": "The council"
+      "Heading": "The council",
+      "IntroVote": "Projects proposed to the council wait here. The council decides: {n} of the {size} players voting the same way settles it at once, and when the turn is submitted (or the month ends) whatever has the most votes wins.",
+      "DecisionFundedVoteTitle": "The council funds a proposal",
+      "DecisionFundedVote": "The council votes {yes} to {no} for <strong>{name}</strong> ({cost} BP). Work starts on its desk.",
+      "DecisionRejectedVoteTitle": "The council turns down a proposal",
+      "DecisionRejectedVote": "The council votes {no} to {yes} against <strong>{name}</strong>.",
+      "VotedButCannot": "The council voted for {name}, but it can't start yet (most likely the treasury is short). It stays open."
     },
     "Ambition": {
       "Heading": "Seat ambitions",
@@ -881,7 +977,8 @@
         "NeedsHomes": "Raise Homes first.",
         "CapitalOnly": "Only in the capital.",
         "Unknown": "Unknown track.",
-        "Event": "{event} is stopping this until it ends."
+        "Event": "{event} is stopping this until it ends.",
+        "Failed": "The last try failed. It can be tried again next month."
       },
       "Heading": "Tracks",
       "Summary": "{built} of {total} built · {ready} you can build now"
@@ -1000,6 +1097,146 @@
         "TooCostly": "Not enough BP.",
         "NoTarget": "No one to honour right now."
       }
+    },
+    "Custom": {
+      "Title": "New kingdom event",
+      "EditTitle": "Edit kingdom event",
+      "Save": "Save event",
+      "Saved": "Saved {name}.",
+      "Problems": "Not saved. Check: {list}.",
+      "Intro": "Your own kingdom event. Once saved it works like the module's: it can come up in the monthly draw, you can put it on a desk from the GM tab, an advisor or a character handles it, and the result does what you set below. Anything the module can't do for you goes to you as a GM task.",
+      "NoSecondSkill": "(no second skill)",
+      "Section": {
+        "Card": "The card",
+        "Who": "Who deals with it",
+        "WhereWhen": "Where and when",
+        "Results": "What each result does"
+      },
+      "Kind": {
+        "problem": "Problem",
+        "opportunity": "Opportunity"
+      },
+      "Weight": {
+        "0": "Never: only when I put it on a desk",
+        "1": "Rarely",
+        "2": "Sometimes",
+        "3": "Often",
+        "5": "Very often"
+      },
+      "Place": {
+        "kingdom": "The whole realm",
+        "settlement-random": "A settlement, picked at random",
+        "settlement-largest": "The largest settlement",
+        "settlement-smallest": "The smallest settlement",
+        "settlement-capital": "The capital",
+        "hex-claimed": "A claimed hex out in the countryside",
+        "hex-frontier": "An unclaimed hex on the border"
+      },
+      "Field": {
+        "Name": "Name",
+        "Hook": "What's happening",
+        "Kind": "Problem or opportunity",
+        "Seat": "Desk",
+        "Skill": "Kingdom skills",
+        "Mod": "Difficulty",
+        "Placement": "Where",
+        "Weight": "How often",
+        "Deadline": "Days to deal with it",
+        "unrest": "Unrest",
+        "fame": "Fame",
+        "bp": "BP now",
+        "income": "Income",
+        "ruin": "Ruin",
+        "gm": "Note for the GM",
+        "story": "What happened (chat)",
+        "Empty": "the file is empty"
+      },
+      "Hint": {
+        "Name": "The card's title, as players see it on the desk and in chat.",
+        "Hook": "One or two sentences on the card saying what's going on. Players read this to decide who handles it.",
+        "Kind": "A problem left past its deadline counts as a failure and costs the seat some progress. An opportunity that runs out just goes away.",
+        "Seat": "Whose desk it lands on. That seat's advisor rolls it if the card is delegated.",
+        "Skill": "The kingdom skill the check uses. With two, whoever handles it picks one. A character handling it personally rolls their own matching skill.",
+        "Mod": "Added to the realm's Control DC for this check. Even odds is where most of the module's events sit.",
+        "Placement": "Where the card points on the map. A card about a settlement gets that settlement's track bonuses. If there's no such place yet (no claimed hex, say), the monthly draw skips it.",
+        "Weight": "How likely it is to be the month's event, next to the module's 40 or so. Sometimes is about average. Never keeps it out of the draw, so it only comes up when you put it on a desk.",
+        "Deadline": "How long the card stays on the desk. The module's events give 30.",
+        "Results": "Fill in only what each result should do; anything left empty does nothing. Numbers can be plain (2, -1) or dice (1d4, -1d6); dice are rolled by the players in chat if that's switched on in Setup.",
+        "unrest": "plus makes the realm angrier, minus calms it.",
+        "fame": "plus or minus Fame, a plain number. Fame tops out at 3.",
+        "bp": "BP added to or taken from the treasury straight away.",
+        "income": "resource dice, as in the book's events: each one is worth one of the kingdom's resource dice (about 2 BP at low level, up to about 6 later), paid in over the next month. -1 takes that much away.",
+        "ruin": "pick one and how much: Corruption, Crime, Decay or Strife.",
+        "gm": "anything else that should happen (a hex lost, a companion upset, a new quest). You get it as a GM task to do by hand.",
+        "story": "a line or two posted to chat with the result, so everyone knows how it turned out."
+      },
+      "ResultHint": {
+        "criticalSuccess": "Beat the DC by 10 or more.",
+        "success": "Met the DC.",
+        "failure": "Missed the DC. For a problem, also what happens if nobody deals with it in time.",
+        "criticalFailure": "Missed by 10 or more."
+      },
+      "Your": "Your events",
+      "YourHint": "Kingdom events you've made yourself. They join the monthly draw at the frequency you set, and you can put any of them on a desk now. To make a lot at once, download the template, fill it in with a spreadsheet and import it.",
+      "New": "New event",
+      "Edit": "Edit",
+      "Delete": "Delete",
+      "Put": "Put it on the desk",
+      "DeleteTitle": "Delete event",
+      "DeleteConfirm": "Delete {name}? Cards already on a desk stay until they're resolved.",
+      "None": "No events of your own yet.",
+      "Never": "only when you put it on a desk",
+      "Csv": {
+        "Template": "Download template",
+        "TemplateHint": "A spreadsheet (CSV) with a column for every field of the form and two filled-in examples. Open it in Excel, Google Sheets or LibreOffice, add one row per event using the same words the form shows (Emissary, Statecraft, Hard, The capital, Sometimes), save it as CSV and import it.",
+        "Import": "Import from CSV",
+        "ImportHint": "Read a filled-in template. You'll see what's in it, and anything wrong with it, before anything is saved.",
+        "Export": "Export to CSV",
+        "ExportHint": "All your events in the template's format: to edit in a spreadsheet and import back, to keep a copy, or to share with another GM.",
+        "RemoveAll": "Remove all my events",
+        "RemoveAllConfirm": "Remove all {n} of your events? Cards already on a desk stay until they're resolved. You can undo this.",
+        "ImportTitle": "Import kingdom events",
+        "Ready": "{n} events are ready: {added} new and {replaced} replacing an event with the same name.",
+        "Skipped": "{n} rows have a problem and will be left out:",
+        "Row": "Row {n}",
+        "NothingToImport": "There's nothing in this file that can be imported.",
+        "Empty": "the file is empty",
+        "NoHeader": "no Name column: is this the template?",
+        "ImportGo": "Import {n}",
+        "UndoNote": "You can undo the import afterwards.",
+        "Imported": "Imported: {added} new events, {replaced} replaced.",
+        "UndoImport": "Undo last import",
+        "UndoImportHint": "Puts your events back as they were before importing {n} on {when} ({back} events).",
+        "UndoRemove": "Undo Remove all",
+        "UndoRemoveHint": "Brings back the {n} events removed on {when}.",
+        "Undone": "Your events are back as they were."
+      }
+    },
+    "Month": {
+      "Title": "Monthly Events",
+      "Text": "The first day of {month} brings new challenges and events. Choose who handles what, then submit the turn.",
+      "Quiet": "The first day of {month} begins quietly.",
+      "More": "and {n} more",
+      "Open": "Open the desks"
+    },
+    "Turn": {
+      "PlanTitle": "{month}'s turn: the council plans",
+      "PlanText": "Choose who handles each card. Every advisor and character can take one card a month. When the table is ready, the ruler submits the turn and everything planned is rolled at once. Planned so far: {n}.",
+      "DoneTitle": "{month}'s turn is in",
+      "DoneText": "The results are on the cards: accept them, or use a reroll or the Royal Decree. Anything new this month can be handled on the spot by whoever hasn't acted yet.",
+      "Ready": "Ready:",
+      "Submit": "Submit the turn",
+      "Confirm": "Roll the {n} planned cards now?",
+      "NotReady": "Not marked ready yet: {desks}.",
+      "ConfirmHint": "After this, Hold Court and Royal Charge wait for next month, and each advisor and character who acted is done for the month.",
+      "Submitted": "The turn is in: {n} cards rolled.",
+      "Planned": "Planned for this turn. It's rolled when the turn is submitted.",
+      "OnTheSpot": "Handled on the spot.",
+      "Log": "Turn submitted ({n} cards)",
+      "ChatTitle": "The council has decided",
+      "ChatText": "{month}'s turn is in. {n} matters were dealt with; the results are on the desks.",
+      "ChatNone": "{month}'s turn is in. Nothing was planned this month.",
+      "NextTurn": "next month"
     }
   }
 }

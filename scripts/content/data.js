@@ -1,4 +1,5 @@
-import { MODULE_ID } from "../constants.js";
+import { MODULE_ID, SEATS } from "../constants.js";
+import { getCustomEvents } from "./custom-events.js";
 
 const cache = {};
 
@@ -41,8 +42,9 @@ export function getServices() {
   return cache.services?.services ?? [];
 }
 
+/** The monthly deck: the module's events and the GM's own (see custom-events.js). */
 export function getEvents() {
-  return cache.events?.events ?? [];
+  return [...(cache.events?.events ?? []), ...getCustomEvents()];
 }
 
 /**
@@ -50,6 +52,8 @@ export function getEvents() {
  * Desk matters have a set of lines for each tier (early, middle, late), since each tier is a different situation.
  */
 export function getStory(eventId, degreeName, tier = null) {
+  const custom = getCustomEvents().find((e) => e.id === eventId);
+  if (custom) return custom.stories?.[degreeName] ?? null;
   const stories = cache.stories?.stories ?? {};
   const id = abilityId(eventId);
   const entry = stories[id];
@@ -208,9 +212,32 @@ function customAdvisors() {
   }
 }
 
+/**
+ * The desks an advisor suits, as the GM set them, in seat order but with the book's first desk kept first
+ * (older saves name a companion's special project after it).
+ */
+export function orderSeats(seats, original = []) {
+  const list = SEATS.filter((s) => seats.includes(s));
+  const first = original[0];
+  return first && list.includes(first) ? [first, ...list.filter((s) => s !== first)] : list;
+}
+
+function seatOverrides() {
+  try {
+    return game.settings.get(MODULE_ID, "advisorSeats") ?? {};
+  } catch {
+    return {};
+  }
+}
+
 /** Everyone who can advise a seat: the book's companions, the adventure's NPCs, and the GM's own. */
 export function getCompanions() {
-  return [...(cache.companions?.companions ?? []), ...customAdvisors()];
+  const overrides = seatOverrides();
+  const book = (cache.companions?.companions ?? []).map((c) => {
+    const seats = overrides[c.id];
+    return Array.isArray(seats) && seats.length ? { ...c, seats: orderSeats(seats, c.seats), bookSeats: c.seats } : c;
+  });
+  return [...book, ...customAdvisors()];
 }
 
 /** The advisor an actor stands for, matched by name (or a short name like "Oleg"). */

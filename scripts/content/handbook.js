@@ -3,6 +3,7 @@ import { describeEffects } from "../realm/effects.js";
 import { getAmbition, getProjects, getRankUpScene, getSeatAbilities, getTrackData, getTracks, getTroubles } from "./data.js";
 import { isLeader } from "../realm/leader.js";
 import { KINGMAKER_SHEET, kingmakerSheetAvailable } from "./story-import.js";
+import { ART_PACK_URL } from "../apps/panorama-custom.js";
 
 const FOLDER_NAME = "Kingdom Manager: Handbook";
 const BOOKS = {
@@ -150,7 +151,7 @@ async function loadIndex() {
 async function pageContent(entry) {
   if (entry.generated) return GENERATED[entry.generated]?.() ?? null;
   const response = await fetch(`modules/${MODULE_ID}/handbook/${entry.file}`);
-  return response.ok ? { name: entry.name, html: await response.text() } : null;
+  return response.ok ? { name: entry.name, html: (await response.text()).replaceAll("{ART_PACK_URL}", ART_PACK_URL) } : null;
 }
 
 async function ensureFolder() {

@@ -36,6 +36,12 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: zip -r module.zip module.json LICENSE README.md scripts templates styles lang data handbook art
 
+      - name: Build art pack
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          pip install --quiet pillow
+          python3 dev/art-pack/build.py
+
       - name: Publish release
         if: steps.check.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
@@ -46,4 +52,5 @@ jobs:
           files: |
             module.json
             module.zip
+            panorama-art.zip
           generate_release_notes: true

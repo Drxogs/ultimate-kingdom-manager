@@ -6,6 +6,7 @@ import { addLog, getRealm, newId, updateRealm } from "./state.js";
 import { announceAnarchy, inAnarchy, setUnrest } from "./standing.js";
 import { monthKey, secondsPerDay } from "./time.js";
 import { kingdomPerks } from "./tracks.js";
+import { currentTurn, turnOn } from "./turn.js";
 
 /*
  * The ruler is a title, not a seat: the GM names one player character king or queen in Setup.
@@ -86,6 +87,11 @@ async function announce(title, text, lines = []) {
   await ChatMessage.create({ speaker: speaker(), content: `<div class="ukm-chat ukm-royal"><h3><i class="fa-solid fa-crown"></i> ${esc(title)}</h3><p>${esc(text)}</p>${list}</div>` });
 }
 
+/** With kingdom turns, Hold Court and Royal Charge are chosen while the council plans, not after the turn. */
+export function afterTurn(realm = getRealm()) {
+  return turnOn() && currentTurn(realm).submitted;
+}
+
 function who(userId) {
   return game.users.get(userId) ?? game.user;
 }
@@ -100,6 +106,7 @@ export async function royalCourt({ userId }) {
   const user = who(userId);
   if (!canUseRoyal(user)) return { ok: false, reason: "NotRuler" };
   if (!rulerUuid()) return { ok: false, reason: "NoRuler" };
+  if (afterTurn()) return { ok: false, reason: "AfterTurn" };
   let spent = false;
   await updateRealm((realm) => {
     spent = spendUse(realm, "court");
@@ -118,6 +125,7 @@ export async function royalCharge({ cardId, userId }) {
   if (!canUseRoyal(user)) return { ok: false, reason: "NotRuler" };
   const card = getRealm().cards.find((c) => c.id === cardId);
   if (!card || card.kind !== "project" || card.status !== "assigned" || !card.workUntil) return { ok: false, reason: "NotWorking" };
+  if (afterTurn()) return { ok: false, reason: "AfterTurn" };
   let spent = false;
   await updateRealm((realm) => {
     const target = realm.cards.find((c) => c.id === cardId);

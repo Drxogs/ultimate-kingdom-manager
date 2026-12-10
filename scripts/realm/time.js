@@ -12,7 +12,13 @@ export function weekNumber(worldTime = game.time.worldTime) {
   return Math.floor(dayNumber(worldTime) / 7);
 }
 
+/**
+ * Which month it is, as a key that changes when the month does. Uses PF2e's world clock (Golarion months,
+ * the ones players see) when it's there: Foundry's own calendar turns its months on other days.
+ */
 export function monthKey(worldTime = game.time.worldTime) {
+  const golarion = pf2eWhen(worldTime);
+  if (golarion) return `g${golarion.year}-${golarion.month}`;
   const c = game.time.calendar?.timeToComponents?.(worldTime);
   if (!c) return `m${Math.floor(dayNumber(worldTime) / 30)}`;
   return `${c.year}-${c.month}`;
@@ -37,6 +43,22 @@ export function formatDate(worldTime) {
   return `${c.dayOfMonth + 1} ${monthName} ${c.year}`;
 }
 
+/** The PF2e world clock's date-time for a world time, or null without it. */
+function pf2eWhen(worldTime) {
+  try {
+    const start = game.pf2e?.worldClock?.worldCreatedOn;
+    return typeof start?.plus === "function" ? start.plus({ seconds: worldTime }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Whether two month keys come from the same kind of calendar (the key's kind changed in 0.99.31). */
+export function sameMonthKind(a, b) {
+  const kind = (k) => (String(k).startsWith("g") ? "g" : String(k).startsWith("m") ? "m" : "f");
+  return kind(a) === kind(b);
+}
+
 function pf2eDate(worldTime) {
   try {
     const clock = game.pf2e?.worldClock;
@@ -53,4 +75,10 @@ function pf2eDate(worldTime) {
   } catch {
     return null;
   }
+}
+
+/** A Chronicle date: some whole days before now (0 is today, never in the future). */
+export function chronicleTime(daysAgo, now = game.time.worldTime) {
+  const days = Math.max(0, Math.round(Number(daysAgo) || 0));
+  return now - days * secondsPerDay();
 }

@@ -1,0 +1,20 @@
+import { env } from "./setup.mjs";
+import fs from "node:fs";
+const R = "/home/claude/ukm-repo/scripts";
+const ok = (c, m) => console.log(c ? "ok  " : "FAIL", m);
+const { withTitle, applyRulerTitle } = await import(`${R}/realm/ruler-title.js`);
+ok(withTitle("Only the ruler's player can do that.", "First Councillor") === "Only the First Councillor's player can do that.", "lowercase ruler swapped");
+ok(withTitle("The Ruler decides.", "Speaker") === "The Speaker decides." && withTitle("Rival rulers gather.", "Speaker") === "Rival rulers gather.", "whole words only: rulers stays");
+ok(withTitle("The Ruler decides.", "") === "The Ruler decides.", "no title, no change");
+
+const lang = JSON.parse(fs.readFileSync("/home/claude/ukm-repo/lang/en.json", "utf8"));
+globalThis.game.i18n.translations = structuredClone(lang);
+applyRulerTitle("High Priestess");
+const T = globalThis.game.i18n.translations.UKM;
+ok(T.Request.Reason.NotRuler.includes("High Priestess") && !/\bruler\b/i.test(T.Request.Reason.NotRuler), "interface text uses the title");
+ok(T.Setup.RulerTitle === "Ruler's title", "the title field's own label keeps the word Ruler");
+applyRulerTitle("Speaker");
+ok(T.Request.Reason.NotRuler.includes("Speaker") && !T.Request.Reason.NotRuler.includes("High Priestess"), "changing the title starts from the original text");
+applyRulerTitle("");
+ok(T.Request.Reason.NotRuler === lang.UKM.Request.Reason.NotRuler, "clearing the title restores the original");
+void env;

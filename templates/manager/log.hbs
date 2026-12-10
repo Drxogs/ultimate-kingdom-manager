@@ -1,13 +1,26 @@
 <section class="tab ukm-log {{tab.cssClass}}" data-tab="log" data-group="primary">
+  {{#if isGM}}
+    <div class="ukm-log-tools">
+      <button type="button" data-action="logAdd"><i class="fa-solid fa-plus"></i> {{localize "UKM.Log.Edit.Add"}}</button>
+      {{#if log.length}}<button type="button" data-action="logClear"><i class="fa-solid fa-broom"></i> {{localize "UKM.Log.Edit.Clear"}}</button>{{/if}}
+    </div>
+  {{/if}}
   {{#if log.length}}
     <ol class="ukm-log-list">
       {{#each log}}
-        <li class="{{type}}">
+        <li class="{{type}}" data-log-index="{{index}}" data-log-time="{{time}}">
           <time>{{date}}</time>
           <span>{{text}}</span>
+          {{#if @root.isGM}}
+            <span class="ukm-log-edit">
+              <a data-action="logEdit" data-tooltip="{{localize "UKM.Log.Edit.EditTitle"}}"><i class="fa-solid fa-pen"></i></a>
+              <a data-action="logDelete" data-tooltip="{{localize "UKM.Log.Edit.Delete"}}"><i class="fa-solid fa-trash"></i></a>
+            </span>
+          {{/if}}
         </li>
       {{/each}}
     </ol>
+    {{#if logMore}}<p class="hint">{{localize "UKM.Log.Edit.Older" n=logMore}}</p>{{/if}}
   {{else}}
     <p class="hint">{{localize "UKM.Manager.LogEmpty"}}</p>
   {{/if}}

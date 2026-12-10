@@ -8,7 +8,7 @@ import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
 import { getRealm } from "../realm/state.js";
 import { rankUpChoices, rankUpCost, rankUpProject } from "../realm/ranks.js";
-import { isHexProject, projectDiscount, projectQuote, projectsForSeat, projectTargets, trackUnderway } from "../realm/projects.js";
+import { failedThisMonth, isHexProject, projectDiscount, projectQuote, projectsForSeat, projectTargets, trackUnderway } from "../realm/projects.js";
 import { hasPinnacle, missingNeeds, nextStep, PINNACLE, sizeFor, stageDef, trackBonuses, trackStage } from "../realm/tracks.js";
 import { getTracks } from "../content/data.js";
 import { renderPanorama } from "./panorama.js";
@@ -16,7 +16,7 @@ import { hasTenements, inQuietStart, troubleOptions } from "../realm/troubles.js
 import { getTroubleData } from "../content/data.js";
 import { tapCostBP, tapLimit, tapMode } from "../realm/treasury.js";
 import { audienceResponses } from "../realm/audiences.js";
-import { proposals } from "../realm/council.js";
+import { councilSize, councilVotes, proposals, tally } from "../realm/council.js";
 import { ambitionsView } from "../realm/ambitions.js";
 import { openHandbook } from "../content/handbook.js";
 import {
@@ -45,7 +45,7 @@ import {
   isResting,
   seatsOf
 } from "../realm/resolve.js";
-import { daysUntil, formatDate } from "../realm/time.js";
+import { daysUntil, formatDate, secondsPerDay } from "../realm/time.js";
 import { getSetting, setSetting, SETTINGS } from "../settings.js";
 import { SetupWizard } from "./setup-wizard.js";
 import { StoryImportApp } from "./story-import-app.js";
@@ -53,7 +53,12 @@ import { MidCampaignApp } from "./midcampaign-app.js";
 import { UkmDialog } from "./dialog.js";
 import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
-import { canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
+import { afterTurn, canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
+import { readCsv, templateEvents, toCsv } from "../content/custom-csv.js";
+import { deleteCustomEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
+import { CustomEventForm } from "./custom-event-form.js";
+import { rescanSoon } from "./panorama-custom.js";
+import { currentTurn, spentThisTurn, turnCard, turnOn, turnView, waitingCards } from "../realm/turn.js";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -87,6 +92,22 @@ function oddsView(odds) {
   };
 }
 
+/** "busy with Build a Road (4 days left)": what someone is working on, and for how long. */
+export function busyText(busy) {
+  const left = busy.workUntil ? Math.max(1, Math.ceil((busy.workUntil - game.time.worldTime) / secondsPerDay())) : null;
+  if (busy.waitsForTurn) return game.i18n.format("UKM.Card.BusyThisTurn", { card: busy.name });
+  return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
+}
+
+function currentTurnReady(realm, seat) {
+  return !!currentTurn(realm).ready?.[seat];
+}
+
+/** A desk somebody holds or advises (an empty desk can't be "ready"). */
+function deskHasHolder(seat) {
+  return !!getKingdom()?.leadership?.[seat]?.uuid || !!seatCompanionId(seat) || isHired(seat);
+}
+
 function personalChoices(card) {
   const { skills } = cardStage(card);
   const actors = getPlayerCharacters();
@@ -108,10 +129,16 @@ function personalChoices(card) {
         }
       }
       options.sort((a, b) => b.mod - a.mod);
-      const group = lent
+      let group = lent
         ? `${actor.name} (${game.i18n.format("UKM.Card.LentFrom", { desks: own.length ? own.map((s) => game.i18n.localize(`UKM.Seat.${s}`)).join(", ") : game.i18n.localize("UKM.Card.NoDesk") })})`
         : actor.name;
-      return { actor, options, group };
+      // Someone already at work, or (with kingdom turns) who has had their card this month, can't take this one.
+      const realm = getRealm();
+      const busy = busyWith(realm, actor.uuid);
+      const spent = !busy && turnCard(card) && spentThisTurn(realm, actor.uuid);
+      const unavailable = busy ? busyText(busy) : spent ? game.i18n.localize("UKM.Card.ActedThisMonth") : null;
+      if (unavailable) group += ` — ${unavailable}`;
+      return { actor, options, group, unavailable };
     })
     .filter((g) => g.options.length);
 }
@@ -163,6 +190,20 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       drawEvents: KingdomManager.#drawEvents,
       drawMatter: KingdomManager.#drawMatter,
       storyEvent: KingdomManager.#storyEvent,
+      storyDone: KingdomManager.#storyDone,
+      customNew: () => new CustomEventForm().render(true),
+      customEdit: (event, target) => new CustomEventForm({ eventId: target.dataset.eventId }).render(true),
+      customPut: KingdomManager.#customPut,
+      customDelete: KingdomManager.#customDelete,
+      customTemplate: () => foundry.utils.saveDataToFile(toCsv(templateEvents()), "text/csv", "kingdom-events-template.csv"),
+      customExport: () => foundry.utils.saveDataToFile(toCsv(getCustomEvents()), "text/csv", "kingdom-events.csv"),
+      customImport: KingdomManager.#customImport,
+      customRemoveAll: KingdomManager.#customRemoveAll,
+      customUndo: KingdomManager.#customUndo,
+      logEdit: KingdomManager.#logEdit,
+      logDelete: KingdomManager.#logDelete,
+      logAdd: KingdomManager.#logAdd,
+      logClear: KingdomManager.#logClear,
       deckEvent: KingdomManager.#deckEvent,
       openSetup: KingdomManager.#openSetup,
       delegate: KingdomManager.#delegate,
@@ -174,6 +215,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       royalDecree: KingdomManager.#royalDecree,
       royalCharge: KingdomManager.#royalCharge,
       royalCourt: KingdomManager.#royalCourt,
+      submitTurn: KingdomManager.#submitTurn,
+      turnReady: KingdomManager.#turnReady,
       abdicate: KingdomManager.#abdicate,
       requestService: KingdomManager.#requestService,
       useFavour: KingdomManager.#useFavour,
@@ -315,7 +358,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         name: game.i18n.localize(`UKM.Royal.${power === "decree" ? "Decree" : power === "court" ? "Court" : "Charge"}Name`),
         hint: game.i18n.localize(`UKM.Royal.${power === "decree" ? "Decree" : power === "court" ? "Court" : "Charge"}Hint`),
         left: usesLeft(power, realm),
-        button: power === "court" && royal && !!rulerName(realm) && usesLeft(power, realm) > 0
+        // With kingdom turns, Hold Court is chosen from the turn bar on the Desks tab.
+        button: power === "court" && royal && !!rulerName(realm) && usesLeft(power, realm) > 0 && !turnOn(),
+        afterTurn: power !== "decree" && turnOn() && afterTurn(realm)
       })),
       favours: favours(realm).map((f) => ({ ...f, preview: favourPreview(f) })),
       canAbdicate: canAbdicate(game.user, realm),
@@ -327,6 +372,17 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     context.settlements = this.#prepareSettlements(realm, level);
     context.canBuild = context.hasCapital && canActForSeat(game.user, "viceroy");
     context.desks = this.#prepareDesks(realm, kingdom);
+    // Two columns that each run on their own, so a busy desk doesn't push the one beside it down.
+    // Same reading order as before: first desk on the left, second on the right, and so on.
+    for (const desk of context.desks) for (const card of desk.cards ?? []) card.folded = readFold(`card-${card.id}`);
+    context.deskColumns = [context.desks.filter((d, i) => i % 2 === 0), context.desks.filter((d, i) => i % 2 === 1)];
+    context.turn =
+      context.hasCapital &&
+      turnView(game.user, realm, context.desks.filter((d) => d.holder), {
+        canAct: (seat) => canActForSeat(game.user, seat),
+        canSubmit: game.user.isGM || (!getSetting(SETTINGS.turnGmOnly) && canUseRoyal(game.user, realm)),
+        canCourt: canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("court", realm) > 0
+      });
     context.council = this.#prepareCouncil(realm);
     context.ambitions = ambitionsView(realm);
     context.ambitionsDone = context.ambitions.filter((a) => a.complete).length;
@@ -356,18 +412,50 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       : [];
     context.openTasks = context.gmTasks.filter((t) => !t.done).length;
     if (game.user.isGM) Object.assign(context, this.#prepareGmTools());
+    const firstShown = Math.max(0, realm.log.length - LOG_SHOWN);
     context.log = realm.log
-      .slice(-LOG_SHOWN)
-      .reverse()
-      .map((entry) => ({ ...entry, date: formatDate(entry.time), text: this.#logText(entry) }));
+      .slice(firstShown)
+      .map((entry, i) => ({ ...entry, index: firstShown + i, date: formatDate(entry.time), text: this.#logText(entry) }))
+      .reverse();
+    context.logMore = Math.max(0, realm.log.length - LOG_SHOWN);
     return context;
   }
 
   _onRender(context, options) {
+    rescanSoon();
     super._onRender?.(context, options);
     for (const fold of this.element.querySelectorAll("details[data-fold]")) {
       fold.addEventListener("toggle", () => writeFold(fold.dataset.fold, fold.open));
     }
+    // Desks: fold a card to its title line, or open it again (this viewer's choice).
+    for (const toggle of this.element.querySelectorAll("[data-fold-card]")) {
+      toggle.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const card = toggle.closest(".ukm-card");
+        const folded = !card.classList.contains("folded");
+        card.classList.toggle("folded", folded);
+        toggle.setAttribute("aria-expanded", String(!folded));
+        writeFold(`card-${card.dataset.card}`, folded);
+      });
+    }
+    // Desks: fold or open every card on one desk.
+    for (const toggle of this.element.querySelectorAll("[data-fold-desk]")) {
+      toggle.addEventListener("click", (ev) => {
+        ev.preventDefault();
+        const cards = [...toggle.closest(".ukm-desk").querySelectorAll(".ukm-card")];
+        const fold = cards.some((c) => !c.classList.contains("folded"));
+        for (const card of cards) {
+          card.classList.toggle("folded", fold);
+          card.querySelector("[data-fold-card]")?.setAttribute("aria-expanded", String(!fold));
+          writeFold(`card-${card.dataset.card}`, fold);
+        }
+      });
+    }
+    // GM tab: hide the story events already done (this viewer's choice).
+    this.element.querySelector("input[name=ukm-story-hide-done]")?.addEventListener("change", (ev) => {
+      writeFold("story-hide-done", ev.target.checked);
+      this.render();
+    });
     // GM tab: picking a chapter shows its story events.
     this.element.querySelector("select[name=ukm-story-chapter]")?.addEventListener("change", async (ev) => {
       if (game.user.isGM) await setSetting(SETTINGS.chapter, Number(ev.target.value));
@@ -403,6 +491,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       const advisorName = companion?.name ?? game.i18n.localize("UKM.Hired.Name");
       const holderName = leader?.name ?? advisorName;
       const advisorBusy = busyWith(realm, `seat:${seat}`);
+      const advisorSpent = !advisorBusy && spentThisTurn(realm, `seat:${seat}`);
 
       const cards = realm.cards
         .filter((c) => c.seat === seat && ["open", "assigned", "escalated", "rolled"].includes(c.status))
@@ -432,13 +521,16 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
             rerolls: card.status === "rolled" && card.pendingRoll && !card.pendingRoll.fortuneUsed && canCallBack(game.user, card) ? fortuneUses(realm, card.pendingRoll.skill) : 0,
             fameReroll: card.status === "rolled" && card.pendingRoll && !card.pendingRoll.fortuneUsed && canCallBack(game.user, card) && getFame().value > 0,
             canDecree: card.status === "rolled" && !!card.pendingRoll && !card.pendingRoll.decreeUsed && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("decree", realm) > 0,
-            canCharge: card.kind === "project" && card.status === "assigned" && !!card.workUntil && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("charge", realm) > 0,
+            canCharge: card.kind === "project" && card.status === "assigned" && !!card.workUntil && canUseRoyal(game.user, realm) && !!rulerName(realm) && usesLeft("charge", realm) > 0 && !afterTurn(realm),
             rerollTag: ["open", "assigned"].includes(card.status) ? Math.max(0, ...stage.skills.map((sk) => fortuneUses(realm, sk))) : 0,
             workDays: card.workUntil ? Math.max(0, daysUntil(card.workUntil, now)) : null,
             assigneeName: card.assignee?.name ?? null,
             assigneePersonal: card.assignee?.type === "pc",
-            canDelegate: open && canAct && !!holderName && !advisorBusy && card.kind !== "audience",
+            canDelegate: open && canAct && !!holderName && !advisorBusy && !(advisorSpent && turnCard(card)) && card.kind !== "audience",
             advisorBusy: open && !!advisorBusy,
+            advisorBusyText: open && advisorBusy ? busyText(advisorBusy) : "",
+            advisorSpent: open && advisorSpent && turnCard(card),
+            waitingTurn: card.status === "assigned" && !!card.waitsForTurn,
             canHandle: open && canAct && !event?.advisorOnly && card.kind !== "audience",
             helping: !!card.assignee?.helping,
             isAudience: card.kind === "audience",
@@ -551,6 +643,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
           const step = nextStep(s, track.id, { kingdomLevel: level, others: all, working: underway });
           const stoppedBy = step.blocked ? null : trackBlockedBy(realm, s, track.id);
           if (stoppedBy) Object.assign(step, { blocked: "Event", event: stoppedBy });
+          // A failed upgrade waits until next month (this track in this settlement only).
+          if (!step.blocked && failedThisMonth("develop-settlement", realm, { settlementId: s.id, id: track.id })) step.blocked = "Failed";
           const bp = step.bp ? Math.max(1, Math.round(step.bp * (1 - discount / 100))) : null;
           const blocked = step.blocked && step.blocked !== "Working" ? game.i18n.format(`UKM.Track.Block.${step.blocked}`, { level: step.level ?? "", event: step.event ?? "" }) : null;
           return {
@@ -648,8 +742,14 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(game.i18n.localize("UKM.Card.NoPersonalSkill"));
       return;
     }
+    if (groups.every((g) => g.unavailable)) {
+      ui.notifications.warn(game.i18n.localize("UKM.Card.NobodyFree"));
+      return;
+    }
+    // Free characters first; the others are listed but can't be picked.
+    groups.sort((a, b) => !!a.unavailable - !!b.unavailable);
     const select = groups
-      .map(({ group, options }) => `<optgroup label="${Handlebars.escapeExpression(group)}">${options.map((o) => `<option value="${o.value}">${Handlebars.escapeExpression(o.label)}</option>`).join("")}</optgroup>`)
+      .map(({ group, options, unavailable }) => `<optgroup label="${Handlebars.escapeExpression(group)}">${options.map((o) => `<option value="${o.value}"${unavailable ? " disabled" : ""}>${Handlebars.escapeExpression(o.label)}</option>`).join("")}</optgroup>`)
       .join("");
     const dc = game.i18n.localize("UKM.Card.PersonalHint");
     const choice = await UkmDialog.prompt({
@@ -695,7 +795,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         : await UkmDialog.wait({
             window: { title: game.i18n.localize("UKM.Project.StartTitle") },
             content: `<ul class="ukm-scene-options">${defs.map((d) => `<li><strong>${esc(d.name)}</strong> ${esc(d.hook)}</li>`).join("")}</ul>`,
-            buttons: defs.map((d) => ({ action: d.id, label: d.name })),
+            buttons: defs.map((d) => ({ action: d.id, label: failedThisMonth(d.id) ? `${d.name} (${game.i18n.localize("UKM.Turn.NextTurn")})` : d.name })),
             rejectClose: false
           });
     const def = type ? getProject(type) : null;
@@ -704,6 +804,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #projectDialog(def) {
     const esc = Handlebars.escapeExpression;
+    if (def.id !== "develop-settlement" && failedThisMonth(def.id)) {
+      ui.notifications.warn(game.i18n.format("UKM.Request.Reason.FailedThisMonth", { name: def.name }));
+      return;
+    }
     const targets = projectTargets(def);
     if (!targets.length) {
       ui.notifications.warn(game.i18n.localize(`UKM.Project.NoTargets.${def.target}`));
@@ -896,11 +1000,12 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
 
   #prepareCouncil(realm) {
-    const isRuler = canUseRoyal(game.user, realm);
+    const voting = councilVotes();
+    // With the council voting, the ruler has no say over proposals; the GM can still overrule.
+    const isRuler = voting ? game.user.isGM : canUseRoyal(game.user, realm);
     const all = proposals(realm);
     const view = (p) => {
-      const yes = Object.values(p.votes).filter((v) => v > 0).length;
-      const no = Object.values(p.votes).filter((v) => v < 0).length;
+      const { yes, no } = tally(p);
       return {
         ...p,
         seatLabel: game.i18n.localize(`UKM.Seat.${p.seat}`),
@@ -921,7 +1026,8 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       recent: all.filter((p) => p.status !== "open").slice(-10).reverse().map(view),
       treasury: realm.treasury,
       asked: open.reduce((sum, p) => sum + p.cost, 0),
-      isRuler
+      isRuler,
+      intro: game.i18n.format(voting ? "UKM.Council.IntroVote" : "UKM.Council.Intro", { n: Math.floor(councilSize() / 2) + 1, size: councilSize() })
     };
   }
 
@@ -1130,6 +1236,29 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     await sendRequest("royalCourt", {});
   }
 
+  /** Submit the kingdom turn: everything planned is rolled at once. Asks first, naming any desk not ready. */
+  static async #submitTurn() {
+    const realm = getRealm();
+    const desks = SEATS.filter((seat) => !currentTurnReady(realm, seat) && deskHasHolder(seat));
+    const esc = Handlebars.escapeExpression;
+    const n = waitingCards(realm).length;
+    const notReady = desks.length
+      ? `<p>${game.i18n.format("UKM.Turn.NotReady", { desks: desks.map((s) => esc(game.i18n.localize(`UKM.Seat.${s}`))).join(", ") })}</p>`
+      : "";
+    const ok = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Turn.Submit") },
+      content: `<p>${game.i18n.format("UKM.Turn.Confirm", { n })}</p>${notReady}<p class="hint">${game.i18n.localize("UKM.Turn.ConfirmHint")}</p>`,
+      rejectClose: false
+    });
+    if (ok) await sendRequest("submitTurn", {});
+  }
+
+  static async #turnReady(event, target) {
+    const seat = target.dataset.seat;
+    const ready = !target.classList.contains("ready");
+    await sendRequest("turnReady", { seat, ready });
+  }
+
   static async #useFavour(event, target) {
     const favourId = target.closest("[data-favour]")?.dataset.favour;
     if (favourId) await sendRequest("useFavour", { favourId });
@@ -1203,14 +1332,35 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     const chapter = Number(getSetting(SETTINGS.chapter)) || 4;
     const noteKey = `UKM.Manager.StoryNotes.${chapter}`;
     const kinds = { problem: L("PickEventProblem"), opportunity: L("PickEventOpportunity") };
+    const done = getRealm().storyDone ?? {};
     return {
       story: {
         chapters: Array.from({ length: 11 }, (_, i) => ({ n: i + 1, label: game.i18n.localize(`UKM.Manager.StoryChapters.${i + 1}`), selected: i + 1 === chapter })),
         note: game.i18n.has(noteKey) ? game.i18n.localize(noteKey) : "",
+        hideDone: readFold("story-hide-done"),
         events: getStoryEvents()
           .filter((e) => storyChapter(e) === chapter)
-          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null }))
+          .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] != null, doneDate: done[e.id] != null ? formatDate(done[e.id]) : "" }))
+          .filter((e) => !(e.done && readFold("story-hide-done")))
       },
+      customEvents: getCustomEvents().map((e) => ({
+        id: e.id,
+        name: e.name,
+        hook: e.hook,
+        kind: e.kind,
+        kindLabel: game.i18n.localize(`UKM.Custom.Kind.${e.kind}`),
+        seatLabel: game.i18n.localize(`UKM.Seat.${e.seat}`),
+        weightLabel: e.weight ? game.i18n.localize(`UKM.Custom.Weight.${e.weight}`) : game.i18n.localize("UKM.Custom.Never")
+      })),
+      customBackup: (() => {
+        const b = getCustomBackup();
+        if (!b) return null;
+        const when = new Date(b.time).toLocaleString();
+        return {
+          label: game.i18n.localize(b.what === "removeAll" ? "UKM.Custom.Csv.UndoRemove" : "UKM.Custom.Csv.UndoImport"),
+          hint: game.i18n.format(b.what === "removeAll" ? "UKM.Custom.Csv.UndoRemoveHint" : "UKM.Custom.Csv.UndoImportHint", { n: b.count, when, back: b.events.length })
+        };
+      })(),
       deckEvents: getEvents()
         .slice()
         .sort((x, y) => x.name.localeCompare(y.name))
@@ -1221,6 +1371,137 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #storyEvent(event, target) {
     const eventId = target.dataset.eventId;
     if (eventId) await sendRequest("gm", { op: "storyEvent", eventId });
+  }
+
+  /** Put one of the GM's own events on its desk now. */
+  static async #customPut(event, target) {
+    const eventId = target.dataset.eventId;
+    if (eventId) await sendRequest("gm", { op: "deckEvent", eventId });
+  }
+
+  static async #customDelete(event, target) {
+    const found = getCustomEvents().find((e) => e.id === target.dataset.eventId);
+    if (!found) return;
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Custom.DeleteTitle") },
+      content: `<p>${game.i18n.format("UKM.Custom.DeleteConfirm", { name: Handlebars.escapeExpression(found.name) })}</p>`,
+      rejectClose: false
+    });
+    if (yes) await deleteCustomEvent(found.id);
+  }
+
+  /** A problem from reading the sheet, in words: "row 5: Desk, Failure: Unrest". */
+  static #csvProblem(p) {
+    const L = (k) => game.i18n.localize(k);
+    const what = p.what.map((w) => {
+      if (w === "Empty" || w === "NoHeader") return L(`UKM.Custom.Csv.${w}`);
+      const [degree, field] = w.split(".");
+      return field ? `${L(`UKM.Degree.${degree}`)}: ${L(`UKM.Custom.Field.${field}`)}` : L(`UKM.Custom.Field.${w}`);
+    });
+    const name = p.name ? ` (${Handlebars.escapeExpression(p.name)})` : "";
+    return `<li>${game.i18n.format("UKM.Custom.Csv.Row", { n: p.row })}${name}: ${what.join(", ")}</li>`;
+  }
+
+  /** Pick a CSV, show what it holds and what's wrong with it, and import the good rows if the GM says so. */
+  static async #customImport() {
+    const file = await new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".csv,text/csv";
+      input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
+      input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+    if (!file) return;
+    const { events, problems } = readCsv(await file.text());
+    const L = (k, d) => (d ? game.i18n.format(`UKM.Custom.Csv.${k}`, d) : game.i18n.localize(`UKM.Custom.Csv.${k}`));
+    const { added, replaced } = mergeImported(getCustomEvents(), events);
+    const problemList = problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : "";
+    if (!events.length) {
+      await UkmDialog.prompt({ window: { title: L("ImportTitle") }, content: `<p>${L("NothingToImport")}</p>${problemList}`, rejectClose: false });
+      return;
+    }
+    const summary = `<p>${L("Ready", { n: events.length, added, replaced })}</p>${problemList}<p class="hint">${L("UndoNote")}</p>`;
+    const yes = await UkmDialog.confirm({
+      window: { title: L("ImportTitle") },
+      content: summary,
+      yes: { label: L("ImportGo", { n: events.length }) },
+      rejectClose: false
+    });
+    if (!yes) return;
+    const result = await importCustomEvents(events);
+    ui.notifications.info(L("Imported", { added: result.added, replaced: result.replaced }));
+  }
+
+  static async #customRemoveAll() {
+    const n = getCustomEvents().length;
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Custom.Csv.RemoveAll") },
+      content: `<p>${game.i18n.format("UKM.Custom.Csv.RemoveAllConfirm", { n })}</p>`,
+      rejectClose: false
+    });
+    if (yes) await removeAllCustomEvents();
+  }
+
+  static async #customUndo() {
+    if (await undoCustomBulk()) ui.notifications.info(game.i18n.localize("UKM.Custom.Csv.Undone"));
+  }
+
+  /** The Chronicle entry a button belongs to: its place in the log and its time, which guards against a log that moved. */
+  static #logEntry(target) {
+    const li = target.closest("[data-log-index]");
+    if (!li) return null;
+    const index = Number(li.dataset.logIndex);
+    const time = Number(li.dataset.logTime);
+    const entry = getRealm().log[index];
+    return entry && entry.time === time ? { index, time, entry } : null;
+  }
+
+  /** The GM's form for a Chronicle entry: its text and how many days ago it happened. */
+  static async #logForm(title, { text = "", daysAgo = 0 } = {}) {
+    const L = (k) => game.i18n.localize(`UKM.Log.Edit.${k}`);
+    const esc = Handlebars.escapeExpression;
+    return UkmDialog.prompt({
+      window: { title },
+      content: `<div class="form-group stacked"><label>${L("Text")}</label><textarea name="text" rows="3">${esc(text)}</textarea></div>
+        <div class="form-group"><label>${L("DaysAgo")}</label><input type="number" name="daysAgo" min="0" step="1" value="${daysAgo}"></div>
+        <p class="hint">${L("DaysAgoHint")}</p>`,
+      ok: { label: L("Save"), callback: (event, button) => ({ text: button.form.elements.text.value, daysAgo: Number(button.form.elements.daysAgo.value) || 0 }) },
+      rejectClose: false
+    });
+  }
+
+  static async #logEdit(event, target) {
+    const found = KingdomManager.#logEntry(target);
+    if (!found) return;
+    const daysAgo = Math.max(0, Math.round((game.time.worldTime - found.time) / secondsPerDay()));
+    const result = await KingdomManager.#logForm(game.i18n.localize("UKM.Log.Edit.EditTitle"), { text: KingdomManager.#instance?.#logText(found.entry) ?? found.entry.text ?? "", daysAgo });
+    if (result) await sendRequest("gm", { op: "logEdit", index: found.index, time: found.time, text: result.text, daysAgo: result.daysAgo });
+  }
+
+  static async #logDelete(event, target) {
+    const found = KingdomManager.#logEntry(target);
+    if (found) await sendRequest("gm", { op: "logDelete", index: found.index, time: found.time });
+  }
+
+  static async #logAdd() {
+    const result = await KingdomManager.#logForm(game.i18n.localize("UKM.Log.Edit.AddTitle"));
+    if (result?.text?.trim()) await sendRequest("gm", { op: "logAdd", text: result.text, daysAgo: result.daysAgo });
+  }
+
+  static async #logClear() {
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Log.Edit.ClearTitle") },
+      content: `<p>${game.i18n.localize("UKM.Log.Edit.ClearConfirm")}</p>`,
+      rejectClose: false
+    });
+    if (yes) await sendRequest("gm", { op: "logClear" });
+  }
+
+  /** Mark a story event as happened without sending it, or undo the mark. */
+  static async #storyDone(event, target) {
+    const eventId = target.dataset.eventId;
+    if (eventId) await sendRequest("gm", { op: "storyDone", eventId, done: target.dataset.done === "1" });
   }
 
   /** Put the event picked in the GM tab's list on its desk. */

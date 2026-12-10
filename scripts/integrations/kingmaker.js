@@ -120,7 +120,8 @@ export function summarizeRealm() {
     roads: count("road"),
     workSites: ["quarry", "mine", "lumber"].reduce((acc, type) => {
       const sites = camps(type);
-      acc[type] = { total: sites.length, onResource: sites.filter((h) => !!h.commodity).length };
+      // Only a site on its own commodity (a mine on ore, a quarry on stone, a lumber camp on lumber) is on a resource.
+      acc[type] = { total: sites.length, onResource: sites.filter((h) => h.commodity === CAMP_COMMODITY[type]).length };
       return acc;
     }, {}),
     settlements: claimed.filter((h) =>

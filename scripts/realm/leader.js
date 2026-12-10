@@ -2,7 +2,8 @@ import { MODULE_ID } from "../constants.js";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const HEARTBEAT = 30000;
-const EXPIRES = 300000;
+// A window that misses two heartbeats is gone (a closed tab doesn't always get to say goodbye).
+const EXPIRES = 75000;
 const SETTLE = 1500;
 
 const me = { id: foundry.utils.randomID(16), start: 0 };
@@ -34,6 +35,11 @@ export function startLeader() {
 
 export function leaderSettled() {
   return settled ?? Promise.resolve();
+}
+
+/** The window we were waiting on didn't answer: forget this GM's other windows and take over. */
+export function takeOver() {
+  for (const [id, peer] of peers) if (peer.userId === game.user.id) peers.delete(id);
 }
 
 export function isLeader() {

@@ -1,5 +1,10 @@
 import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
+import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
+import { RULER_TITLE, applyRulerTitle } from "./realm/ruler-title.js";
+import { CUSTOM_EVENTS, CUSTOM_EVENTS_BACKUP } from "./content/custom-events.js";
+import { PACING } from "./realm/pacing.js";
+import { MAP_SETTINGS, redrawMapPictures } from "./integrations/map-pictures.js";
 
 export const SETTINGS = {
   setupComplete: "setupComplete",
@@ -16,11 +21,16 @@ export const SETTINGS = {
   companionAttitudes: "companionAttitudes",
   knownAdvisors: "knownAdvisors",
   customAdvisors: "customAdvisors",
+  advisorSeats: "advisorSeats",
   toolsNotice: "toolsNotice",
   council: "council",
   pinsShown: "pinsShown",
   raiseDead: "raiseDead",
   rollDice: "rollDice",
+  councilVote: "councilVote",
+  turn: "kingdomTurn",
+  turnClock: "turnClock",
+  turnGmOnly: "turnGmOnly",
   chapter: "chapter"
 };
 
@@ -52,6 +62,24 @@ export function registerSettings() {
     default: true
   });
 
+  // How often cards come (see realm/pacing.js): the standard is monthly events and weekly desk matters.
+  world(PACING.events.setting, {
+    name: "UKM.Settings.EventDays.Name",
+    hint: "UKM.Settings.EventDays.Hint",
+    config: true,
+    type: Number,
+    range: { min: PACING.events.min, max: PACING.events.max, step: 1 },
+    default: PACING.events.standard
+  });
+  world(PACING.matters.setting, {
+    name: "UKM.Settings.MatterDays.Name",
+    hint: "UKM.Settings.MatterDays.Hint",
+    config: true,
+    type: Number,
+    range: { min: PACING.matters.min, max: PACING.matters.max, step: 1 },
+    default: PACING.matters.standard
+  });
+
   world(SETTINGS.deskMatters, {
     name: "UKM.Settings.DeskMatters.Name",
     hint: "UKM.Settings.DeskMatters.Hint",
@@ -81,7 +109,32 @@ export function registerSettings() {
     default: false
   });
 
+  world(SETTINGS.turn, {
+    name: "UKM.Settings.Turn.Name",
+    hint: "UKM.Settings.Turn.Hint",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(SETTINGS.turnGmOnly, {
+    name: "UKM.Settings.TurnGmOnly.Name",
+    hint: "UKM.Settings.TurnGmOnly.Hint",
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(SETTINGS.turnClock, {
+    name: "UKM.Settings.TurnClock.Name",
+    hint: "UKM.Settings.TurnClock.Hint",
+    config: true,
+    type: Boolean,
+    default: false
+  });
   world(SETTINGS.chapter, { config: false, type: Number, default: 4 });
+  // Who decides council proposals: the ruler (the default), or the council's own vote (set in Setup).
+  world(SETTINGS.councilVote, { config: false, type: Boolean, default: false });
   world(SETTINGS.rollDice, {
     name: "UKM.Settings.RollDice.Name",
     hint: "UKM.Settings.RollDice.Hint",
@@ -96,6 +149,78 @@ export function registerSettings() {
     config: true,
     type: Boolean,
     default: false
+  });
+
+  // The GM's own kingdom events (GM tab → Your events).
+  world(CUSTOM_EVENTS, {
+    config: false,
+    type: Array,
+    default: [],
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+
+  world(CUSTOM_EVENTS_BACKUP, {
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+
+  // What the realm calls its ruler (set in Setup).
+  world(RULER_TITLE, {
+    config: false,
+    type: String,
+    default: "",
+    onChange: (value) => {
+      applyRulerTitle(value);
+      import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.());
+    }
+  });
+
+  // The GM's own panorama art (see panorama-custom.js): a folder, its scale, and what was found in it.
+  world(ART_SETTINGS.folder, {
+    name: "UKM.Settings.ArtFolder.Name",
+    hint: "UKM.Settings.ArtFolder.Hint",
+    config: true,
+    type: String,
+    filePicker: "folder",
+    default: "",
+    onChange: () => scanCustomArt()
+  });
+  world(MAP_SETTINGS.pictures, {
+    name: "UKM.Settings.MapPictures.Name",
+    hint: "UKM.Settings.MapPictures.Hint",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => redrawMapPictures()
+  });
+  game.settings.register(MODULE_ID, MAP_SETTINGS.names, {
+    name: "UKM.Settings.MapNames.Name",
+    hint: "UKM.Settings.MapNames.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => redrawMapPictures()
+  });
+  world(ART_SETTINGS.scale, {
+    name: "UKM.Settings.ArtScale.Name",
+    hint: "UKM.Settings.ArtScale.Hint",
+    config: true,
+    type: Number,
+    choices: { 0: "UKM.Settings.ArtScale.Auto", 1: "1", 2: "2", 3: "3", 4: "4", 6: "6", 8: "8" },
+    default: 0,
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+  world(ART_SETTINGS.found, {
+    config: false,
+    type: Object,
+    default: {},
+    onChange: () => {
+      import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.());
+      redrawMapPictures();
+    }
   });
 
   world(SETTINGS.pinResolved, {
@@ -125,6 +250,8 @@ export function registerSettings() {
   world(SETTINGS.companionAttitudes, { config: false, type: Object, default: {} });
   world(SETTINGS.knownAdvisors, { config: false, type: Object, default: {} });
   world(SETTINGS.customAdvisors, { config: false, type: Array, default: [] });
+  // Desks the GM says a book companion or adventure NPC suits, in place of the book's (Setup → Advisors).
+  world(SETTINGS.advisorSeats, { config: false, type: Object, default: {} });
   world(SETTINGS.toolsNotice, { config: false, type: Boolean, default: false });
 }
 

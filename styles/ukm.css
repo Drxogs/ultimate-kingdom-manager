@@ -423,17 +423,48 @@
 .ukm-sheet .ukm-gm-story-text { flex: 1; }
 .ukm-sheet .ukm-gm-story a { color: var(--ukm-head); cursor: pointer; }
 .ukm-sheet .ukm-gm-story button { flex: 0 0 auto; }
+.ukm-sheet .ukm-gm-story-buttons { display: flex; flex-direction: column; gap: 0.25rem; flex: 0 0 auto; }
+.ukm-sheet .ukm-gm-story li.ukm-done .ukm-gm-story-text { opacity: 0.55; }
+.ukm-sheet .ukm-gm-story li.ukm-done .ukm-gm-story-text > strong { text-decoration: line-through; }
+.ukm-sheet .ukm-done-tag { font-size: 0.8em; padding: 0 0.35em; border-radius: 3px; background: rgba(60, 110, 60, 0.15); color: #2f5d2f; white-space: nowrap; }
+.ukm-sheet .ukm-gm-custom-row { display: flex; gap: 0.25rem; }
+.ukm-sheet .ukm-gm-custom-row button:last-child { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-gm-custom-tools { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.3rem; }
+.ukm-sheet .ukm-gm-custom-tools button { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-gm-custom-undo { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.4rem; }
+.ukm-sheet .ukm-gm-custom-undo button { flex: 0 0 auto; width: auto; }
+.ukm-dialog .ukm-csv-problems { max-height: 14rem; overflow-y: auto; margin: 0.2rem 0 0.5rem 1.1rem; padding: 0; }
+.ukm-custom-event .ukm-custom-legend { margin: 0.2rem 0 0.6rem 1.1rem; padding: 0; }
+.ukm-custom-event .ukm-custom-legend li { margin: 0.1rem 0; }
+.ukm-custom-event .ukm-custom-result { margin: 0 0 0.6rem; padding: 0.4rem 0.6rem 0.5rem; border: 1px solid rgba(186, 169, 145, 0.8); border-radius: 4px; }
+.ukm-custom-event .ukm-custom-result legend { font-weight: bold; padding: 0 0.3rem; }
+.ukm-custom-event .ukm-custom-criticalSuccess legend, .ukm-custom-event .ukm-custom-success legend { color: #2f5d2f; }
+.ukm-custom-event .ukm-custom-failure legend, .ukm-custom-event .ukm-custom-criticalFailure legend { color: var(--ukm-red, #8b1e1e); }
+.ukm-custom-event .ukm-custom-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 0.4rem; align-items: end; }
+.ukm-custom-event .ukm-custom-grid label, .ukm-custom-event .ukm-custom-wide { display: flex; flex-direction: column; gap: 0.15rem; font-size: var(--font-size-12, 12px); }
+.ukm-custom-event .ukm-custom-wide { margin-top: 0.35rem; }
+.ukm-custom-event .ukm-custom-ruin { display: flex; gap: 0.25rem; }
+.ukm-custom-event .ukm-custom-ruin select { flex: 1 1 auto; min-width: 0; }
+.ukm-custom-event .ukm-custom-ruin input { flex: 0 0 3rem; width: 3rem; }
+.ukm-custom-event .form-group select + select { margin-left: 0.3rem; }
+.ukm-sheet .ukm-gm-hide-done { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.75rem; font-weight: normal; white-space: nowrap; }
 
 /* Desks tab */
 
-.ukm-sheet .ukm-desks.active {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem 1rem;
-  align-content: start;
-}
+.ukm-sheet .ukm-desks.active { display: block; }
+/* Two columns that each stack on their own: a desk with many cards doesn't leave a gap beside it. */
+.ukm-sheet .ukm-desk-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; align-items: start; }
+.ukm-sheet .ukm-desk-column { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.ukm-sheet .ukm-desks-notice, .ukm-sheet .ukm-desks .ukm-first-step { margin-bottom: 0.75rem; }
+/* Folding: a folded card shows its title line and one line of status. */
+.ukm-sheet .ukm-fold-card { cursor: pointer; color: var(--ukm-head); width: 1rem; text-align: center; flex: 0 0 auto; }
+.ukm-sheet .ukm-fold-card i { transition: transform 0.15s; }
+.ukm-sheet .ukm-card.folded .ukm-fold-card i { transform: rotate(-90deg); }
+.ukm-sheet .ukm-card .ukm-folded-line { display: none; margin: 0.15rem 0 0 1.3rem; }
+.ukm-sheet .ukm-card.folded .ukm-folded-line { display: block; }
+.ukm-sheet .ukm-card.folded .ukm-card-body { display: none; }
+.ukm-sheet .ukm-fold-desk { display: block; text-align: right; font-size: var(--font-size-12, 12px); color: var(--ukm-head); cursor: pointer; margin: 0.15rem 0.2rem 0; }
 
-.ukm-sheet .ukm-desks-notice { grid-column: 1 / -1; margin: 0; }
 
 .ukm-sheet .ukm-desk { min-width: 0; }
 
@@ -552,6 +583,12 @@
 
 .ukm-sheet .ukm-log-list { list-style: none; margin: 0; padding: 0; }
 .ukm-sheet .ukm-log-list li { display: grid; grid-template-columns: 11rem 1fr; gap: 0.5rem; padding: 0.2rem 0; border-bottom: 1px solid var(--ukm-divider); }
+.ukm-sheet .ukm-log-list li:has(.ukm-log-edit) { grid-template-columns: 11rem 1fr auto; }
+.ukm-sheet .ukm-log-edit { display: inline-flex; gap: 0.5rem; opacity: 0.35; }
+.ukm-sheet .ukm-log-list li:hover .ukm-log-edit { opacity: 1; }
+.ukm-sheet .ukm-log-edit a { cursor: pointer; color: var(--ukm-head); }
+.ukm-sheet .ukm-log-tools { display: flex; gap: 0.5rem; justify-content: flex-end; margin-bottom: 0.4rem; }
+.ukm-sheet .ukm-log-tools button { flex: 0 0 auto; width: auto; }
 .ukm-sheet .ukm-log-list time { color: #4a3b2e; font-size: var(--font-size-12, 12px); }
 .ukm-hex-hud .ukm-fortified { display: flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0; }
 .ukm-hex-hud .ukm-fortified input { margin: 0; }
@@ -755,6 +792,7 @@
 .ukm-sheet .ukm-panorama-px { position: relative; width: 100%; aspect-ratio: 576 / 120; overflow: hidden; background: #cfe3ee; }
 .ukm-sheet .ukm-panorama-px > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ukm-sheet .ukm-px-stage { position: absolute; }
+.ukm-sheet .ukm-px.ukm-px-custom { image-rendering: auto; }
 .ukm-sheet .ukm-px { position: absolute; display: block; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: crisp-edges; image-rendering: pixelated; pointer-events: none; }
 .ukm-sheet .ukm-settlement-facts.row { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; align-items: baseline; margin-bottom: 0.4rem; }
 .ukm-sheet .ukm-settlement-bonuses { margin: 0 0 0.5rem; }
@@ -815,3 +853,33 @@
 .ukm-sheet .ukm-service { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .ukm-sheet .ukm-service > .hint:first-of-type { flex-basis: 100%; }
 .ukm-sheet .ukm-service.blocked strong { opacity: 0.6; }
+
+/* Setup: the desks an advisor suits */
+.ukm-setup .ukm-advisor-seats a { margin-left: 0.3rem; opacity: 0.5; cursor: pointer; }
+.ukm-setup .ukm-advisor-seats a:hover { opacity: 1; }
+.ukm-dialog .ukm-seat-boxes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 1rem; margin: 0.4rem 0; }
+.ukm-dialog .ukm-seat-box { display: flex; align-items: center; gap: 0.35rem; }
+
+/* First-of-the-month chat card. */
+.ukm-chat.ukm-month h3 i { color: #a98f39; }
+.ukm-chat.ukm-month .ukm-month-list { margin: 0.1rem 0 0.4rem; padding-left: 1.1rem; }
+.ukm-chat.ukm-month .ukm-month-more { list-style: none; margin-left: -1.1rem; font-style: italic; opacity: 0.8; }
+.ukm-chat.ukm-month .ukm-month-open { width: 100%; }
+.ukm-chat.ukm-month .ukm-month-open i { color: #a98f39; }
+
+/* The kingdom turn bar at the top of the Desks tab. */
+.ukm-sheet .ukm-turn { margin: 0 0 0.6rem; padding: 0.45rem 0.6rem 0.5rem; border: 1px solid var(--ukm-divider); border-left: 4px solid #a98f39; border-radius: 4px; background: rgba(169, 143, 57, 0.08); }
+.ukm-sheet .ukm-turn.done { border-left-color: #6b8f47; background: rgba(107, 143, 71, 0.08); }
+.ukm-sheet .ukm-turn header { font-family: var(--ukm-head-font, inherit); font-size: var(--font-size-16, 16px); font-weight: 600; color: var(--ukm-head); }
+.ukm-sheet .ukm-turn header i { color: #a98f39; margin-right: 0.25rem; }
+.ukm-sheet .ukm-turn > p { margin: 0.15rem 0 0.35rem; }
+.ukm-sheet .ukm-turn-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; }
+.ukm-sheet .ukm-turn-desk { flex: 0 0 auto; width: auto; min-height: 0; padding: 0.1rem 0.45rem; font-size: var(--font-size-12, 12px); line-height: 1.4; }
+.ukm-sheet .ukm-turn-desk.ready { border-color: #6b8f47; color: #3e5f22; }
+.ukm-sheet .ukm-turn-desk.ready i { color: #6b8f47; }
+.ukm-sheet .ukm-turn-desk:disabled { opacity: 0.75; cursor: default; }
+.ukm-sheet .ukm-turn-actions { display: flex; gap: 0.4rem; justify-content: flex-end; margin-top: 0.4rem; }
+.ukm-sheet .ukm-turn-actions:empty { display: none; }
+.ukm-sheet .ukm-turn-actions button { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-turn-submit { font-weight: 600; }
+.ukm-sheet .ukm-turn-submit i { color: #a98f39; }
