@@ -1,7 +1,7 @@
 Ultimate Kingdom Manager - panorama art pack
 ============================================
 
-These are the module's own Settlements tab pictures, shown 4 times bigger so they're easy to paint on.
+These are the module's own Settlements tab pictures and settlement map tokens, shown 4 times bigger so they're easy to paint on.
 Change any of them however you like (recolour, add a symbol, repaint, or replace with your own picture),
 then use them in your game:
 
@@ -25,6 +25,9 @@ What's what
 - {track}-pinnacle.png    the landmark at the end of a track
 - homes-{stage}-{a..f}.png  the houses the town is built from (0 huts, 1 tenements, 2 neighbourhoods, 3 boroughs)
 - walls-...               wall pieces, towers and the keep
+- map-{size}.png          the settlement tokens on the Stolen Lands map: map-village (huts), map-town
+                          (tenements), map-city (neighbourhoods), map-metropolis (boroughs). These are
+                          drawn to fit the hex, so any size works; keep the background transparent.
 
 Made for Drxogs's Ultimate Kingdom Manager. The pixel art was generated with PixelLab and arranged by Claude.
 Use and change it freely for your own games.

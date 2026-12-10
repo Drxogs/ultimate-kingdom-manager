@@ -8,6 +8,7 @@ import { getRealm } from "../realm/state.js";
 import { settlements, settlementHex } from "../realm/settlements.js";
 import { sizeFor } from "../realm/tracks.js";
 import { getHexCenter, getRegionScene } from "./kingmaker.js";
+import { customArt } from "../apps/panorama-custom.js";
 
 export const MAP_SETTINGS = { pictures: "mapPictures", names: "mapNames" };
 
@@ -64,11 +65,14 @@ export function mapPictureList(realm = getRealm(), hexWidth = 100) {
     if (!center) continue;
     const size = sizeFor(settlement) ?? "village";
     const pic = MAP_PICTURES[size] ?? MAP_PICTURES.village;
+    const custom = customArt(pic.file.replace(/\.\w+$/, ""));
     out.push({
       id: settlement.id,
       name: settlement.name,
       size,
-      src: `modules/${MODULE_ID}/art/map/${pic.file}`,
+      // The GM's own picture from the panorama art folder (map-village.png …), or ours.
+      src: custom?.src ?? `modules/${MODULE_ID}/art/map/${pic.file}`,
+      custom: !!custom,
       width: Math.round(hexWidth * pic.width),
       x: center.x,
       y: center.y
@@ -189,7 +193,8 @@ export async function drawMapPictures() {
   for (const pic of list) {
     const texture = textures[pic.src];
     if (!texture) continue;
-    if (texture.baseTexture) texture.baseTexture.scaleMode = PIXI.SCALE_MODES.NEAREST;
+    // Our pixel art stays crisp; a GM's own (maybe painted) picture is smoothed.
+    if (texture.baseTexture && !pic.custom) texture.baseTexture.scaleMode = PIXI.SCALE_MODES.NEAREST;
     container.addChild(hexToken(texture, pic, hexW, hexH));
     if (showNames && pic.name) {
       // A nameplate across the bottom of the ring, like a token's label.

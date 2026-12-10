@@ -14,4 +14,9 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         buf = io.BytesIO()
         big.save(buf, "PNG", optimize=True)
         z.writestr(f"panorama-art/{png.name}", buf.getvalue())
+    # The settlement tokens on the map, as they are (already large).
+    for pic in sorted((root / "art" / "map").glob("map-*.webp")):
+        buf = io.BytesIO()
+        Image.open(pic).save(buf, "PNG")
+        z.writestr(f"panorama-art/{pic.stem}.png", buf.getvalue())
 print(out, out.stat().st_size)

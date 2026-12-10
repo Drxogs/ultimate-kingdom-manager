@@ -71,13 +71,16 @@ export function artSrc(name) {
   return customArt(name)?.src ?? `modules/${MODULE_ID}/art/panorama/${name}.png`;
 }
 
+/** The settlement tokens on the Stolen Lands map: replaceable too, any size (they're drawn to the hex). */
+export const MAP_ART = ["map-village", "map-town", "map-city", "map-metropolis"];
+
 /** The sprite name an image file stands for, if it's one of ours ("Faith-2.webp" is faith-2). */
 export function spriteName(file) {
   // Windows hides extensions, so "bg-plains.png" typed there is saved as bg-plains.png.png: drop them all.
   let base = decodeURIComponent(String(file).split(/[\\/]/).pop() ?? "").toLowerCase();
   while (IMAGE.test(base)) base = base.replace(IMAGE, "");
   base = base.trim();
-  return IMAGE.test(String(file)) && ART_SIZES[base] ? base : null;
+  return IMAGE.test(String(file)) && (ART_SIZES[base] || MAP_ART.includes(base)) ? base : null;
 }
 
 function imageSize(src) {

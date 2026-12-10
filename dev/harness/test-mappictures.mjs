@@ -27,3 +27,10 @@ const { hexPoints } = await import(`${R}/integrations/map-pictures.js`);
 const pts = hexPoints(0.86, { width: 200, height: 230, pointy: true });
 ok(pts.length === 12 && Math.abs(Math.max(...pts.filter((_, i) => i % 2)) - 98.9) < 0.1 && Math.abs(pts[0] - 86) < 0.1, "the ring is a pointy-topped hex just inside the map's");
 for (const pic of Object.values(MAP_PICTURES)) ok(fs.existsSync(`/home/claude/ukm-repo/art/map/${pic.file}`), `${pic.file} is in the module`);
+
+const { spriteName } = await import(`${R}/apps/panorama-custom.js`);
+ok(spriteName("https://assets.forge-vtt.com/x/ukm-art/Map-City.png") === "map-city", "the art folder accepts the map tokens by name");
+env.settings.set("artFound", { "map-city": { src: "worlds/w/art/my-city.png", w: 900, h: 900 } });
+const custom = mapPictureList(realm, 200);
+ok(custom.find((p) => p.size === "city").src === "worlds/w/art/my-city.png" && custom.find((p) => p.size === "village").src.endsWith("art/map/map-village.webp"), "a GM's map-city replaces our city token; the others stay ours");
+ok(custom.find((p) => p.size === "city").width === 160, "drawn at the same size on the hex, whatever size the picture is");

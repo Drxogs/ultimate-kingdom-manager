@@ -217,7 +217,10 @@ export function registerSettings() {
     config: false,
     type: Object,
     default: {},
-    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+    onChange: () => {
+      import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.());
+      redrawMapPictures();
+    }
   });
 
   world(SETTINGS.pinResolved, {

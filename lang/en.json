@@ -15,7 +15,7 @@
       },
       "ArtFolder": {
         "Name": "Panorama art folder",
-        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-1.png, homes-1-c.png …) replaces it; anything missing uses the pixel art. To start from ours, get the panorama art pack (linked in the GM's Handbook, Settings page): every stock picture, named and ready to change. Images you add later are picked up the next time the GM opens the Kingdom Manager.",
+        "Hint": "Your own art for the Settlements tab. Any image in this folder named like one of the module's (bg-forest.png, faith-1.png, homes-1-c.png …, or map-village.png for the settlement tokens on the map) replaces it; anything missing uses the pixel art. To start from ours, get the panorama art pack (linked in the GM's Handbook, Settings page): every stock picture, named and ready to change. Images you add later are picked up the next time the GM opens the Kingdom Manager.",
         "NotFound": "Ultimate Kingdom Manager couldn't open the panorama art folder. Check the path in Module Settings.",
         "Found": "Panorama art: {n} of the {files} images in the folder replace the pixel art. Files must be named like the module's (bg-plains.png, faith-2.png …)."
       },
