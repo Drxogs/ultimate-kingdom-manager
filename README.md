@@ -2,7 +2,9 @@
 
 # Ultimate Kingdom Manager
 
-Kingdom building for Pathfinder 2e Kingmaker that plays like the video game. Every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring.
+**A full replacement for the Pathfinder 2e Kingmaker kingdom rules, for Foundry VTT.** It doesn't patch, fix or rebalance the book's kingdom turn the way rules fixes like Vance & Kerenshara's do. It throws the book's kingdom rules out entirely and runs the kingdom the way the Owlcat *Pathfinder: Kingmaker* video game does: every player gets a desk, problems land on it with a deadline, once a month the council decides who deals with what, and your settlements grow while the party is off adventuring.
+
+None of the book's kingdom turn is used: no Resource Points or Commodities phases, no activity list, no leadership activities, no kingdom feats. The module keeps its own kingdom instead, with realm stats that rank up, desks and cards, a treasury in BP, settlements that grow along tracks, and its own check math. It keeps the book's sixteen kingdom skill names (Arts, Wilderness and so on) so events read familiar, and it still uses the Kingmaker module's hex map, story and companions, so the adventure itself stays the same.
 
 The kingdom rules in the Kingmaker hardcover are a monthly spreadsheet with dice. You stop the adventure, everyone pulls out their kingdom skills, somebody reads the activity list aloud for the fourth time, and an hour later the realm is slightly bigger and nobody remembers why. The Pathfinder: Kingmaker video game had a better idea. The kingdom runs alongside the adventure. Problems show up on your advisors' desks, you pick who deals with them, time passes and the result comes back. This module brings that to Foundry.
 
@@ -61,6 +63,8 @@ This module replaces only the kingdom part of *PF2e – Kingdom Building, Campin
 This module was written with **Claude**, an AI model made by Anthropic, working in Claude Code sessions. Claude wrote the code, the templates and styles, the original content (desk matters, rank-up scenes, audiences, seat ambitions, companion abilities, crown services) and the handbook text, and ran the balance simulations.
 
 Drxogs came up with the idea of bringing the Owlcat *Pathfinder: Kingmaker* kingdom game to the tabletop adventure in Foundry, made the design and rules decisions, tests every release in Foundry, and maintains the project. Bug reports and feedback go to the [issue tracker](https://github.com/Drxogs/ultimate-kingdom-manager/issues).
+
+The art is AI-generated too. The pixel art in the town view on the Settlements tab was made with PixelLab, an AI pixel-art tool, and the settlement tokens on the Stolen Lands map were made with Google Gemini; Claude put them together and cleaned them up. All of it is in the panorama art pack on each release if you'd rather use your own.
 
 Commits made before v0.15.3 don't mark Claude's part; from v0.15.3 on, commits carry a co-author line.
 
