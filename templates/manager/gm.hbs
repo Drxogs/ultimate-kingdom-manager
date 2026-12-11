@@ -37,6 +37,7 @@
           </div>
           <span class="hint">{{#if map.brush}}{{localize "UKM.Map.BrushOnHint"}}{{else}}{{localize "UKM.Map.BrushHint"}}{{/if}}</span>
         </li>
+        <li><span class="ukm-file-buttons"><button type="button" data-action="mapSaveFile"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Map.File.Save"}}</button> <button type="button" data-action="mapLoadFile"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Map.File.LoadButton"}}</button></span><span class="hint">{{localize "UKM.Map.File.Hint"}}</span></li>
         {{#if map.kingmakerHere}}<li class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</li>{{/if}}
       {{else}}
         {{#if map.copied}}{{#unless map.free}}<li><button type="button" data-action="mapSource" data-source="ours"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button><span class="hint">{{localize "UKM.Map.UseOursHint"}}</span></li>{{/unless}}{{/if}}

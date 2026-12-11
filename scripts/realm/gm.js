@@ -78,6 +78,12 @@ const OPS = {
     return removeTerrain({ id });
   },
 
+  /** 2.0: load a map file onto the kingdom's own map. */
+  mapLoad: async ({ data, claims }) => {
+    const { loadOurMap } = await import("./hexmap-copy.js");
+    return loadOurMap({ data, claims: claims !== false });
+  },
+
   /** 2.0: add or change a zone on the kingdom's map. */
   zoneSave: async (data) => {
     const { saveZone } = await import("./zones.js");

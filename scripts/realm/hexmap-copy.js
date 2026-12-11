@@ -93,21 +93,30 @@ export function mapReport(zones, hexes) {
 }
 
 /** Copy the Kingmaker module's map into ours. GM op, on the leader. Doesn't switch maps. */
+/**
+ * A whole set of hexes or zones written over the old one. The realm is saved by merging, so anything the new
+ * set doesn't have, a whole entry or one field of an entry, is written as null.
+ */
+export function replaceAll(before, now) {
+  const nulls = (o) => Object.fromEntries(Object.keys(o ?? {}).map((k) => [k, null]));
+  const out = nulls(before);
+  for (const [k, v] of Object.entries(now ?? {})) out[k] = v && typeof v === "object" && !Array.isArray(v) ? { ...nulls(before?.[k]), ...v } : v;
+  return out;
+}
+
 export async function copyFromKingmaker() {
   const data = exportMapData();
   if (!data) return { ok: false, reason: "NoKingmakerMap" };
   const { zones, hexes, report } = buildCopy(data);
   await updateRealm((realm) => {
     const old = realm.map ?? {};
-    // A hex or zone the new copy doesn't have is cleared, not deleted: the realm is saved by merging.
-    const gone = (before, now) => Object.fromEntries(Object.keys(before ?? {}).filter((k) => !(k in now)).map((k) => [k, null]));
     realm.map = {
       ...old,
       source: old.source ?? "kingmaker",
       sceneId: data.scene?.id ?? old.sceneId ?? null,
       importedAt: game.time.worldTime,
-      zones: { ...gone(old.zones, zones), ...zones },
-      hexes: { ...gone(old.hexes, hexes), ...hexes }
+      zones: replaceAll(old.zones, zones),
+      hexes: replaceAll(old.hexes, hexes)
     };
     addLog(realm, { type: "map-copied", text: game.i18n.format("UKM.Map.CopiedLog", report) });
   });
@@ -318,4 +327,80 @@ export async function editHexes({ keys, changes }) {
 /** The GM claims or unclaims one hex on our map. GM op. */
 export async function setHexClaimed({ hexKey, claimed }) {
   return editHexes({ keys: [hexKey], changes: { claimed: !!claimed } });
+}
+
+/* ---------- Saving and loading the kingdom's own map as a file (2.0 phase 2b) ---------- */
+
+export const MAP_FILE_FORMAT = "ukm-map";
+
+/**
+ * The kingdom's own map as a file: its hexes, zones and the GM's terrains, with the scene's grid so a
+ * loader can check it fits. Settlement placements are left out (they belong to this world's settlements).
+ */
+export function exportOurMap(realm = getRealm()) {
+  const map = realm?.map ?? {};
+  const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
+  const hexes = {};
+  for (const [k, h] of Object.entries(map.hexes ?? {})) {
+    if (!h) continue;
+    const { settlement, ...rest } = h;
+    const kept = Object.fromEntries(Object.entries(rest).filter(([, v]) => v !== null && v !== undefined));
+    if (Object.keys(kept).length) hexes[k] = kept;
+  }
+  const strip = (o) => Object.fromEntries(Object.entries(o ?? {}).filter(([, v]) => v));
+  return {
+    format: MAP_FILE_FORMAT,
+    version: 1,
+    module: game.modules?.get?.(MODULE_ID)?.version ?? null,
+    copyOfKingmaker: map.importedAt != null,
+    scene: scene ? { name: scene.name, gridType: scene.grid?.type ?? null, gridSize: scene.grid?.size ?? null, width: scene.width ?? null, height: scene.height ?? null } : null,
+    zones: strip(map.zones),
+    terrains: strip(map.terrains),
+    hexes
+  };
+}
+
+/** What's wrong with a map file, or null. Also says whether its grid differs from the scene's (a warning only). */
+export function checkMapFile(data, scene) {
+  if (!data || data.format !== MAP_FILE_FORMAT || typeof data.hexes !== "object") return { error: "MapFileBad" };
+  const keys = Object.keys(data.hexes ?? {});
+  if (keys.some((k) => !/^\d+$/.test(k))) return { error: "MapFileBad" };
+  const grid = scene?.grid;
+  const differs = !!(data.scene && grid && ((data.scene.gridType != null && data.scene.gridType !== grid.type) || (data.scene.gridSize != null && data.scene.gridSize !== grid.size)));
+  const claimed = Object.values(data.hexes).filter((h) => h?.claimed).length;
+  return { error: null, differs, hexes: keys.length, zones: Object.keys(data.zones ?? {}).length, claimed };
+}
+
+/**
+ * Load a map file onto the kingdom's own map, on its scene (GM op). It replaces the map's hexes and zones,
+ * and adds the file's terrains. With claims off, the file's claimed hexes, work sites, commodities and
+ * fortifications are left out, so a shared map starts unclaimed.
+ */
+export async function loadOurMap({ data, claims = true }) {
+  const realm = getRealm();
+  const scene = realm.map?.sceneId ? game.scenes?.get(realm.map.sceneId) : null;
+  if (!scene) return { ok: false, reason: "NoOurMap" };
+  const check = checkMapFile(data, scene);
+  if (check.error) return { ok: false, reason: check.error };
+  const CLAIM_FIELDS = ["claimed", "camp", "commodity"];
+  const hexes = {};
+  for (const [k, h] of Object.entries(data.hexes)) {
+    if (!h || typeof h !== "object") continue;
+    hexes[k] = claims ? { ...h } : Object.fromEntries(Object.entries(h).filter(([f]) => !CLAIM_FIELDS.includes(f)));
+  }
+  await updateRealm((r) => {
+    const old = r.map ?? {};
+    r.map = {
+      ...old,
+      source: "ours",
+      importedAt: data.copyOfKingmaker ? game.time?.worldTime ?? 0 : null,
+      zones: replaceAll(old.zones, data.zones ?? {}),
+      hexes: replaceAll(old.hexes, hexes),
+      terrains: { ...(old.terrains ?? {}), ...(data.terrains ?? {}) }
+    };
+    if (!claims) r.fortified = [];
+    addLog(r, { type: "map-loaded", text: game.i18n.format("UKM.Map.File.LoadedLog", { n: Object.keys(hexes).length }) });
+  });
+  Hooks.callAll(MAP_CHANGED);
+  return { ok: true, ...check };
 }

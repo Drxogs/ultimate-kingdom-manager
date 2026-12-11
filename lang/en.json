@@ -518,7 +518,8 @@
         "MapOtherScene": "The kingdom's map is already on another scene. Its hexes only fit that scene.",
         "OffMap": "That hex isn't on the kingdom's map.",
         "TerrainName": "A new terrain needs a name.",
-        "ZoneName": "A new zone needs a name."
+        "ZoneName": "A new zone needs a name.",
+        "MapFileBad": "That file isn't a kingdom map saved by this module."
       }
     },
     "Effect": {
@@ -1425,6 +1426,19 @@
         "Save": "Save the zone",
         "FormHint": "The level is what matters: events and desk matters land near the kingdom's level, and work in zones far above the party's level costs more.",
         "SavedLog": "The map has a zone: {name}, level {level}"
+      },
+      "File": {
+        "Save": "Save this map to a file",
+        "LoadButton": "Load a map",
+        "Hint": "Save the kingdom's map (hexes, zones, your terrains) to a file, to keep it or share it, and load one onto this map's scene. Settlement placements stay in this world.",
+        "LoadTitle": "Load a map",
+        "Holds": "The file holds {hexes} hexes, {zones} zones and {claimed} claimed hexes.",
+        "GridDiffers": "It was made on a scene ({name}) with a different grid from this one, so its hexes may not line up.",
+        "Replaces": "Loading replaces the kingdom's own map on this scene: its hexes and zones. Your terrains are kept, and the file's are added.",
+        "Claims": "Load its claimed hexes, work sites, commodities and fortifications too (untick to start the map unclaimed)",
+        "Load": "Load the map",
+        "Loaded": "Loaded a map of {n} hexes.",
+        "LoadedLog": "The GM loaded a map of {n} hexes"
       }
     }
   }

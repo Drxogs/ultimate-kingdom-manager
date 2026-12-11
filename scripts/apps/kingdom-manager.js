@@ -5,7 +5,7 @@ import { CAMP_COMMODITY, hasLand, landSummary } from "../integrations/map.js";
 import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource, ourMapScene } from "../integrations/map.js";
 import { mapCounts } from "../integrations/nomap.js";
 import { BRUSHES, currentBrush, currentTerrain, currentZone, pickBrush, pickTerrain, pickZone } from "../integrations/map-border.js";
-import { mapReport } from "../realm/hexmap-copy.js";
+import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
@@ -313,6 +313,11 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapShowTerrain: () => sendRequest("gm", { op: "mapShowTerrain", show: getRealm().map?.showTerrain !== true }),
       mapShowZones: () => sendRequest("gm", { op: "mapShowZones", show: getRealm().map?.showZones !== true }),
       zoneEdit: KingdomManager.#zoneEdit,
+      mapSaveFile: () => {
+        const name = (ourMapScene()?.name ?? "kingdom-map").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        foundry.utils.saveDataToFile(JSON.stringify(exportOurMap(), null, 1), "application/json", `${name || "kingdom-map"}.ukm-map.json`);
+      },
+      mapLoadFile: KingdomManager.#mapLoadFile,
       zoneRemove: (event, target) => sendRequest("gm", { op: "zoneRemove", id: target.dataset.zone })
     }
   };
@@ -1622,6 +1627,44 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   /** 2.0 preview: which map the kingdom reads. */
   static async #mapSource(event, target) {
     await sendRequest("gm", { op: "mapSource", source: target.dataset.source });
+  }
+
+  /** Load a map file onto the kingdom's own map, after showing what's in it and asking. */
+  static async #mapLoadFile() {
+    const file = await new Promise((resolve) => {
+      const input = document.createElement("input");
+      input.type = "file";
+      input.accept = ".json,application/json";
+      input.addEventListener("change", () => resolve(input.files?.[0] ?? null));
+      input.addEventListener("cancel", () => resolve(null));
+      input.click();
+    });
+    if (!file) return;
+    const L = (k, d) => (d ? game.i18n.format(`UKM.Map.File.${k}`, d) : game.i18n.localize(`UKM.Map.File.${k}`));
+    let data = null;
+    try {
+      data = JSON.parse(await file.text());
+    } catch {
+      data = null;
+    }
+    const check = checkMapFile(data, ourMapScene());
+    if (check.error) {
+      ui.notifications.warn(game.i18n.localize(`UKM.Request.Reason.${check.error}`));
+      return;
+    }
+    const content = `<p>${L("Holds", { hexes: check.hexes, zones: check.zones, claimed: check.claimed })}</p>
+      ${check.differs ? `<p class="ukm-warning">${L("GridDiffers", { name: Handlebars.escapeExpression(data.scene?.name ?? "?") })}</p>` : ""}
+      <p>${L("Replaces")}</p>
+      ${check.claimed ? `<label class="ukm-hex-box"><input type="checkbox" name="claims" checked> ${L("Claims")}</label>` : ""}`;
+    const go = await UkmDialog.prompt({
+      window: { title: L("LoadTitle") },
+      content,
+      ok: { label: L("Load"), callback: (ev, button) => ({ claims: button.form.elements.claims?.checked ?? true }) },
+      rejectClose: false
+    });
+    if (!go) return;
+    const result = await sendRequest("gm", { op: "mapLoad", data, claims: go.claims });
+    if (result?.ok) ui.notifications.info(L("Loaded", { n: result.hexes }));
   }
 
   /** Add a zone (no id) or change one: name, level and colour. */
