@@ -39,11 +39,20 @@ export function hasMap() {
   return m?.source === "ours" && Object.keys(hexesOf(m)).length > 0;
 }
 
+/**
+ * Whether our map is a copy of Kingmaker's: its hexes are the whole map. A map of the GM's own (zones painted
+ * or not) runs to the edge of its scene.
+ */
+export function isCopy(m = record()) {
+  return m?.importedAt != null;
+}
+
 export function getZones() {
   const zones = record()?.zones ?? {};
   return Object.entries(zones)
     .filter(([id]) => id !== "NA")
-    .map(([id, z]) => ({ id, label: z.label ?? id, level: z.level ?? 0, terrain: z.terrain ?? null, travel: z.travel ?? null }))
+    .filter(([, z]) => z)
+    .map(([id, z]) => ({ id, label: z.label ?? id, level: z.level ?? 0, terrain: z.terrain ?? null, travel: z.travel ?? null, color: z.color ?? null }))
     .sort((a, b) => a.level - b.level);
 }
 
@@ -125,7 +134,7 @@ export function placedSettlementHex(id) {
   const key = Object.keys(hexes).find((k) => hexes[k]?.settlement === id);
   if (key) return key;
   // A copy of Kingmaker's map keeps each settlement's own hex; a map of the GM's own has only what was placed.
-  return Object.values(m?.zones ?? {}).some(Boolean) ? undefined : null;
+  return isCopy(m) ? undefined : null;
 }
 
 export function getHexCenter(stateKey) {
@@ -146,7 +155,7 @@ export function hexNeighbors(hexKey) {
   if (!grid?.getAdjacentOffsets) return [];
   const m = record();
   const hexes = hexesOf(m);
-  const zoned = Object.values(m?.zones ?? {}).some(Boolean);
+  const zoned = isCopy(m);
   const rect = getRegionScene()?.dimensions?.sceneRect;
   const inside = (o) => {
     if (!rect) return true;

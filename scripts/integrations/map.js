@@ -25,6 +25,9 @@ export function placedSettlementHex(id) {
   return ours.placedSettlementHex(id);
 }
 
+/** Whether the kingdom's own map is a copy of Kingmaker's (whichever map is in use). */
+export const ourMapIsCopy = () => ours.isCopy();
+
 /** The Kingmaker module's map scene, if it's there (whichever map is in use). */
 export const kingmakerScene = () => kingmaker.getRegionScene();
 

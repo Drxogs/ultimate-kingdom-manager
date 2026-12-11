@@ -78,6 +78,26 @@ const OPS = {
     return removeTerrain({ id });
   },
 
+  /** 2.0: add or change a zone on the kingdom's map. */
+  zoneSave: async (data) => {
+    const { saveZone } = await import("./zones.js");
+    return saveZone(data);
+  },
+
+  /** 2.0: remove a zone; its hexes are left with none. */
+  zoneRemove: async ({ id }) => {
+    const { removeZone } = await import("./zones.js");
+    return removeZone({ id });
+  },
+
+  /** 2.0: show or hide zone outlines on the kingdom's map. */
+  mapShowZones: async ({ show }) => {
+    await updateRealm((r) => {
+      r.map = { ...(r.map ?? {}), showZones: !!show };
+    });
+    return { ok: true };
+  },
+
   /** 2.0: show or hide terrain colours on the kingdom's map. */
   mapShowTerrain: async ({ show }) => {
     await updateRealm((r) => {

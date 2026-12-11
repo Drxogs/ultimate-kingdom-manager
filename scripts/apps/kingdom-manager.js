@@ -4,9 +4,10 @@ import { getImportedPage } from "../content/story-import.js";
 import { CAMP_COMMODITY, hasLand, landSummary } from "../integrations/map.js";
 import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource, ourMapScene } from "../integrations/map.js";
 import { mapCounts } from "../integrations/nomap.js";
-import { BRUSHES, currentBrush, currentTerrain, pickBrush, pickTerrain } from "../integrations/map-border.js";
+import { BRUSHES, currentBrush, currentTerrain, currentZone, pickBrush, pickTerrain, pickZone } from "../integrations/map-border.js";
 import { mapReport } from "../realm/hexmap-copy.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
+import { listZones } from "../realm/zones.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -103,7 +104,7 @@ export function busyText(busy) {
   return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
 }
 
-const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", inspect: "fa-magnifying-glass" };
+const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", zone: "fa-draw-polygon", inspect: "fa-magnifying-glass" };
 
 /** The GM tab's 2.0 map section: which map is in use, what it holds, and what the GM can do. */
 function mapContext(realm) {
@@ -111,7 +112,7 @@ function mapContext(realm) {
   const hasOurs = report.hexes > 0;
   const source = mapSource();
   const usingOurs = source === "ours";
-  const copied = report.zones > 0;
+  const copied = realm.map?.importedAt != null;
   const date = realm.map?.importedAt != null ? formatDate(realm.map.importedAt) : "";
   const scene = ourMapScene()?.name ?? "";
   let status;
@@ -134,6 +135,9 @@ function mapContext(realm) {
     terrains: getTerrains(realm).map((t) => ({ value: t.id, label: t.label, selected: t.id === currentTerrain() })),
     terrainList: getTerrains(realm).map((t) => ({ ...t, travelLabel: game.i18n.localize(`UKM.Map.Terrains.Travel.${t.travel}`), lookLabel: game.i18n.localize(`UKM.Map.Terrains.Look.${t.look}`) })),
     showTerrain: realm.map?.showTerrain === true,
+    zoneList: listZones(realm),
+    zoneChoices: listZones(realm).map((z) => ({ value: z.id, label: `${z.label} (${z.level})`, selected: z.id === currentZone() })),
+    showZones: realm.map?.showZones === true,
     status,
     counts: [
       { field: "size", value: counts.size },
@@ -306,7 +310,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapBrush: (event, target) => pickBrush(target.dataset.brush),
       terrainEdit: KingdomManager.#terrainEdit,
       terrainRemove: (event, target) => sendRequest("gm", { op: "terrainRemove", id: target.dataset.terrain }),
-      mapShowTerrain: () => sendRequest("gm", { op: "mapShowTerrain", show: getRealm().map?.showTerrain !== true })
+      mapShowTerrain: () => sendRequest("gm", { op: "mapShowTerrain", show: getRealm().map?.showTerrain !== true }),
+      mapShowZones: () => sendRequest("gm", { op: "mapShowZones", show: getRealm().map?.showZones !== true }),
+      zoneEdit: KingdomManager.#zoneEdit,
+      zoneRemove: (event, target) => sendRequest("gm", { op: "zoneRemove", id: target.dataset.zone })
     }
   };
 
@@ -516,6 +523,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     // GM tab: the terrain the terrain brush paints.
     this.element.querySelector("select[name=ukm-map-terrain]")?.addEventListener("change", (ev) => pickTerrain(ev.target.value));
+    this.element.querySelector("select[name=ukm-map-zone]")?.addEventListener("change", (ev) => pickZone(ev.target.value));
     // GM tab: picking a chapter shows its story events.
     this.element.querySelector("select[name=ukm-story-chapter]")?.addEventListener("change", async (ev) => {
       if (game.user.isGM) await setSetting(SETTINGS.chapter, Number(ev.target.value));
@@ -1614,6 +1622,34 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   /** 2.0 preview: which map the kingdom reads. */
   static async #mapSource(event, target) {
     await sendRequest("gm", { op: "mapSource", source: target.dataset.source });
+  }
+
+  /** Add a zone (no id) or change one: name, level and colour. */
+  static async #zoneEdit(event, target) {
+    const id = target.dataset.zone ?? null;
+    const z = id ? listZones().find((x) => x.id === id) : { label: "", level: 1, color: "" };
+    if (!z) return;
+    const L = (k) => game.i18n.localize(`UKM.Map.Zones.${k}`);
+    const esc = Handlebars.escapeExpression;
+    const content = `<div class="ukm-terrain-form">
+      <div class="form-group"><label>${L("Name")}</label><input type="text" name="label" value="${esc(z.label)}" maxlength="40"></div>
+      <div class="form-group"><label>${L("Level")}</label><input type="number" name="level" min="0" max="25" step="1" value="${z.level}"></div>
+      <div class="form-group"><label>${L("Color")}</label><input type="color" name="color" value="${esc(z.color || "#9e5ecf")}"></div>
+      <p class="hint">${L("FormHint")}</p>
+    </div>`;
+    const data = await UkmDialog.prompt({
+      window: { title: L(id ? "EditTitle" : "AddTitle") },
+      content,
+      ok: {
+        label: L("Save"),
+        callback: (ev, button) => {
+          const f = button.form.elements;
+          return { id, label: f.label.value, level: Number(f.level.value), color: f.color.value };
+        }
+      },
+      rejectClose: false
+    });
+    if (data) await sendRequest("gm", { op: "zoneSave", ...data });
   }
 
   /** Add a terrain (no id) or change one: name, map colour, travel and town-view background. */

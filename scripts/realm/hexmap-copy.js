@@ -203,7 +203,7 @@ export const COMMODITIES = ["food", "lumber", "stone", "ore", "luxuries"];
 /** Whether a hex can be on our map: on a copied Kingmaker map, one of its hexes; otherwise, inside the scene. */
 function onOurMap(map, key) {
   if (map.hexes?.[key]) return true;
-  if (Object.values(map.zones ?? {}).some(Boolean)) return false;
+  if (map.importedAt != null) return false;
   const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
   const p = scene?.grid?.getCenterPoint?.(offsetOf(key));
   const rect = scene?.dimensions?.sceneRect;
@@ -221,6 +221,7 @@ export function applyHexChanges(hex, changes) {
   };
   if ("claimed" in changes) out.claimed = changes.claimed ? true : null;
   if ("terrain" in changes) out.terrain = terrainIds().includes(changes.terrain) ? changes.terrain : null;
+  if ("zone" in changes) out.zone = changes.zone && getRealm()?.map?.zones?.[changes.zone] ? changes.zone : null;
   if ("camp" in changes) out.camp = CAMPS.includes(changes.camp) ? changes.camp : null;
   if ("commodity" in changes) out.commodity = COMMODITIES.includes(changes.commodity) ? changes.commodity : null;
   if ("road" in changes) setFeature("road", !!changes.road);

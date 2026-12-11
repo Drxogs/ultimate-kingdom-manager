@@ -5,10 +5,10 @@ import {
   getClaimedHexes,
   getHexDefinitions,
   getZone,
-  getZones,
   hasFeature,
   hasMap,
-  mapSource
+  mapSource,
+  ourMapIsCopy
 } from "../integrations/map.js";
 import { countProject } from "../integrations/nomap.js";
 import { getKingdom, getPartyLevel } from "../integrations/party.js";
@@ -79,7 +79,7 @@ function possibleHexes(def, realm) {
     case "frontier": {
       const claimedKeys = new Set(claimed.map((h) => h.key));
       // A hex scene of the GM's own has no zones: every hex on the scene next to the kingdom is open.
-      const open = !getZones().length;
+      const open = mapSource() === "ours" && !ourMapIsCopy();
       const known = new Map(getAllHexStates().map((h) => [h.key, h]));
       const keys = new Set();
       for (const hex of claimed) {

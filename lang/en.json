@@ -517,7 +517,8 @@
         "NotHexScene": "That scene doesn't have a hex grid.",
         "MapOtherScene": "The kingdom's map is already on another scene. Its hexes only fit that scene.",
         "OffMap": "That hex isn't on the kingdom's map.",
-        "TerrainName": "A new terrain needs a name."
+        "TerrainName": "A new terrain needs a name.",
+        "ZoneName": "A new zone needs a name."
       }
     },
     "Effect": {
@@ -1321,9 +1322,10 @@
         "farm": "Farmland",
         "nofarm": "No farmland",
         "terrain": "Terrain",
-        "inspect": "Inspect"
+        "inspect": "Inspect",
+        "zone": "Zone"
       },
-      "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain paints the terrain picked in the list. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
+      "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain and Zone paint the terrain or zone picked in the lists. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
       "BrushOnHint": "Click or drag across hexes on the map. Press the lit brush again to put it down.",
       "PaintOn": "Click or drag across hexes on the map. Press the brush again on the GM tab to put it down.",
       "InspectOn": "Click a hex on the map to see and change everything about it.",
@@ -1357,7 +1359,8 @@
         "camp": "Work site",
         "commodity": "Commodity",
         "Save": "Save the hex",
-        "settlement": "Settlement here"
+        "settlement": "Settlement here",
+        "zone": "Zone"
       },
       "Terrains": {
         "Head": "Terrains",
@@ -1390,6 +1393,24 @@
           "mountains": "Mountains",
           "swamp": "Swamp"
         }
+      },
+      "Zones": {
+        "Head": "Zones",
+        "Hint": "Zones are areas with a level. Events land near the kingdom's level, work far above the party's level costs more, and hexes are named by their zone. Add a zone, pick it in the list next to the brushes, then paint its hexes with the Zone brush (pick No zone to take hexes out of their zone). A copy of Kingmaker's map brings its zones.",
+        "Show": "Show zone outlines on the map",
+        "Hide": "Hide zone outlines",
+        "None": "No zones yet.",
+        "NoZone": "No zone",
+        "Line": "level {level} · {hexes} hexes",
+        "Add": "Add a zone",
+        "AddTitle": "A new zone",
+        "EditTitle": "Change a zone",
+        "Name": "Name",
+        "Level": "Level",
+        "Color": "Outline colour",
+        "Save": "Save the zone",
+        "FormHint": "The level is what matters: events and desk matters land near the kingdom's level, and work in zones far above the party's level costs more.",
+        "SavedLog": "The map has a zone: {name}, level {level}"
       }
     }
   }

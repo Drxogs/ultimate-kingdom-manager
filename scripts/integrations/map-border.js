@@ -13,6 +13,7 @@ import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene } 
 import { UkmDialog } from "../apps/dialog.js";
 import { settlementHex } from "../realm/settlements.js";
 import { getTerrains } from "../realm/terrains.js";
+import { listZones } from "../realm/zones.js";
 import { keyOf, MAP_CHANGED, offsetOf } from "./hexmap.js";
 
 export const BORDER = { line: 0xc9a24a, shadow: 0x2a1d10, fill: 0xc9a24a, fillAlpha: 0.12 };
@@ -204,7 +205,24 @@ export function drawBorder() {
       if (corners.length) ground.beginFill(color, 0.3).drawPolygon(corners.flatMap((p) => [p.x, p.y])).endFill();
     }
   }
-  container.addChild(ground, tint, farms, roads, line);
+  // Zone outlines, when the GM has them on: each zone's edge in its colour.
+  const zoneLines = new PIXI.Graphics();
+  if (getRealm()?.map?.showZones === true) {
+    const byZone = new Map();
+    for (const h of getAllHexStates()) {
+      const z = getRealm()?.map?.hexes?.[h.key]?.zone;
+      if (z) byZone.set(z, [...(byZone.get(z) ?? []), h.key]);
+    }
+    const colors = new Map(listZones().map((z) => [z.id, Number.parseInt(z.color.slice(1), 16)]));
+    const zw = Math.max(2, (grid.size ?? 100) * 0.02);
+    for (const [z, zkeys] of byZone) {
+      const color = colors.get(z);
+      if (color === undefined) continue;
+      zoneLines.lineStyle({ width: zw, color, alpha: 0.85, cap: "round" });
+      for (const { a, b } of borderEdges(grid, zkeys)) zoneLines.moveTo(a.x, a.y).lineTo(b.x, b.y);
+    }
+  }
+  container.addChild(ground, zoneLines, tint, farms, roads, line);
   layer = container;
   // Under the settlement pictures, which are drawn on the same layer.
   parent.addChildAt(container, 0);
@@ -233,11 +251,13 @@ export const BRUSHES = {
   farm: { farmland: true },
   nofarm: { farmland: false },
   terrain: null,
+  zone: null,
   inspect: null
 };
 
 let brush = null;
 let terrain = "forest";
+let zone = "";
 let stroke = null;
 
 export const currentBrush = () => brush;
@@ -254,11 +274,12 @@ function hexAt(event) {
 
 function changesFor(name) {
   if (name === "terrain") return { terrain };
+  if (name === "zone") return { zone };
   return BRUSHES[name] ?? null;
 }
 
 /** Brush colours for the highlight under the pointer and the hexes in a stroke. */
-const BRUSH_COLOR = { claim: 0xc9a24a, unclaim: 0xb33a3a, road: 0x8a5a2b, noroad: 0x777777, farm: 0x7fa83a, nofarm: 0x777777, terrain: 0x3a7fb3, inspect: 0xffffff };
+const BRUSH_COLOR = { claim: 0xc9a24a, unclaim: 0xb33a3a, road: 0x8a5a2b, noroad: 0x777777, farm: 0x7fa83a, nofarm: 0x777777, terrain: 0x3a7fb3, zone: 0x9e5ecf, inspect: 0xffffff };
 
 /**
  * While a brush is in hand, a see-through pad over the map takes the GM's left clicks and drags, so Foundry
@@ -348,6 +369,7 @@ function onUp(event) {
 async function inspectHex(key) {
   const { CAMPS, COMMODITIES } = await import("../realm/hexmap-copy.js");
   const terrains = getTerrains();
+  const zones = listZones();
   const state = getAllHexStates().find((h) => h.key === key) ?? { key, features: [] };
   const realm = getRealm();
   const fortified = (realm?.fortified ?? []).includes(key);
@@ -365,6 +387,7 @@ async function inspectHex(key) {
     <p class="hint">${game.i18n.format("UKM.Map.Inspect.Where", { i, j })}${others.length ? ` · ${others.join(", ")}` : ""}</p>
     <div class="ukm-hex-boxes">${box("claimed", state.claimed)}${box("road", has("road"))}${box("farmland", has("farmland"))}${box("fortified", fortified)}</div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.terrain")}</label><select name="terrain"><option value="">${t("UKM.Map.Inspect.None")}</option>${terrains.map((x) => `<option value="${esc(x.id)}" ${x.id === (state.terrain ?? hexTerrain(key)) ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></div>
+    <div class="form-group"><label>${t("UKM.Map.Inspect.zone")}</label><select name="zone"><option value="">${t("UKM.Map.Inspect.None")}</option>${zones.map((z) => `<option value="${esc(z.id)}" ${z.id === state.zone ? "selected" : ""}>${esc(z.label)} (${game.i18n.localize("UKM.Manager.Level").toLowerCase()} ${z.level})</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.camp")}</label><select name="camp">${options(CAMPS, state.camp, "UKM.Project.Camp")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.settlement")}</label><select name="settlement"><option value="">${t("UKM.Map.Inspect.None")}</option>${towns.map((s) => `<option value="${esc(s.id)}" ${s.id === here ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.commodity")}</label><select name="commodity">${options(COMMODITIES, state.commodity, "UKM.Project.Commodity")}</select></div>
@@ -382,6 +405,7 @@ async function inspectHex(key) {
           farmland: f.farmland.checked,
           fortified: f.fortified.checked,
           terrain: f.terrain.value,
+          zone: f.zone.value,
           camp: f.camp.value,
           commodity: f.commodity.value,
           settlement: f.settlement.value
@@ -407,6 +431,13 @@ export async function pickBrush(name) {
   Hooks.callAll(`${MODULE_ID}.refresh`);
   return brush;
 }
+
+/** The zone the zone brush paints ("" takes hexes out of their zone). */
+export function pickZone(value) {
+  zone = value ?? "";
+}
+
+export const currentZone = () => zone;
 
 /** The terrain the terrain brush paints. */
 export function pickTerrain(value) {
