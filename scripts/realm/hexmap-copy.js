@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../constants.js";
 import { exportMapData } from "../integrations/kingmaker.js";
 import { MAP_CHANGED, offsetOf } from "../integrations/hexmap.js";
-import { terrainIds } from "./terrains.js";
+import { terrainIds, TRAVEL } from "./terrains.js";
 import { COUNT_FIELDS, mapCounts } from "../integrations/nomap.js";
 import { getKingdom } from "../integrations/party.js";
 import { hasLand, summarizeRealm } from "../integrations/map.js";
@@ -210,6 +210,38 @@ function onOurMap(map, key) {
   return !!p && (!rect || rect.contains(p.x, p.y));
 }
 
+/** Kinds of named feature the GM can put on a hex (Kingmaker's own kinds are kept as they are). */
+export const FEATURE_TYPES = ["landmark", "ruin", "lair", "refuge", "structure", "resource", "other"];
+/** Features that have their own controls (roads, farms, settlements), not the features list. */
+const OWN_CONTROLS = ["road", "farmland", "village", "town", "city", "metropolis"];
+
+/**
+ * The features list as the GM writes it in Inspect: one per line, "kind: name" or just a name. Kinds outside
+ * the list become "other". Returns [{ type, name }].
+ */
+export function parseFeatures(text) {
+  return String(text ?? "")
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .slice(0, 20)
+    .map((line) => {
+      const m = line.match(/^([a-z ]+):\s*(.*)$/i);
+      const kind = m ? m[1].trim().toLowerCase() : "";
+      const type = FEATURE_TYPES.includes(kind) ? kind : m && !kind.includes(" ") && kind.length <= 20 ? kind : "other";
+      const name = (m ? m[2] : line).trim().slice(0, 60);
+      return name ? { type, name } : { type };
+    });
+}
+
+/** The features list as Inspect shows it: the ones without controls of their own, one per line. */
+export function featuresText(features) {
+  return (features ?? [])
+    .filter((f) => f?.type && !OWN_CONTROLS.includes(f.type))
+    .map((f) => (f.name ? `${f.type}: ${f.name}` : f.type))
+    .join("\n");
+}
+
 /** One hex with the GM's changes made. Unknown fields are ignored; "" or false clears a field. */
 export function applyHexChanges(hex, changes) {
   const out = { ...hex };
@@ -224,9 +256,24 @@ export function applyHexChanges(hex, changes) {
   if ("zone" in changes) out.zone = changes.zone && getRealm()?.map?.zones?.[changes.zone] ? changes.zone : null;
   if ("camp" in changes) out.camp = CAMPS.includes(changes.camp) ? changes.camp : null;
   if ("commodity" in changes) out.commodity = COMMODITIES.includes(changes.commodity) ? changes.commodity : null;
+  if ("travel" in changes) out.travel = TRAVEL.includes(changes.travel) ? changes.travel : null;
+  if ("exploration" in changes) out.exploration = [1, 2].includes(Number(changes.exploration)) ? Number(changes.exploration) : null;
+  if ("cleared" in changes) out.cleared = changes.cleared ? true : null;
+  if ("notes" in changes) out.notes = String(changes.notes ?? "").trim().slice(0, 2000) || null;
+  if ("features" in changes) {
+    // The list replaces the named features; roads, farms and settlements are kept, and so is each kept
+    // feature's discovered flag.
+    const old = features.filter((f) => !OWN_CONTROLS.includes(f.type));
+    const kept = features.filter((f) => OWN_CONTROLS.includes(f.type));
+    const next = parseFeatures(changes.features).map((f) => {
+      const was = old.find((o) => o.type === f.type && (o.name ?? "") === (f.name ?? ""));
+      return was?.discovered !== undefined ? { ...f, discovered: was.discovered } : f;
+    });
+    features.splice(0, features.length, ...kept, ...next);
+  }
   if ("road" in changes) setFeature("road", !!changes.road);
   if ("farmland" in changes) setFeature("farmland", !!changes.farmland);
-  if ("road" in changes || "farmland" in changes) out.features = features.length ? features : null;
+  if ("road" in changes || "farmland" in changes || "features" in changes) out.features = features.length ? features : null;
   return out;
 }
 

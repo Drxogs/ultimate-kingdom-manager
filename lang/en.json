@@ -1360,7 +1360,21 @@
         "commodity": "Commodity",
         "Save": "Save the hex",
         "settlement": "Settlement here",
-        "zone": "Zone"
+        "zone": "Zone",
+        "cleared": "Cleared",
+        "travel": "Travel",
+        "TravelTerrain": "As its terrain",
+        "exploration": "Explored",
+        "Explored": {
+          "0": "Not explored",
+          "1": "Partly explored",
+          "2": "Explored"
+        },
+        "features": "Features",
+        "FeaturesPlaceholder": "landmark: The Old Beacon\nlair: Tuskgutter's den",
+        "FeaturesHint": "One per line: a kind and a name, like \"ruin: Old Watchtower\". Kinds: landmark, ruin, lair, refuge, structure, resource, other. Roads, farmland and settlements have their own controls above.",
+        "notes": "GM notes",
+        "NotesHint": "Not shown to players."
       },
       "Terrains": {
         "Head": "Terrains",

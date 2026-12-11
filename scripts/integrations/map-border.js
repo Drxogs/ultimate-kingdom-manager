@@ -367,11 +367,13 @@ function onUp(event) {
 
 /** The inspect form: everything about one hex, for the GM to change. */
 async function inspectHex(key) {
-  const { CAMPS, COMMODITIES } = await import("../realm/hexmap-copy.js");
+  const { CAMPS, COMMODITIES, featuresText } = await import("../realm/hexmap-copy.js");
+  const { TRAVEL } = await import("../realm/terrains.js");
   const terrains = getTerrains();
   const zones = listZones();
   const state = getAllHexStates().find((h) => h.key === key) ?? { key, features: [] };
   const realm = getRealm();
+  const raw = realm?.map?.hexes?.[key] ?? {};
   const fortified = (realm?.fortified ?? []).includes(key);
   const towns = (realm?.settlements ?? []).filter(Boolean);
   const here = towns.find((s) => String(settlementHex(s) ?? "") === key)?.id ?? "";
@@ -381,16 +383,23 @@ async function inspectHex(key) {
     [`<option value="">${t("UKM.Map.Inspect.None")}</option>`, ...list.map((v) => `<option value="${v}" ${v === current ? "selected" : ""}>${esc(game.i18n.has(`${prefix}.${v}`) ? t(`${prefix}.${v}`) : v)}</option>`)].join("");
   const box = (name, on) => `<label class="ukm-hex-box"><input type="checkbox" name="${name}" ${on ? "checked" : ""}> ${t(`UKM.Map.Inspect.${name}`)}</label>`;
   const has = (type) => (state.features ?? []).some((f) => f.type === type);
-  const others = (state.features ?? []).filter((f) => !["road", "farmland"].includes(f.type)).map((f) => esc(f.name ? `${f.type}: ${f.name}` : f.type));
   const { i, j } = offsetOf(key);
+  // A travel rating copied from Kingmaker that isn't one of ours is kept unless the GM picks another.
+  const oddTravel = raw.travel && !TRAVEL.includes(raw.travel) ? raw.travel : null;
+  const travelOptions = [`<option value="">${t("UKM.Map.Inspect.TravelTerrain")}</option>`, ...TRAVEL.map((v) => `<option value="${v}" ${v === raw.travel ? "selected" : ""}>${esc(t(`UKM.Map.Terrains.Travel.${v}`))}</option>`), ...(oddTravel ? [`<option value="__keep" selected>${esc(oddTravel)}</option>`] : [])].join("");
+  const explored = Number(raw.exploration) || 0;
   const content = `<div class="ukm-hex-form">
-    <p class="hint">${game.i18n.format("UKM.Map.Inspect.Where", { i, j })}${others.length ? ` · ${others.join(", ")}` : ""}</p>
-    <div class="ukm-hex-boxes">${box("claimed", state.claimed)}${box("road", has("road"))}${box("farmland", has("farmland"))}${box("fortified", fortified)}</div>
+    <p class="hint">${game.i18n.format("UKM.Map.Inspect.Where", { i, j })}</p>
+    <div class="ukm-hex-boxes">${box("claimed", state.claimed)}${box("road", has("road"))}${box("farmland", has("farmland"))}${box("fortified", fortified)}${box("cleared", raw.cleared)}</div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.terrain")}</label><select name="terrain"><option value="">${t("UKM.Map.Inspect.None")}</option>${terrains.map((x) => `<option value="${esc(x.id)}" ${x.id === (state.terrain ?? hexTerrain(key)) ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.zone")}</label><select name="zone"><option value="">${t("UKM.Map.Inspect.None")}</option>${zones.map((z) => `<option value="${esc(z.id)}" ${z.id === state.zone ? "selected" : ""}>${esc(z.label)} (${game.i18n.localize("UKM.Manager.Level").toLowerCase()} ${z.level})</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.camp")}</label><select name="camp">${options(CAMPS, state.camp, "UKM.Project.Camp")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.settlement")}</label><select name="settlement"><option value="">${t("UKM.Map.Inspect.None")}</option>${towns.map((s) => `<option value="${esc(s.id)}" ${s.id === here ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.commodity")}</label><select name="commodity">${options(COMMODITIES, state.commodity, "UKM.Project.Commodity")}</select></div>
+    <div class="form-group"><label>${t("UKM.Map.Inspect.travel")}</label><select name="travel">${travelOptions}</select></div>
+    <div class="form-group"><label>${t("UKM.Map.Inspect.exploration")}</label><select name="exploration">${[0, 1, 2].map((n) => `<option value="${n}" ${n === explored ? "selected" : ""}>${esc(t(`UKM.Map.Inspect.Explored.${n}`))}</option>`).join("")}</select></div>
+    <div class="form-group stacked"><label>${t("UKM.Map.Inspect.features")}</label><textarea name="features" rows="3" placeholder="${esc(t("UKM.Map.Inspect.FeaturesPlaceholder"))}">${esc(featuresText(state.features))}</textarea><p class="hint">${t("UKM.Map.Inspect.FeaturesHint")}</p></div>
+    <div class="form-group stacked"><label>${t("UKM.Map.Inspect.notes")}</label><textarea name="notes" rows="3">${esc(raw.notes ?? "")}</textarea><p class="hint">${t("UKM.Map.Inspect.NotesHint")}</p></div>
   </div>`;
   const changes = await UkmDialog.prompt({
     window: { title: t("UKM.Map.Inspect.Title") },
@@ -408,7 +417,12 @@ async function inspectHex(key) {
           zone: f.zone.value,
           camp: f.camp.value,
           commodity: f.commodity.value,
-          settlement: f.settlement.value
+          settlement: f.settlement.value,
+          cleared: f.cleared.checked,
+          ...(f.travel.value === "__keep" ? {} : { travel: f.travel.value }),
+          exploration: Number(f.exploration.value),
+          features: f.features.value,
+          notes: f.notes.value
         };
       }
     },
