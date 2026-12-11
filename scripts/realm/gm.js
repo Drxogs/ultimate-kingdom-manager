@@ -66,6 +66,26 @@ const OPS = {
     return setMapCounts(counts ?? {});
   },
 
+  /** 2.0: add or change a terrain on the map's list. */
+  terrainSave: async (data) => {
+    const { saveTerrain } = await import("./terrains.js");
+    return saveTerrain(data);
+  },
+
+  /** 2.0: remove a GM's terrain, or put a built-in one back as it shipped. */
+  terrainRemove: async ({ id }) => {
+    const { removeTerrain } = await import("./terrains.js");
+    return removeTerrain({ id });
+  },
+
+  /** 2.0: show or hide terrain colours on the kingdom's map. */
+  mapShowTerrain: async ({ show }) => {
+    await updateRealm((r) => {
+      r.map = { ...(r.map ?? {}), showTerrain: !!show };
+    });
+    return { ok: true };
+  },
+
   /** 2.0: the GM edits hexes on our map (paint strokes and the inspect form). */
   mapEdit: async ({ keys, changes }) => {
     const { editHexes } = await import("./hexmap-copy.js");

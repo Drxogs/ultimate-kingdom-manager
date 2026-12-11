@@ -12,6 +12,7 @@ import { sendRequest } from "../realm/requests.js";
 import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene } from "./map.js";
 import { UkmDialog } from "../apps/dialog.js";
 import { settlementHex } from "../realm/settlements.js";
+import { getTerrains } from "../realm/terrains.js";
 import { keyOf, MAP_CHANGED, offsetOf } from "./hexmap.js";
 
 export const BORDER = { line: 0xc9a24a, shadow: 0x2a1d10, fill: 0xc9a24a, fillAlpha: 0.12 };
@@ -193,7 +194,17 @@ export function drawBorder() {
     for (let n = 0; n + 1 < pts.length; n += 2) roads.moveTo(pts[n].x, pts[n].y).lineTo(pts[n + 1].x, pts[n + 1].y);
   }
   for (const d of dots) roads.lineStyle({ width: roadW, color: LAND.road, alpha: 0.95 }).beginFill(LAND.roadEdge, LAND.roadEdgeAlpha).drawCircle(d.x, d.y, roadW * 2).endFill();
-  container.addChild(tint, farms, roads, line);
+  // Terrain colours, when the GM has them on: under everything else.
+  const ground = new PIXI.Graphics();
+  if (getRealm()?.map?.showTerrain === true) {
+    const colors = new Map(getTerrains().map((t) => [t.id, Number.parseInt(t.color.slice(1), 16)]));
+    for (const h of states) {
+      const color = colors.get(hexTerrain(h.key));
+      const corners = color === undefined ? [] : grid.getVertices(offsetOf(h.key)) ?? [];
+      if (corners.length) ground.beginFill(color, 0.3).drawPolygon(corners.flatMap((p) => [p.x, p.y])).endFill();
+    }
+  }
+  container.addChild(ground, tint, farms, roads, line);
   layer = container;
   // Under the settlement pictures, which are drawn on the same layer.
   parent.addChildAt(container, 0);
@@ -335,7 +346,8 @@ function onUp(event) {
 
 /** The inspect form: everything about one hex, for the GM to change. */
 async function inspectHex(key) {
-  const { TERRAINS, CAMPS, COMMODITIES } = await import("../realm/hexmap-copy.js");
+  const { CAMPS, COMMODITIES } = await import("../realm/hexmap-copy.js");
+  const terrains = getTerrains();
   const state = getAllHexStates().find((h) => h.key === key) ?? { key, features: [] };
   const realm = getRealm();
   const fortified = (realm?.fortified ?? []).includes(key);
@@ -352,7 +364,7 @@ async function inspectHex(key) {
   const content = `<div class="ukm-hex-form">
     <p class="hint">${game.i18n.format("UKM.Map.Inspect.Where", { i, j })}${others.length ? ` · ${others.join(", ")}` : ""}</p>
     <div class="ukm-hex-boxes">${box("claimed", state.claimed)}${box("road", has("road"))}${box("farmland", has("farmland"))}${box("fortified", fortified)}</div>
-    <div class="form-group"><label>${t("UKM.Map.Inspect.terrain")}</label><select name="terrain">${options(TERRAINS, state.terrain ?? hexTerrain(key), "UKM.Map.Terrain")}</select></div>
+    <div class="form-group"><label>${t("UKM.Map.Inspect.terrain")}</label><select name="terrain"><option value="">${t("UKM.Map.Inspect.None")}</option>${terrains.map((x) => `<option value="${esc(x.id)}" ${x.id === (state.terrain ?? hexTerrain(key)) ? "selected" : ""}>${esc(x.label)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.camp")}</label><select name="camp">${options(CAMPS, state.camp, "UKM.Project.Camp")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.settlement")}</label><select name="settlement"><option value="">${t("UKM.Map.Inspect.None")}</option>${towns.map((s) => `<option value="${esc(s.id)}" ${s.id === here ? "selected" : ""}>${esc(s.name)}</option>`).join("")}</select></div>
     <div class="form-group"><label>${t("UKM.Map.Inspect.commodity")}</label><select name="commodity">${options(COMMODITIES, state.commodity, "UKM.Project.Commodity")}</select></div>

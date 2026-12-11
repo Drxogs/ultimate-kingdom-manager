@@ -7,6 +7,7 @@
 import { MODULE_ID } from "../constants.js";
 import { exportMapData } from "../integrations/kingmaker.js";
 import { MAP_CHANGED, offsetOf } from "../integrations/hexmap.js";
+import { terrainIds } from "./terrains.js";
 import { COUNT_FIELDS, mapCounts } from "../integrations/nomap.js";
 import { getKingdom } from "../integrations/party.js";
 import { hasLand, summarizeRealm } from "../integrations/map.js";
@@ -195,7 +196,7 @@ export async function setMapCounts(values) {
 }
 
 /** Terrains the GM can paint: Kingmaker's, plus whatever the map's zones and hexes already use. */
-export const TERRAINS = ["plains", "forest", "hills", "mountains", "swamp", "wetlands", "lake", "desert"];
+/** Terrains are a list the GM can add to: see realm/terrains.js. */
 export const CAMPS = ["lumber", "quarry", "mine"];
 export const COMMODITIES = ["food", "lumber", "stone", "ore", "luxuries"];
 
@@ -219,7 +220,7 @@ export function applyHexChanges(hex, changes) {
     if (!on && has) features.splice(0, features.length, ...features.filter((f) => f.type !== type));
   };
   if ("claimed" in changes) out.claimed = changes.claimed ? true : null;
-  if ("terrain" in changes) out.terrain = TERRAINS.includes(changes.terrain) ? changes.terrain : null;
+  if ("terrain" in changes) out.terrain = terrainIds().includes(changes.terrain) ? changes.terrain : null;
   if ("camp" in changes) out.camp = CAMPS.includes(changes.camp) ? changes.camp : null;
   if ("commodity" in changes) out.commodity = COMMODITIES.includes(changes.commodity) ? changes.commodity : null;
   if ("road" in changes) setFeature("road", !!changes.road);

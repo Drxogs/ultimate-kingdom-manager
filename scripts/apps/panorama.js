@@ -1,6 +1,7 @@
 import { NONE, PINNACLE, trackStage } from "../realm/tracks.js";
 import { ART_SIZES } from "./panorama-art.js";
 import { artSize, artSrc, customArt } from "./panorama-custom.js";
+import { getTerrain } from "../realm/terrains.js";
 
 /*
  * The settlement panorama: a far-off landscape view of a settlement, drawn as SVG from its tracks.
@@ -43,6 +44,9 @@ const TERRAIN = {
 /** Which background a hex's terrain gets. Kingmaker's terrain may be a key, a label or an object. */
 export function terrainKey(terrain) {
   const raw = terrain && typeof terrain === "object" ? terrain.id ?? terrain.value ?? terrain.label ?? terrain.name : terrain;
+  // A terrain on the map's list says which background it uses (the GM's own terrains choose one).
+  const known = typeof raw === "string" ? getTerrain(raw) : null;
+  if (known) return known.look;
   const t = String(raw ?? "").toLowerCase();
   if (t.includes("forest") || t.includes("wood") || t.includes("jungle")) return "forest";
   if (t.includes("mountain")) return "mountains";

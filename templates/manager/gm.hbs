@@ -42,6 +42,25 @@
       {{/if}}
       {{#if map.canUseKingmaker}}<li><button type="button" data-action="mapSource" data-source="kingmaker"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button><span class="hint">{{localize "UKM.Map.UseKingmakerHint"}}</span></li>{{/if}}
     </ul>
+    {{#if map.usingOurs}}
+      <details class="ukm-terrains">
+        <summary>{{localize "UKM.Map.Terrains.Head"}}</summary>
+        <p class="hint">{{localize "UKM.Map.Terrains.Hint"}}</p>
+        <p><button type="button" data-action="mapShowTerrain"><i class="fa-solid {{#if map.showTerrain}}fa-eye-slash{{else}}fa-eye{{/if}}"></i> {{#if map.showTerrain}}{{localize "UKM.Map.Terrains.Hide"}}{{else}}{{localize "UKM.Map.Terrains.Show"}}{{/if}}</button></p>
+        <ul class="ukm-terrain-list">
+          {{#each map.terrainList}}
+            <li>
+              <span class="ukm-swatch" style="background: {{color}}"></span>
+              <strong>{{label}}</strong>
+              <span class="hint">{{travelLabel}} · {{lookLabel}}{{#unless builtin}} · {{localize "UKM.Map.Terrains.Own"}}{{/unless}}</span>
+              <button type="button" data-action="terrainEdit" data-terrain="{{id}}" data-tooltip="{{localize "UKM.Map.Terrains.Edit"}}"><i class="fa-solid fa-pen"></i></button>
+              {{#if changed}}<button type="button" data-action="terrainRemove" data-terrain="{{id}}" data-tooltip="{{#if builtin}}{{localize "UKM.Map.Terrains.Reset"}}{{else}}{{localize "UKM.Map.Terrains.Remove"}}{{/if}}"><i class="fa-solid {{#if builtin}}fa-rotate-left{{else}}fa-trash{{/if}}"></i></button>{{/if}}
+            </li>
+          {{/each}}
+        </ul>
+        <p><button type="button" data-action="terrainEdit"><i class="fa-solid fa-plus"></i> {{localize "UKM.Map.Terrains.Add"}}</button></p>
+      </details>
+    {{/if}}
     {{#if map.free}}
       <div class="ukm-map-counts">
         <p class="hint">{{localize "UKM.Map.CountsHint"}}</p>

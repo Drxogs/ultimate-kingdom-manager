@@ -5,7 +5,8 @@ import { CAMP_COMMODITY, hasLand, landSummary } from "../integrations/map.js";
 import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable, mapSource, ourMapScene } from "../integrations/map.js";
 import { mapCounts } from "../integrations/nomap.js";
 import { BRUSHES, currentBrush, currentTerrain, pickBrush, pickTerrain } from "../integrations/map-border.js";
-import { mapReport, TERRAINS } from "../realm/hexmap-copy.js";
+import { mapReport } from "../realm/hexmap-copy.js";
+import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -130,7 +131,9 @@ function mapContext(realm) {
     kingmakerHere: usingOurs && copied && kingmakerMapAvailable(),
     brush: currentBrush(),
     brushes: Object.keys(BRUSHES).map((name) => ({ name, label: game.i18n.localize(`UKM.Map.Brush.${name}`), icon: BRUSH_ICONS[name], active: currentBrush() === name })),
-    terrains: TERRAINS.map((value) => ({ value, label: game.i18n.localize(`UKM.Map.Terrain.${value}`), selected: value === currentTerrain() })),
+    terrains: getTerrains(realm).map((t) => ({ value: t.id, label: t.label, selected: t.id === currentTerrain() })),
+    terrainList: getTerrains(realm).map((t) => ({ ...t, travelLabel: game.i18n.localize(`UKM.Map.Terrains.Travel.${t.travel}`), lookLabel: game.i18n.localize(`UKM.Map.Terrains.Look.${t.look}`) })),
+    showTerrain: realm.map?.showTerrain === true,
     status,
     counts: [
       { field: "size", value: counts.size },
@@ -300,7 +303,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapCopy: KingdomManager.#mapCopy,
       mapSource: KingdomManager.#mapSource,
       mapCounts: KingdomManager.#mapCounts,
-      mapBrush: (event, target) => pickBrush(target.dataset.brush)
+      mapBrush: (event, target) => pickBrush(target.dataset.brush),
+      terrainEdit: KingdomManager.#terrainEdit,
+      terrainRemove: (event, target) => sendRequest("gm", { op: "terrainRemove", id: target.dataset.terrain }),
+      mapShowTerrain: () => sendRequest("gm", { op: "mapShowTerrain", show: getRealm().map?.showTerrain !== true })
     }
   };
 
@@ -1608,6 +1614,36 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   /** 2.0 preview: which map the kingdom reads. */
   static async #mapSource(event, target) {
     await sendRequest("gm", { op: "mapSource", source: target.dataset.source });
+  }
+
+  /** Add a terrain (no id) or change one: name, map colour, travel and town-view background. */
+  static async #terrainEdit(event, target) {
+    const id = target.dataset.terrain ?? null;
+    const t = id ? getTerrains().find((x) => x.id === id) : { label: "", color: "#999999", travel: "open", look: "plains", builtin: false };
+    if (!t) return;
+    const L = (k) => game.i18n.localize(`UKM.Map.Terrains.${k}`);
+    const esc = Handlebars.escapeExpression;
+    const opts = (list, prefix, current) => list.map((v) => `<option value="${v}" ${v === current ? "selected" : ""}>${esc(L(`${prefix}.${v}`))}</option>`).join("");
+    const content = `<div class="ukm-terrain-form">
+      <div class="form-group"><label>${L("Name")}</label><input type="text" name="label" value="${esc(t.label)}" maxlength="40"></div>
+      <div class="form-group"><label>${L("Color")}</label><input type="color" name="color" value="${esc(t.color)}"></div>
+      <div class="form-group"><label>${L("TravelHead")}</label><select name="travel">${opts(TRAVEL, "Travel", t.travel)}</select></div>
+      <div class="form-group"><label>${L("LookHead")}</label><select name="look">${opts(LOOKS, "Look", t.look)}</select></div>
+      <p class="hint">${L("FormHint")}</p>
+    </div>`;
+    const data = await UkmDialog.prompt({
+      window: { title: L(id ? "EditTitle" : "AddTitle") },
+      content,
+      ok: {
+        label: L("Save"),
+        callback: (ev, button) => {
+          const f = button.form.elements;
+          return { id, label: f.label.value, color: f.color.value, travel: f.travel.value, look: f.look.value };
+        }
+      },
+      rejectClose: false
+    });
+    if (data) await sendRequest("gm", { op: "terrainSave", ...data });
   }
 
   /** Map-free mode: the GM's corrections to the kingdom's counts. */

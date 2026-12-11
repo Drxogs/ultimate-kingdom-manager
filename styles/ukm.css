@@ -900,3 +900,10 @@
 .ukm-sheet .ukm-turn-actions button { flex: 0 0 auto; width: auto; }
 .ukm-sheet .ukm-turn-submit { font-weight: 600; }
 .ukm-sheet .ukm-turn-submit i { color: #a98f39; }
+.ukm-sheet .ukm-terrains { margin: 0.4rem 0 0.75rem; }
+.ukm-sheet .ukm-terrains summary { cursor: pointer; font-weight: bold; }
+.ukm-sheet .ukm-terrain-list { list-style: none; margin: 0.3rem 0; padding: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.2rem 1rem; }
+.ukm-sheet .ukm-terrain-list li { display: flex; align-items: center; gap: 0.4rem; }
+.ukm-sheet .ukm-terrain-list .hint { flex: 1; font-size: 0.85em; }
+.ukm-sheet .ukm-terrain-list button { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; }
+.ukm-sheet .ukm-swatch { flex: none; width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.5); }

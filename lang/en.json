@@ -516,7 +516,8 @@
         "NoOurMap": "The kingdom has no map of its own yet: copy the Kingmaker map first.",
         "NotHexScene": "That scene doesn't have a hex grid.",
         "MapOtherScene": "The kingdom's map is already on another scene. Its hexes only fit that scene.",
-        "OffMap": "That hex isn't on the kingdom's map."
+        "OffMap": "That hex isn't on the kingdom's map.",
+        "TerrainName": "A new terrain needs a name."
       }
     },
     "Effect": {
@@ -1334,7 +1335,15 @@
         "swamp": "Swamp",
         "wetlands": "Wetlands",
         "lake": "Lake",
-        "desert": "Desert"
+        "desert": "Desert",
+        "ocean": "Ocean",
+        "coast": "Coast",
+        "tundra": "Tundra",
+        "badlands": "Badlands",
+        "jungle": "Jungle",
+        "glacier": "Glacier",
+        "volcanic": "Volcanic",
+        "urban": "Urban"
       },
       "Inspect": {
         "Title": "A hex on the kingdom's map",
@@ -1349,6 +1358,38 @@
         "commodity": "Commodity",
         "Save": "Save the hex",
         "settlement": "Settlement here"
+      },
+      "Terrains": {
+        "Head": "Terrains",
+        "Hint": "The terrains the Terrain brush and Inspect offer. Each has a colour for the map, a travel rating, and the town-view background a settlement on it gets. Add your own (modern, sci-fi, anything), or change a built-in one. Terrain has no rules of its own yet.",
+        "Show": "Show terrain colours on the map",
+        "Hide": "Hide terrain colours",
+        "Own": "yours",
+        "Edit": "Change",
+        "Remove": "Remove",
+        "Reset": "Put back as it shipped",
+        "Add": "Add a terrain",
+        "AddTitle": "A new terrain",
+        "EditTitle": "Change a terrain",
+        "Name": "Name",
+        "Color": "Map colour",
+        "TravelHead": "Travel",
+        "LookHead": "Town view",
+        "Save": "Save the terrain",
+        "FormHint": "Town view is the background a settlement on this terrain gets; anything that isn't forest, hills, mountains or swamp uses the plains one.",
+        "SavedLog": "The map has a terrain: {name}",
+        "Travel": {
+          "open": "Open",
+          "difficult": "Difficult",
+          "greater": "Greater difficult"
+        },
+        "Look": {
+          "plains": "Plains (generic)",
+          "forest": "Forest",
+          "hills": "Hills",
+          "mountains": "Mountains",
+          "swamp": "Swamp"
+        }
       }
     }
   }
