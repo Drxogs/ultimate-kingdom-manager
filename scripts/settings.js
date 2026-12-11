@@ -1,3 +1,4 @@
+import { EVENT_OVERRIDES } from "./content/event-overrides.js";
 import { MODULE_ID } from "./constants.js";
 import { SetupWizard } from "./apps/setup-wizard.js";
 import { ART_SETTINGS, scanCustomArt } from "./apps/panorama-custom.js";
@@ -156,6 +157,14 @@ export function registerSettings() {
     config: false,
     type: Array,
     default: [],
+    onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
+  });
+
+  // The GM's changes to the module's own events (GM tab → The module's events).
+  world(EVENT_OVERRIDES, {
+    config: false,
+    type: Object,
+    default: {},
     onChange: () => import("./apps/kingdom-manager.js").then((m) => m.KingdomManager.refresh?.())
   });
 

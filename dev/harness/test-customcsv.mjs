@@ -8,7 +8,7 @@ const examples = X.templateEvents();
 ok(examples.length === 2 && examples.every((e) => e.custom && e.name), "the template has two worked examples");
 const csv = X.toCsv(examples);
 ok(csv.charCodeAt(0) === 0xfeff && csv.includes("\r\n"), "template starts with Excel's UTF-8 marker and uses Windows line ends");
-ok(X.COLUMNS.length === 42 && csv.split("\r\n")[0].split(",").length === 42, "42 columns");
+ok(X.COLUMNS.length === 79 && csv.split("\r\n")[0].split(",").length === 79, "79 columns: the card, 17 per result, and Id");
 ok(csv.includes("Emissary") && csv.includes("Statecraft") && csv.includes("Hard") && csv.includes("The capital") && csv.includes("Sometimes"), "plain words, not codes");
 
 const back = X.readCsv(csv);

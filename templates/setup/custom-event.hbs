@@ -1,5 +1,5 @@
 <div class="ukm-setup-body ukm-custom-body">
-  <p class="hint">{{localize "UKM.Custom.Intro"}}</p>
+  <p class="hint">{{#if stock}}{{localize "UKM.Custom.StockIntro"}}{{else}}{{localize "UKM.Custom.Intro"}}{{/if}}</p>
 
   <section>
     <h3>{{localize "UKM.Custom.Section.Card"}}</h3>
@@ -86,7 +86,33 @@
               <input type="number" name="results.{{degree}}.ruinAmount" value="{{r.ruinAmount}}" step="1">
             </span>
           </label>
+          <label>{{localize "UKM.Custom.Field.ruin2"}}
+            <span class="ukm-custom-ruin">
+              <select name="results.{{degree}}.ruin2Type"><option value="">—</option>{{#each ruins2}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+              <input type="number" name="results.{{degree}}.ruin2Amount" value="{{r.ruin2Amount}}" step="1">
+            </span>
+          </label>
+          <label>{{localize "UKM.Custom.Field.bonus"}}
+            <span class="ukm-custom-ruin">
+              <input type="text" name="results.{{degree}}.bonus" value="{{r.bonus}}" placeholder="+2, -1">
+              <select name="results.{{degree}}.bonusTo"><option value="">—</option>{{#each bonusTos}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+              <input type="number" name="results.{{degree}}.bonusDays" value="{{r.bonusDays}}" min="1" max="365" step="1" placeholder="30" data-tooltip="{{localize "UKM.Custom.Field.days"}}">
+            </span>
+          </label>
+          <label>{{localize "UKM.Custom.Field.foodBill"}}
+            <span class="ukm-custom-ruin">
+              <input type="text" name="results.{{degree}}.foodBill" value="{{r.foodBill}}" placeholder="1, -1, 1d4">
+              <input type="number" name="results.{{degree}}.foodBillDays" value="{{r.foodBillDays}}" min="7" max="365" step="1" placeholder="30" data-tooltip="{{localize "UKM.Custom.Field.days"}}">
+            </span>
+          </label>
+          <label>{{localize "UKM.Custom.Field.goods"}}
+            <span class="ukm-custom-ruin">
+              <select name="results.{{degree}}.goodsKind"><option value="">—</option>{{#each goodsKinds}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+              <input type="text" name="results.{{degree}}.goods" value="{{r.goods}}" placeholder="2, 1d4">
+            </span>
+          </label>
         </div>
+        {{#if r.lockedText.length}}<p class="ukm-custom-locked"><i class="fa-solid fa-lock"></i> {{localize "UKM.Custom.Locked"}} {{#each r.lockedText}}<span>{{this}}</span>{{/each}}</p>{{/if}}
         <label class="ukm-custom-wide">{{localize "UKM.Custom.Field.story"}}<textarea name="results.{{degree}}.story" rows="2">{{r.story}}</textarea></label>
         <label class="ukm-custom-wide">{{localize "UKM.Custom.Field.gm"}}<input type="text" name="results.{{degree}}.gm" value="{{r.gm}}"></label>
       </fieldset>

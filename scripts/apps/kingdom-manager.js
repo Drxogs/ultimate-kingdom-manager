@@ -6,6 +6,7 @@ import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable
 import { mapCounts } from "../integrations/nomap.js";
 import { BRUSHES, currentBrush, currentTerrain, currentZone, pickBrush, pickTerrain, pickZone } from "../integrations/map-border.js";
 import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
+import { EVENT_OVERRIDES, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
 import { fogSettings } from "../integrations/map-fog.js";
@@ -34,7 +35,7 @@ import {
   trackBlockedBy,
   unknownMapSettlements
 } from "../realm/settlements.js";
-import { getEvents, getProject, getStoryEvents, storyChapter } from "../content/data.js";
+import { getEvents, getProject, getStockEvents, getStory, getStoryEvents, storyChapter } from "../content/data.js";
 import { adventurePage, openAdventurePage } from "../content/adventure-links.js";
 import { sendRequest } from "../realm/requests.js";
 import {
@@ -107,6 +108,13 @@ export function busyText(busy) {
 
 const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", zone: "fa-draw-polygon", reveal: "fa-eye", partly: "fa-eye-low-vision", hide: "fa-cloud", inspect: "fa-magnifying-glass" };
 const FOG_BRUSHES = ["reveal", "partly", "hide"];
+
+/** The module's events as the GM has them, ready for the sheet: placement as the form names it, and their stories. */
+function moduleEventsForSheet() {
+  return getEvents()
+    .filter((e) => !e.custom)
+    .map((e) => ({ ...e, placementKey: placementKeyOf(e.placement), stories: Object.fromEntries(["criticalSuccess", "success", "failure", "criticalFailure"].map((d) => [d, getStory(e.id, d) ?? ""])) }));
+}
 
 /** The GM tab's 2.0 map section: which map is in use, what it holds, and what the GM can do. */
 function mapContext(realm) {
@@ -252,6 +260,11 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       customDelete: KingdomManager.#customDelete,
       customTemplate: () => foundry.utils.saveDataToFile(toCsv(templateEvents()), "text/csv", "kingdom-events-template.csv"),
       customExport: () => foundry.utils.saveDataToFile(toCsv(getCustomEvents()), "text/csv", "kingdom-events.csv"),
+      moduleExport: () => foundry.utils.saveDataToFile(toCsv(moduleEventsForSheet()), "text/csv", "kingdom-module-events.csv"),
+      moduleEdit: (event, target) => new CustomEventForm({ stockId: target.dataset.eventId }).render(true),
+      moduleOff: KingdomManager.#moduleOff,
+      moduleReset: KingdomManager.#moduleReset,
+      moduleResetAll: KingdomManager.#moduleResetAll,
       customImport: KingdomManager.#customImport,
       customRemoveAll: KingdomManager.#customRemoveAll,
       customUndo: KingdomManager.#customUndo,
@@ -1446,6 +1459,25 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
           .map((e) => ({ id: e.id, name: e.name, hook: e.hook ?? "", gmNote: e.gmNote ?? "", heading: e.apHeading && adventurePage(e.apHeading) ? e.apHeading : null, done: done[e.id] != null, doneDate: done[e.id] != null ? formatDate(done[e.id]) : "" }))
           .filter((e) => !(e.done && readFold("story-hide-done")))
       },
+      moduleEvents: (() => {
+        const ov = getOverrides();
+        const merged = new Map(getEvents().map((e) => [e.id, e]));
+        return getStockEvents()
+          .map((stock) => {
+            const e = merged.get(stock.id) ?? stock;
+            return {
+              id: stock.id,
+              name: e.name,
+              was: e.name !== stock.name ? stock.name : "",
+              seatLabel: game.i18n.localize(`UKM.Seat.${e.seat}`),
+              weightLabel: e.weight ? game.i18n.localize(`UKM.Custom.Weight.${e.weight}`) : game.i18n.localize("UKM.Custom.Never"),
+              off: e.weight === 0,
+              changed: !!ov[stock.id]
+            };
+          })
+          .sort((a, b) => a.name.localeCompare(b.name));
+      })(),
+      moduleChanged: Object.keys(getOverrides()).length,
       customEvents: getCustomEvents().map((e) => ({
         id: e.id,
         name: e.name,
@@ -1516,9 +1548,23 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       input.click();
     });
     if (!file) return;
-    const { events, problems } = readCsv(await file.text());
+    const read = readCsv(await file.text());
     const L = (k, d) => (d ? game.i18n.format(`UKM.Custom.Csv.${k}`, d) : game.i18n.localize(`UKM.Custom.Csv.${k}`));
+    // Rows with the id of one of the module's events change that event; the rest are the GM's own.
+    const stockIds = new Set(getStockEvents().map((e) => e.id));
+    const stockRows = read.events.filter((e) => e.stockId && stockIds.has(e.stockId));
+    const events = read.events.filter((e) => !(e.stockId && stockIds.has(e.stockId))).map(({ stockId, ...e }) => e);
+    const problems = read.problems;
     const { added, replaced } = mergeImported(getCustomEvents(), events);
+    if (stockRows.length) {
+      const content = `<p>${L("StockReady", { n: stockRows.length, own: events.length })}</p>${problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : ""}<p class="hint">${L("StockNote")}</p>`;
+      const go = await UkmDialog.confirm({ window: { title: L("ImportTitle") }, content, yes: { label: L("ImportGo", { n: stockRows.length + events.length }) }, rejectClose: false });
+      if (!go) return;
+      await saveOverrides(Object.fromEntries(stockRows.map((e) => [e.stockId, overrideFromBuilt(e, e.placementKey)])));
+      if (events.length) await importCustomEvents(events);
+      ui.notifications.info(L("StockImported", { n: stockRows.length, own: events.length }));
+      return;
+    }
     const problemList = problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : "";
     if (!events.length) {
       await UkmDialog.prompt({ window: { title: L("ImportTitle") }, content: `<p>${L("NothingToImport")}</p>${problemList}`, rejectClose: false });
@@ -1534,6 +1580,33 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!yes) return;
     const result = await importCustomEvents(events);
     ui.notifications.info(L("Imported", { added: result.added, replaced: result.replaced }));
+  }
+
+  /** Turn one of the module's events off (never drawn) or back on. */
+  static async #moduleOff(event, target) {
+    const stock = getStockEvents().find((e) => e.id === target.dataset.eventId);
+    if (!stock) return;
+    const merged = getEvents().find((e) => e.id === stock.id);
+    await setEventOff(stock, merged?.weight !== 0);
+  }
+
+  /** Put one of the module's events back as it shipped. */
+  static async #moduleReset(event, target) {
+    const merged = getEvents().find((e) => e.id === target.dataset.eventId);
+    if (!merged) return;
+    const yes = await UkmDialog.confirm({
+      window: { title: game.i18n.localize("UKM.Custom.Module.Reset") },
+      content: `<p>${game.i18n.format("UKM.Custom.Module.ResetConfirm", { name: Handlebars.escapeExpression(merged.name) })}</p>`,
+      rejectClose: false
+    });
+    if (yes) await resetOverride(merged.id);
+  }
+
+  /** Put every module event back as it shipped (typed code: can't be undone). */
+  static async #moduleResetAll() {
+    const n = Object.keys(getOverrides()).length;
+    const ok = await confirmWithCode({ title: game.i18n.localize("UKM.Custom.Module.ResetAll"), content: `<p>${game.i18n.format("UKM.Custom.Module.ResetAllConfirm", { n })}</p>` });
+    if (ok) await game.settings.set(MODULE_ID, EVENT_OVERRIDES, {});
   }
 
   static async #customRemoveAll() {

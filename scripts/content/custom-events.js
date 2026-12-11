@@ -1,4 +1,4 @@
-import { KINGDOM_SKILLS, MODULE_ID, RUINS, SEATS } from "../constants.js";
+import { KINGDOM_SKILLS, MODULE_ID, REALM_STATS, RUINS, SEATS, STAT_ALIASES } from "../constants.js";
 
 /*
  * The GM's own kingdom events. They're kept in a world setting in the same shape as the module's events,
@@ -19,7 +19,13 @@ export const PLACEMENTS = {
   "hex-claimed": { type: "hex", rule: "claimed-outside-influence" },
   "hex-frontier": { type: "hex", rule: "unclaimed-adjacent" }
 };
-export const WEIGHTS = [0, 1, 2, 3, 5];
+export const WEIGHTS = [0, 1, 2, 3, 4, 5];
+/** What a bonus or penalty can be to: a realm stat (all its skills), one skill, or every event check. */
+export const BONUS_TARGETS = [...Object.keys(REALM_STATS), ...KINGDOM_SKILLS, "events"];
+/** Goods an event can hand over (sold at once for BP): food, luxuries, or building materials. */
+export const GOODS = ["food", "luxuries", "commodities"];
+/** Every field a result has in the form and the sheet, empty. */
+export const EMPTY_RESULT = { unrest: "", fame: "", bp: "", income: "", ruinType: "", ruinAmount: "", ruin2Type: "", ruin2Amount: "", bonus: "", bonusTo: "", bonusDays: "", foodBill: "", foodBillDays: "", goodsKind: "", goods: "", gm: "", story: "" };
 export const MODS = [-2, -1, 0, 1, 2, 3];
 const DICE = /^[+-]?\d*d\d+$/i;
 
@@ -71,8 +77,27 @@ export function buildCustomEvent(form, id = null) {
         else effects.push({ [key]: value });
       }
     }
-    const ruinAmount = Math.round(Number(r.ruinAmount) || 0);
-    if (RUINS.includes(r.ruinType) && ruinAmount) effects.push({ ruin: { [r.ruinType]: ruinAmount } });
+    // Ruin: up to two kinds, in one effect.
+    const ruin = {};
+    for (const [type, amt] of [[r.ruinType, r.ruinAmount], [r.ruin2Type, r.ruin2Amount]]) {
+      const n = Math.round(Number(amt) || 0);
+      if (RUINS.includes(type) && n) ruin[type] = (ruin[type] ?? 0) + n;
+    }
+    if (Object.keys(ruin).length) effects.push({ ruin });
+    // A bonus (or penalty) to a stat, a skill or every event check, for some days.
+    const bonus = Math.round(Number(r.bonus) || 0);
+    if (String(r.bonus ?? "").trim()) {
+      if (!bonus || Math.abs(bonus) > 5 || !BONUS_TARGETS.includes(r.bonusTo)) problems.push(`${degree}.bonus`);
+      else effects.push({ modifier: { type: "circumstance", value: bonus, selector: [r.bonusTo], days: Math.min(365, Math.max(1, Math.round(Number(r.bonusDays) || 30))) } });
+    }
+    // The settlements' food bill goes up (or down) for some days.
+    const bill = amount(r.foodBill);
+    if (bill === undefined) problems.push(`${degree}.foodBill`);
+    else if (bill !== null) effects.push({ consumption: bill, days: Math.min(365, Math.max(7, Math.round(Number(r.foodBillDays) || 30))) });
+    // Goods handed over, sold at once.
+    const goods = amount(r.goods);
+    if (goods === undefined || (goods !== null && !GOODS.includes(r.goodsKind))) problems.push(`${degree}.goods`);
+    else if (goods !== null) effects.push({ [r.goodsKind]: goods });
     const gm = String(r.gm ?? "").trim();
     if (gm) effects.push({ gm });
     outcomes[degree] = effects;
@@ -103,23 +128,75 @@ export function buildCustomEvent(form, id = null) {
   };
 }
 
+/**
+ * Split a result's effects into the ones the form and the sheet can show ("easy") and the rest ("locked":
+ * a stock event's special effects, kept as they are when it's edited). An effect is easy when it is exactly
+ * one of the shapes buildCustomEvent writes, and the only one of its kind in the result.
+ */
+export function splitEffects(effects) {
+  const easy = [];
+  const locked = [];
+  const seen = new Set();
+  const isAmount = (v) => typeof v === "number" || (typeof v === "string" && DICE.test(v));
+  const shape = (e) => {
+    const keys = Object.keys(e);
+    if (keys.length === 1 && ["unrest", "fame", "bp", "bpDice"].includes(keys[0]) && isAmount(e[keys[0]])) return keys[0];
+    if (keys.length === 1 && keys[0] === "gm" && typeof e.gm === "string") return "gm";
+    if (keys.length === 1 && keys[0] === "ruin" && e.ruin && Object.keys(e.ruin).length <= 2 && Object.entries(e.ruin).every(([t, n]) => RUINS.includes(t) && Number.isInteger(n))) return "ruin";
+    if (keys.length === 1 && keys[0] === "modifier") {
+      const m = e.modifier;
+      const sel = [m?.selector].flat();
+      if (m && ["circumstance", undefined].includes(m.type) && Number.isInteger(m.value) && sel.length === 1 && BONUS_TARGETS.concat(["loyalty", "stability"]).includes(sel[0])) return "modifier";
+    }
+    if (keys.every((k) => k === "consumption" || k === "days") && isAmount(e.consumption)) return "consumption";
+    if (keys.length === 1 && GOODS.includes(keys[0]) && isAmount(e[keys[0]])) return "goods";
+    return null;
+  };
+  for (const effect of effects ?? []) {
+    const s = effect && typeof effect === "object" ? shape(effect) : null;
+    if (s && !seen.has(s)) {
+      seen.add(s);
+      easy.push(effect);
+    } else locked.push(effect);
+  }
+  return { easy, locked };
+}
+
 /** The form's fields for an event (to edit it), or a blank form. */
 export function formFromEvent(event = null) {
   const results = {};
   for (const degree of DEGREES) {
-    const r = { unrest: "", fame: "", bp: "", income: "", ruinType: "", ruinAmount: "", gm: "", story: event?.stories?.[degree] ?? "" };
-    for (const effect of event?.outcomes?.[degree] ?? []) {
+    const r = { ...EMPTY_RESULT, story: event?.stories?.[degree] ?? "" };
+    const { easy, locked } = splitEffects(event?.outcomes?.[degree] ?? []);
+    for (const effect of easy) {
       if ("unrest" in effect) r.unrest = String(effect.unrest);
       if ("fame" in effect) r.fame = String(effect.fame);
       if ("bp" in effect) r.bp = String(effect.bp);
       if ("bpDice" in effect) r.income = String(effect.bpDice);
       if ("gm" in effect) r.gm = effect.gm;
       if (effect.ruin) {
-        const [type, n] = Object.entries(effect.ruin)[0] ?? [];
-        r.ruinType = type ?? "";
-        r.ruinAmount = n ?? "";
+        const [[t1, n1] = [], [t2, n2] = []] = Object.entries(effect.ruin);
+        r.ruinType = t1 ?? "";
+        r.ruinAmount = n1 ?? "";
+        r.ruin2Type = t2 ?? "";
+        r.ruin2Amount = n2 ?? "";
+      }
+      if (effect.modifier) {
+        r.bonus = String(effect.modifier.value);
+        const to = [effect.modifier.selector].flat()[0] ?? "";
+        r.bonusTo = STAT_ALIASES[to] ?? to;
+        r.bonusDays = String(effect.modifier.days ?? 30);
+      }
+      if ("consumption" in effect) {
+        r.foodBill = String(effect.consumption);
+        r.foodBillDays = String(effect.days ?? 30);
+      }
+      for (const g of GOODS) if (g in effect) {
+        r.goodsKind = g;
+        r.goods = String(effect[g]);
       }
     }
+    r.locked = locked;
     results[degree] = r;
   }
   return {

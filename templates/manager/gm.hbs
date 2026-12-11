@@ -190,4 +190,32 @@
         <span class="hint">{{customBackup.hint}}</span>
       </div>
     {{/if}}
+
+    <header class="ukm-major">{{localize "UKM.Custom.Module.Head"}}</header>
+    <p class="hint">{{localize "UKM.Custom.Module.Hint"}}</p>
+    <details class="ukm-terrains" data-keep-open="module-events">
+      <summary>{{localize "UKM.Custom.Module.List" n=moduleEvents.length changed=moduleChanged}}</summary>
+      <ul class="ukm-gm-story ukm-gm-custom ukm-module-events">
+        {{#each moduleEvents}}
+          <li class="{{#if off}}ukm-off{{/if}}">
+            <div class="ukm-gm-story-text">
+              <strong>{{name}}</strong>{{#if changed}} <span class="ukm-tag">{{localize "UKM.Custom.Module.Changed"}}</span>{{/if}}{{#if off}} <span class="ukm-tag">{{localize "UKM.Custom.Module.Off"}}</span>{{/if}}
+              <span class="hint">{{seatLabel}} · {{weightLabel}}{{#if was}} · {{localize "UKM.Custom.Module.Was" name=was}}{{/if}}</span>
+            </div>
+            <div class="ukm-gm-story-buttons">
+              <span class="ukm-gm-custom-row">
+                <button type="button" data-action="moduleEdit" data-event-id="{{id}}"><i class="fa-solid fa-pen"></i> {{localize "UKM.Custom.Edit"}}</button>
+                <button type="button" data-action="moduleOff" data-event-id="{{id}}" data-tooltip="{{#if off}}{{localize "UKM.Custom.Module.TurnOn"}}{{else}}{{localize "UKM.Custom.Module.TurnOff"}}{{/if}}"><i class="fa-solid {{#if off}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></button>
+                {{#if changed}}<button type="button" data-action="moduleReset" data-event-id="{{id}}" data-tooltip="{{localize "UKM.Custom.Module.Reset"}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+              </span>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </details>
+    <div class="ukm-gm-custom-tools">
+      <button type="button" data-action="moduleExport" data-tooltip="{{localize "UKM.Custom.Module.ExportHint"}}"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Custom.Module.Export"}}</button>
+      <button type="button" data-action="customImport" data-tooltip="{{localize "UKM.Custom.Module.ImportHint"}}"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Custom.Csv.Import"}}</button>
+      {{#if moduleChanged}}<button type="button" data-action="moduleResetAll"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Custom.Module.ResetAll"}}</button>{{/if}}
+    </div>
 </section>

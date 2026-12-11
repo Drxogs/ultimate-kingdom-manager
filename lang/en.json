@@ -1148,7 +1148,8 @@
         "1": "Rarely",
         "2": "Sometimes",
         "3": "Often",
-        "5": "Very often"
+        "5": "Very often",
+        "4": "More often"
       },
       "Place": {
         "kingdom": "The whole realm",
@@ -1157,7 +1158,8 @@
         "settlement-smallest": "The smallest settlement",
         "settlement-capital": "The capital",
         "hex-claimed": "A claimed hex out in the countryside",
-        "hex-frontier": "An unclaimed hex on the border"
+        "hex-frontier": "An unclaimed hex on the border",
+        "stock": "As built in"
       },
       "Field": {
         "Name": "Name",
@@ -1176,7 +1178,13 @@
         "ruin": "Ruin",
         "gm": "Note for the GM",
         "story": "What happened (chat)",
-        "Empty": "the file is empty"
+        "Empty": "the file is empty",
+        "ruin2": "Second Ruin",
+        "bonus": "Bonus or penalty (to, days)",
+        "foodBill": "Food bill change (days)",
+        "goods": "Goods (sold at once)",
+        "days": "Days",
+        "goodsKind": "Goods kind"
       },
       "Hint": {
         "Name": "The card's title, as players see it on the desk and in chat.",
@@ -1236,7 +1244,36 @@
         "UndoImportHint": "Puts your events back as they were before importing {n} on {when} ({back} events).",
         "UndoRemove": "Undo Remove all",
         "UndoRemoveHint": "Brings back the {n} events removed on {when}.",
-        "Undone": "Your events are back as they were."
+        "Undone": "Your events are back as they were.",
+        "StockReady": "The sheet changes {n} of the module's events and has {own} events of your own.",
+        "StockNote": "Changed events keep anything the sheet can't hold (escalation, choices and the like). Each one can be put back as it shipped from the list.",
+        "StockImported": "Changed {n} of the module's events and imported {own} of your own."
+      },
+      "EveryCheck": "Every event check",
+      "Locked": "Also does (built in, kept as it is):",
+      "Goods": {
+        "food": "Food",
+        "luxuries": "Luxuries",
+        "commodities": "Building materials"
+      },
+      "StockTitle": "Change one of the module's events",
+      "StockIntro": "One of the module's own events. Change anything here: your version is used from now on, and the module's version is kept, so you can put it back. Effects the form can't show (marked with a lock) are kept as they are.",
+      "Module": {
+        "Head": "The module's events",
+        "Hint": "The kingdom events that come with the module. Change any of them (rename, reword, other skills, other results), turn them off, or put them back as they shipped. Export them to a spreadsheet, edit there, and import the sheet again: rows keep their Id, so each one changes its own event. Your changes are kept apart from the module, so updates don't wipe them.",
+        "List": "{n} events ({changed} changed)",
+        "Changed": "changed",
+        "Off": "off",
+        "Was": "was {name}",
+        "TurnOff": "Turn off (never drawn; you can still put it on a desk)",
+        "TurnOn": "Turn back on",
+        "Reset": "Put back as it shipped",
+        "ResetConfirm": "Put {name} back as it shipped? Your changes to it are thrown away.",
+        "ResetAll": "Put them all back",
+        "ResetAllConfirm": "Put all {n} changed events back as they shipped? Every change you made to the module's events is thrown away.",
+        "Export": "Export the module's events",
+        "ExportHint": "A spreadsheet of the module's events, with your changes. Edit it and import it with Import a sheet.",
+        "ImportHint": "Import a sheet: rows with an Id change that module event; rows without one are events of your own."
       }
     },
     "Month": {

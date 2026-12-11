@@ -908,3 +908,6 @@
 .ukm-sheet .ukm-terrain-list button { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; }
 .ukm-sheet .ukm-swatch { flex: none; width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.5); }
 .ukm-dialog input[name="ukmSafetyCode"] { width: 8rem; text-transform: uppercase; letter-spacing: 0.25em; font-weight: bold; }
+.ukm-sheet .ukm-module-events li.ukm-off { opacity: 0.6; }
+.ukm-custom-locked { font-size: 0.85em; margin: 0.3rem 0 0; color: #5a4a35; }
+.ukm-custom-locked span { display: inline-block; margin: 0 0.3rem 0.15rem 0; padding: 0 0.35rem; border-radius: 3px; background: rgba(90, 74, 53, 0.12); }

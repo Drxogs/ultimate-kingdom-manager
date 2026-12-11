@@ -1,3 +1,4 @@
+import { applyOverride, getOverrides, overrideStory } from "./event-overrides.js";
 import { MODULE_ID, SEATS } from "../constants.js";
 import { getCustomEvents } from "./custom-events.js";
 
@@ -44,7 +45,13 @@ export function getServices() {
 
 /** The monthly deck: the module's events and the GM's own (see custom-events.js). */
 export function getEvents() {
-  return [...(cache.events?.events ?? []), ...getCustomEvents()];
+  const overrides = getOverrides();
+  return [...(cache.events?.events ?? []).map((e) => applyOverride(e, overrides[e.id])), ...getCustomEvents()];
+}
+
+/** The module's own events as they shipped, without the GM's changes. */
+export function getStockEvents() {
+  return cache.events?.events ?? [];
 }
 
 /**
@@ -54,6 +61,8 @@ export function getEvents() {
 export function getStory(eventId, degreeName, tier = null) {
   const custom = getCustomEvents().find((e) => e.id === eventId);
   if (custom) return custom.stories?.[degreeName] ?? null;
+  const mine = overrideStory(eventId, degreeName);
+  if (mine) return mine;
   const stories = cache.stories?.stories ?? {};
   const id = abilityId(eventId);
   const entry = stories[id];

@@ -1,5 +1,5 @@
 import { KINGDOM_SKILLS, RUINS, SEATS } from "../constants.js";
-import { DEGREES, MODS, PLACEMENTS, WEIGHTS, buildCustomEvent, formFromEvent } from "./custom-events.js";
+import { BONUS_TARGETS, DEGREES, MODS, PLACEMENTS, WEIGHTS, buildCustomEvent, formFromEvent } from "./custom-events.js";
 
 /*
  * Custom kingdom events as a spreadsheet (CSV): one row per event, one column per field of the form.
@@ -15,6 +15,15 @@ const RESULT_FIELDS = [
   ["income", "Income"],
   ["ruinType", "Ruin type"],
   ["ruinAmount", "Ruin"],
+  ["ruin2Type", "Ruin 2 type"],
+  ["ruin2Amount", "Ruin 2"],
+  ["bonus", "Bonus"],
+  ["bonusTo", "Bonus to"],
+  ["bonusDays", "Bonus days"],
+  ["foodBill", "Food bill"],
+  ["foodBillDays", "Food bill days"],
+  ["goodsKind", "Goods kind"],
+  ["goods", "Goods"],
   ["story", "What happened"],
   ["gm", "GM note"]
 ];
@@ -34,13 +43,19 @@ const CARD_FIELDS = [
 /** Every column: its heading and where it goes in the form. */
 export const COLUMNS = [
   ...CARD_FIELDS.map(([key, head]) => ({ head, key })),
-  ...DEGREES.flatMap((degree) => RESULT_FIELDS.map(([field, head]) => ({ head: `${DEGREE_HEAD[degree]}: ${head}`, degree, field })))
+  ...DEGREES.flatMap((degree) => RESULT_FIELDS.map(([field, head]) => ({ head: `${DEGREE_HEAD[degree]}: ${head}`, degree, field }))),
+  // Last, so sheets made before it still read: which module event a row changes (empty for the GM's own).
+  { head: "Id", key: "id" }
 ];
+
+const GOODS_WORDS = { food: "food", luxuries: "luxuries", luxury: "luxuries", "building materials": "commodities", materials: "commodities", commodities: "commodities" };
+const GOODS_OUT = { food: "Food", luxuries: "Luxuries", commodities: "Building materials" };
+const BONUS_WORDS = { "every event check": "events", "every check": "events", events: "events", loyalty: "relations", stability: "community" };
 
 const DIFFICULTY_WORDS = { "very easy": -2, easy: -1, even: 0, "even odds": 0, hard: 1, "very hard": 2 };
 const DIFFICULTY_OUT = { [-2]: "Very easy", [-1]: "Easy", 0: "Even odds", 1: "Hard", 2: "Very hard", 3: "3" };
-const WEIGHT_WORDS = { never: 0, rarely: 1, rare: 1, sometimes: 2, often: 3, "very often": 5 };
-const WEIGHT_OUT = { 0: "Never", 1: "Rarely", 2: "Sometimes", 3: "Often", 5: "Very often" };
+const WEIGHT_WORDS = { never: 0, rarely: 1, rare: 1, sometimes: 2, often: 3, "more often": 4, "very often": 5 };
+const WEIGHT_OUT = { 0: "Never", 1: "Rarely", 2: "Sometimes", 3: "Often", 4: "More often", 5: "Very often" };
 const PLACE_WORDS = {
   "the whole realm": "kingdom", realm: "kingdom", kingdom: "kingdom", "whole realm": "kingdom",
   "a settlement, picked at random": "settlement-random", "random settlement": "settlement-random", "a settlement": "settlement-random", settlement: "settlement-random",
@@ -48,11 +63,12 @@ const PLACE_WORDS = {
   "the smallest settlement": "settlement-smallest", "smallest settlement": "settlement-smallest", smallest: "settlement-smallest",
   "the capital": "settlement-capital", capital: "settlement-capital",
   "a claimed hex out in the countryside": "hex-claimed", "a claimed hex": "hex-claimed", "claimed hex": "hex-claimed", hex: "hex-claimed", countryside: "hex-claimed",
-  "an unclaimed hex on the border": "hex-frontier", "unclaimed hex": "hex-frontier", border: "hex-frontier", frontier: "hex-frontier"
+  "an unclaimed hex on the border": "hex-frontier", "unclaimed hex": "hex-frontier", border: "hex-frontier", frontier: "hex-frontier",
+  "as built in": "stock", stock: "stock"
 };
 const PLACE_OUT = {
   kingdom: "The whole realm", "settlement-random": "A settlement", "settlement-largest": "The largest settlement",
-  "settlement-smallest": "The smallest settlement", "settlement-capital": "The capital", "hex-claimed": "A claimed hex", "hex-frontier": "An unclaimed hex on the border"
+  "settlement-smallest": "The smallest settlement", "settlement-capital": "The capital", "hex-claimed": "A claimed hex", "hex-frontier": "An unclaimed hex on the border", stock: "As built in"
 };
 const norm = (v) => String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 const title = (id) => id.charAt(0).toUpperCase() + id.slice(1);
@@ -115,7 +131,9 @@ export function toCsv(events) {
     const cells = COLUMNS.map((c) => {
       if (c.degree) {
         const value = form.results[c.degree][c.field];
-        return c.field === "ruinType" && value ? title(value) : value;
+        if ((c.field === "ruinType" || c.field === "ruin2Type" || c.field === "bonusTo") && value) return value === "events" ? "Every event check" : title(value);
+        if (c.field === "goodsKind" && value) return GOODS_OUT[value] ?? value;
+        return value;
       }
       const value = form[c.key];
       if (c.key === "kind") return title(value);
@@ -123,6 +141,7 @@ export function toCsv(events) {
       if (c.key === "mod") return DIFFICULTY_OUT[value] ?? value;
       if (c.key === "weight") return WEIGHT_OUT[value] ?? value;
       if (c.key === "placement") return PLACE_OUT[value] ?? value;
+      if (c.key === "id") return event.custom ? "" : event.id;
       return value;
     });
     lines.push(cells.map(quote).join(","));
@@ -150,10 +169,18 @@ export function readCsv(text) {
     COLUMNS.forEach((c, n) => {
       const raw = cell(n);
       if (c.degree) {
-        if (c.field === "ruinType") {
+        if (c.field === "ruinType" || c.field === "ruin2Type") {
           const ruin = fromList(raw, RUINS);
-          if (ruin === null) what.push(`${c.degree}.ruin`);
-          else form.results[c.degree].ruinType = ruin;
+          if (ruin === null) what.push(`${c.degree}.${c.field === "ruinType" ? "ruin" : "ruin2"}`);
+          else form.results[c.degree][c.field] = ruin;
+        } else if (c.field === "bonusTo") {
+          const to = BONUS_WORDS[norm(raw)] ?? fromList(raw, BONUS_TARGETS);
+          if (to === null) what.push(`${c.degree}.bonus`);
+          else form.results[c.degree].bonusTo = to;
+        } else if (c.field === "goodsKind") {
+          const kind = raw ? GOODS_WORDS[norm(raw)] ?? null : "";
+          if (kind === null) what.push(`${c.degree}.goods`);
+          else form.results[c.degree].goodsKind = kind;
         } else form.results[c.degree][c.field] = raw;
         return;
       }
@@ -207,7 +234,7 @@ export function readCsv(text) {
     const built = buildCustomEvent(form);
     if (!built.ok) what.push(...built.problems);
     if (what.length) problems.push({ row: rowNumber, name: form.name, what: [...new Set(what)] });
-    else events.push(built.event);
+    else events.push(form.id ? { ...built.event, stockId: form.id, placementKey: form.placement === "stock" ? "stock" : built.event.placementKey } : built.event);
   });
   return { events, problems };
 }
