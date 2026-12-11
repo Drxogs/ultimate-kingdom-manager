@@ -356,6 +356,7 @@ export function exportOurMap(realm = getRealm()) {
     scene: scene ? { name: scene.name, gridType: scene.grid?.type ?? null, gridSize: scene.grid?.size ?? null, width: scene.width ?? null, height: scene.height ?? null } : null,
     zones: strip(map.zones),
     terrains: strip(map.terrains),
+    fortified: [...(realm?.fortified ?? [])].map(String).filter((k) => hexes[k]),
     hexes
   };
 }
@@ -398,7 +399,7 @@ export async function loadOurMap({ data, claims = true }) {
       hexes: replaceAll(old.hexes, hexes),
       terrains: { ...(old.terrains ?? {}), ...(data.terrains ?? {}) }
     };
-    if (!claims) r.fortified = [];
+    r.fortified = claims ? [...new Set((data.fortified ?? []).map(String).filter((k) => /^\d+$/.test(k)))] : [];
     addLog(r, { type: "map-loaded", text: game.i18n.format("UKM.Map.File.LoadedLog", { n: Object.keys(hexes).length }) });
   });
   Hooks.callAll(MAP_CHANGED);

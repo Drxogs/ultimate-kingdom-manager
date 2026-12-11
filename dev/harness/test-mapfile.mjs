@@ -51,3 +51,13 @@ if (kmHex) kmHex.claimed = false;
 await H.copyFromKingmaker();
 ok(!getRealm().map.hexes["1002"].notes, "copying again clears a field Kingmaker doesn't have (our notes)");
 ok(!kmHex || !M.getAllHexStates().find((h) => h.key === "1001")?.claimed, "and a hex unclaimed in Kingmaker is unclaimed in the copy");
+
+// Fortifications travel with the file's claims.
+await H.copyFromKingmaker();
+await H.editHexes({ keys: ["1004"], changes: { fortified: true } });
+const withFort = JSON.parse(JSON.stringify(H.exportOurMap()));
+ok(withFort.fortified.includes("1004"), "the file keeps which hexes are fortified");
+await H.loadOurMap({ data: withFort, claims: false });
+ok(!(getRealm().fortified ?? []).length, "loading without claims leaves no forts");
+await H.loadOurMap({ data: withFort, claims: true });
+ok((getRealm().fortified ?? []).includes("1004"), "loading with claims puts them back");
