@@ -45,7 +45,7 @@
       {{#if map.canUseKingmaker}}<li><button type="button" data-action="mapSource" data-source="kingmaker"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button><span class="hint">{{localize "UKM.Map.UseKingmakerHint"}}</span></li>{{/if}}
     </ul>
     {{#if map.usingOurs}}
-      <details class="ukm-terrains">
+      <details class="ukm-terrains" data-keep-open="zones">
         <summary>{{localize "UKM.Map.Zones.Head"}}</summary>
         <p class="hint">{{localize "UKM.Map.Zones.Hint"}}</p>
         <p><button type="button" data-action="mapShowZones"><i class="fa-solid {{#if map.showZones}}fa-eye-slash{{else}}fa-eye{{/if}}"></i> {{#if map.showZones}}{{localize "UKM.Map.Zones.Hide"}}{{else}}{{localize "UKM.Map.Zones.Show"}}{{/if}}</button></p>
@@ -64,7 +64,7 @@
         </ul>
         <p><button type="button" data-action="zoneEdit"><i class="fa-solid fa-plus"></i> {{localize "UKM.Map.Zones.Add"}}</button></p>
       </details>
-      <details class="ukm-terrains">
+      <details class="ukm-terrains" data-keep-open="terrains">
         <summary>{{localize "UKM.Map.Terrains.Head"}}</summary>
         <p class="hint">{{localize "UKM.Map.Terrains.Hint"}}</p>
         <p><button type="button" data-action="mapShowTerrain"><i class="fa-solid {{#if map.showTerrain}}fa-eye-slash{{else}}fa-eye{{/if}}"></i> {{#if map.showTerrain}}{{localize "UKM.Map.Terrains.Hide"}}{{else}}{{localize "UKM.Map.Terrains.Show"}}{{/if}}</button></p>

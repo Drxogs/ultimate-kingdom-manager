@@ -528,6 +528,11 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     });
     // GM tab: the terrain the terrain brush paints.
     this.element.querySelector("select[name=ukm-map-terrain]")?.addEventListener("change", (ev) => pickTerrain(ev.target.value));
+    // Folding sections stay as the GM left them when the window redraws after a change.
+    for (const el of this.element.querySelectorAll("details[data-keep-open]")) {
+      el.open = KingdomManager.#openSections.has(el.dataset.keepOpen);
+      el.addEventListener("toggle", () => (el.open ? KingdomManager.#openSections.add(el.dataset.keepOpen) : KingdomManager.#openSections.delete(el.dataset.keepOpen)));
+    }
     this.element.querySelector("select[name=ukm-map-zone]")?.addEventListener("change", (ev) => pickZone(ev.target.value));
     // GM tab: picking a chapter shows its story events.
     this.element.querySelector("select[name=ukm-story-chapter]")?.addEventListener("change", async (ev) => {
@@ -1666,6 +1671,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     const result = await sendRequest("gm", { op: "mapLoad", data, claims: go.claims });
     if (result?.ok) ui.notifications.info(L("Loaded", { n: result.hexes }));
   }
+
+  /** Which folding sections (data-keep-open) the GM has open, kept across redraws. */
+  static #openSections = new Set();
 
   /** Add a zone (no id) or change one: name, level and colour. */
   static async #zoneEdit(event, target) {
