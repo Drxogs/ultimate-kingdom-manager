@@ -8,6 +8,7 @@ import { BRUSHES, currentBrush, currentTerrain, currentZone, pickBrush, pickTerr
 import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
+import { fogSettings } from "../integrations/map-fog.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -55,7 +56,7 @@ import { getSetting, setSetting, SETTINGS } from "../settings.js";
 import { SetupWizard } from "./setup-wizard.js";
 import { StoryImportApp } from "./story-import-app.js";
 import { MidCampaignApp } from "./midcampaign-app.js";
-import { UkmDialog } from "./dialog.js";
+import { confirmWithCode, UkmDialog } from "./dialog.js";
 import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
 import { afterTurn, canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
@@ -104,7 +105,8 @@ export function busyText(busy) {
   return left ? game.i18n.format("UKM.Card.BusyFor", { card: busy.name, days: left }) : game.i18n.format("UKM.Card.BusyWith", { card: busy.name });
 }
 
-const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", zone: "fa-draw-polygon", inspect: "fa-magnifying-glass" };
+const BRUSH_ICONS = { claim: "fa-flag", unclaim: "fa-flag-checkered", road: "fa-road", noroad: "fa-road-barrier", farm: "fa-wheat-awn", nofarm: "fa-ban", terrain: "fa-mountain-sun", zone: "fa-draw-polygon", reveal: "fa-eye", partly: "fa-eye-low-vision", hide: "fa-cloud", inspect: "fa-magnifying-glass" };
+const FOG_BRUSHES = ["reveal", "partly", "hide"];
 
 /** The GM tab's 2.0 map section: which map is in use, what it holds, and what the GM can do. */
 function mapContext(realm) {
@@ -131,13 +133,14 @@ function mapContext(realm) {
     canUseKingmaker: source !== "kingmaker",
     kingmakerHere: usingOurs && copied && kingmakerMapAvailable(),
     brush: currentBrush(),
-    brushes: Object.keys(BRUSHES).map((name) => ({ name, label: game.i18n.localize(`UKM.Map.Brush.${name}`), icon: BRUSH_ICONS[name], active: currentBrush() === name })),
+    brushes: Object.keys(BRUSHES).filter((name) => fogSettings(realm).on || !FOG_BRUSHES.includes(name)).map((name) => ({ name, label: game.i18n.localize(`UKM.Map.Brush.${name}`), icon: BRUSH_ICONS[name], active: currentBrush() === name })),
     terrains: getTerrains(realm).map((t) => ({ value: t.id, label: t.label, selected: t.id === currentTerrain() })),
     terrainList: getTerrains(realm).map((t) => ({ ...t, travelLabel: game.i18n.localize(`UKM.Map.Terrains.Travel.${t.travel}`), lookLabel: game.i18n.localize(`UKM.Map.Terrains.Look.${t.look}`) })),
     showTerrain: realm.map?.showTerrain === true,
     zoneList: listZones(realm),
     zoneChoices: listZones(realm).map((z) => ({ value: z.id, label: `${z.label} (${z.level})`, selected: z.id === currentZone() })),
     showZones: realm.map?.showZones === true,
+    fog: { ...fogSettings(realm), startsRevealed: fogSettings(realm).start === "revealed", gmPct: Math.round(fogSettings(realm).gm * 100), partialPct: Math.round(fogSettings(realm).partial * 100) },
     status,
     counts: [
       { field: "size", value: counts.size },
@@ -312,6 +315,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       terrainRemove: (event, target) => sendRequest("gm", { op: "terrainRemove", id: target.dataset.terrain }),
       mapShowTerrain: () => sendRequest("gm", { op: "mapShowTerrain", show: getRealm().map?.showTerrain !== true }),
       mapShowZones: () => sendRequest("gm", { op: "mapShowZones", show: getRealm().map?.showZones !== true }),
+      mapFogToggle: () => sendRequest("gm", { op: "mapFog", fog: { on: !fogSettings().on } }),
+      mapFogSave: KingdomManager.#mapFogSave,
+      mapFogReset: KingdomManager.#mapFogReset,
       zoneEdit: KingdomManager.#zoneEdit,
       mapSaveFile: () => {
         const name = (ourMapScene()?.name ?? "kingdom-map").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -1619,11 +1625,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #mapCopy() {
     const realm = getRealm();
     if (Object.values(realm.map?.hexes ?? {}).some(Boolean)) {
-      const ok = await UkmDialog.confirm({
-        window: { title: game.i18n.localize("UKM.Map.Copy") },
-        content: `<p>${game.i18n.localize("UKM.Map.CopyAgain")}</p>`,
-        rejectClose: false
-      });
+      const ok = await confirmWithCode({ title: game.i18n.localize("UKM.Map.Copy"), content: `<p>${game.i18n.localize("UKM.Map.CopyAgain")}</p>` });
       if (!ok) return;
     }
     await sendRequest("gm", { op: "mapCopy" });
@@ -1661,15 +1663,25 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       ${check.differs ? `<p class="ukm-warning">${L("GridDiffers", { name: Handlebars.escapeExpression(data.scene?.name ?? "?") })}</p>` : ""}
       <p>${L("Replaces")}</p>
       ${check.claimed ? `<label class="ukm-hex-box"><input type="checkbox" name="claims" checked> ${L("Claims")}</label>` : ""}`;
-    const go = await UkmDialog.prompt({
-      window: { title: L("LoadTitle") },
-      content,
-      ok: { label: L("Load"), callback: (ev, button) => ({ claims: button.form.elements.claims?.checked ?? true }) },
-      rejectClose: false
-    });
+    const go = await confirmWithCode({ title: L("LoadTitle"), content, okLabel: L("Load") });
     if (!go) return;
-    const result = await sendRequest("gm", { op: "mapLoad", data, claims: go.claims });
+    const result = await sendRequest("gm", { op: "mapLoad", data, claims: go.claims ?? true });
     if (result?.ok) ui.notifications.info(L("Loaded", { n: result.hexes }));
+  }
+
+  /** The fog's colour and opacities, from the Fog section's boxes. */
+  static async #mapFogSave(event, target) {
+    const box = target.closest(".ukm-fog");
+    const v = (name) => box?.querySelector(`[name=${name}]`)?.value;
+    await sendRequest("gm", { op: "mapFog", fog: { color: v("fogColor"), gm: Number(v("fogGm")) / 100, partial: Number(v("fogPartial")) / 100 } });
+  }
+
+  /** Reveal or hide the whole map, after the typed safety code. */
+  static async #mapFogReset(event, target) {
+    const start = target.dataset.start === "revealed" ? "revealed" : "hidden";
+    const L = (k) => game.i18n.localize(`UKM.Map.Fog.${k}`);
+    const ok = await confirmWithCode({ title: L(start === "revealed" ? "RevealAll" : "HideAll"), content: `<p>${L(start === "revealed" ? "RevealAllText" : "HideAllText")}</p>` });
+    if (ok) await sendRequest("gm", { op: "mapFogReset", start });
   }
 
   /** Which folding sections (data-keep-open) the GM has open, kept across redraws. */

@@ -30,7 +30,7 @@ ok(M.summarizeRealm().settlements >= 1, "the kingdom still counts the settlement
 
 await H.editHexes({ keys: ["1002"], changes: { features: "landmark: Old Beacon", notes: "", travel: "", exploration: 0, cleared: false } });
 ok(!types().includes("lair") && types().includes("landmark"), "taking a line out removes that feature");
-ok(hex().notes === null && hex().travel === null && hex().exploration === null && hex().cleared === null, "and empty fields are cleared");
+ok(hex().notes === null && hex().travel === null && hex().exploration === 0 && hex().cleared === null, "and empty fields are cleared (\"not explored\" is kept as 0)");
 await H.editHexes({ keys: ["1002"], changes: { travel: "warp speed" } });
 ok(hex().travel === null, "a travel rating that isn't one of ours isn't saved");
 env.advance(0);

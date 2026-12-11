@@ -252,6 +252,9 @@ export const BRUSHES = {
   nofarm: { farmland: false },
   terrain: null,
   zone: null,
+  reveal: { exploration: 2 },
+  partly: { exploration: 1 },
+  hide: { exploration: 0 },
   inspect: null
 };
 
@@ -279,7 +282,7 @@ function changesFor(name) {
 }
 
 /** Brush colours for the highlight under the pointer and the hexes in a stroke. */
-const BRUSH_COLOR = { claim: 0xc9a24a, unclaim: 0xb33a3a, road: 0x8a5a2b, noroad: 0x777777, farm: 0x7fa83a, nofarm: 0x777777, terrain: 0x3a7fb3, zone: 0x9e5ecf, inspect: 0xffffff };
+const BRUSH_COLOR = { claim: 0xc9a24a, unclaim: 0xb33a3a, road: 0x8a5a2b, noroad: 0x777777, farm: 0x7fa83a, nofarm: 0x777777, terrain: 0x3a7fb3, zone: 0x9e5ecf, reveal: 0xeeeeee, partly: 0x999999, hide: 0x222222, inspect: 0xffffff };
 
 /**
  * While a brush is in hand, a see-through pad over the map takes the GM's left clicks and drags, so Foundry

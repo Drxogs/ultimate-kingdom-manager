@@ -266,7 +266,8 @@ export function applyHexChanges(hex, changes) {
   if ("camp" in changes) out.camp = CAMPS.includes(changes.camp) ? changes.camp : null;
   if ("commodity" in changes) out.commodity = COMMODITIES.includes(changes.commodity) ? changes.commodity : null;
   if ("travel" in changes) out.travel = TRAVEL.includes(changes.travel) ? changes.travel : null;
-  if ("exploration" in changes) out.exploration = [1, 2].includes(Number(changes.exploration)) ? Number(changes.exploration) : null;
+  // 0 is kept (not cleared): on a map whose fog starts revealed, it's what hides a hex again.
+  if ("exploration" in changes) out.exploration = changes.exploration === null || changes.exploration === "" ? null : [0, 1, 2].includes(Number(changes.exploration)) ? Number(changes.exploration) : null;
   if ("cleared" in changes) out.cleared = changes.cleared ? true : null;
   if ("notes" in changes) out.notes = String(changes.notes ?? "").trim().slice(0, 2000) || null;
   if ("features" in changes) {

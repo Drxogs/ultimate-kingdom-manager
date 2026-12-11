@@ -907,3 +907,4 @@
 .ukm-sheet .ukm-terrain-list .hint { flex: 1; font-size: 0.85em; }
 .ukm-sheet .ukm-terrain-list button { flex: none; width: 1.8rem; height: 1.6rem; padding: 0; }
 .ukm-sheet .ukm-swatch { flex: none; width: 1rem; height: 1rem; border-radius: 3px; border: 1px solid rgba(0, 0, 0, 0.5); }
+.ukm-dialog input[name="ukmSafetyCode"] { width: 8rem; text-transform: uppercase; letter-spacing: 0.25em; font-weight: bold; }

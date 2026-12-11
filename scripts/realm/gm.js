@@ -1,3 +1,4 @@
+import { MODULE_ID } from "../constants.js";
 import { resourceDieValue } from "./rules.js";
 import { drawAudience } from "./audiences.js";
 import { createCard, drawMonthlyEvents, drawWeeklyMatter } from "./deck.js";
@@ -76,6 +77,28 @@ const OPS = {
   terrainRemove: async ({ id }) => {
     const { removeTerrain } = await import("./terrains.js");
     return removeTerrain({ id });
+  },
+
+  /** 2.0: the fog of war's settings (on, starting fog, colour, opacities). */
+  mapFog: async ({ fog }) => {
+    const { fogSettings } = await import("../integrations/map-fog.js");
+    const next = fogSettings({ map: { fog: { ...(getRealm().map?.fog ?? {}), ...(fog ?? {}) } } });
+    await updateRealm((r) => {
+      r.map = { ...(r.map ?? {}), fog: next };
+    });
+    Hooks.callAll(`${MODULE_ID}.mapChanged`);
+    return { ok: true };
+  },
+
+  /** 2.0: reveal or hide the whole map: the starting fog is set, and every hex's explored state is cleared. */
+  mapFogReset: async ({ start }) => {
+    await updateRealm((r) => {
+      const hexes = { ...(r.map?.hexes ?? {}) };
+      for (const [k, h] of Object.entries(hexes)) if (h && h.exploration != null) hexes[k] = { ...h, exploration: null };
+      r.map = { ...(r.map ?? {}), hexes, fog: { ...(r.map?.fog ?? {}), start: start === "revealed" ? "revealed" : "hidden" } };
+    });
+    Hooks.callAll(`${MODULE_ID}.mapChanged`);
+    return { ok: true };
   },
 
   /** 2.0: load a map file onto the kingdom's own map. */

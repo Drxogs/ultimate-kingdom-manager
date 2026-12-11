@@ -8,7 +8,7 @@ import { getRealm } from "../realm/state.js";
 import { StoryImportApp } from "./story-import-app.js";
 import { MidCampaignApp } from "./midcampaign-app.js";
 import { isKnownAdvisor } from "../realm/rules.js";
-import { SHEET_CLASSES, UkmDialog, bannerContext } from "./dialog.js";
+import { SHEET_CLASSES, UkmDialog, bannerContext, confirmWithCode } from "./dialog.js";
 import { RULER_TITLE, rulerTitle } from "../realm/ruler-title.js";
 import { kingmakerMapAvailable, kingmakerScene, mapSource } from "../integrations/map.js";
 import { isHexScene } from "../realm/hexmap-copy.js";
@@ -42,10 +42,9 @@ async function applyMapChoice(choice) {
     let hasHexes = Object.values(realm.map?.hexes ?? {}).some(Boolean);
     // The kingdom's map is on another scene: its hexes don't fit this one, so start again (after asking).
     if (hasHexes && realm.map?.sceneId && realm.map.sceneId !== sceneId) {
-      const ok = await UkmDialog.confirm({
-        window: { title: game.i18n.localize("UKM.Setup.MapHead") },
-        content: `<p>${game.i18n.format("UKM.Setup.MapRestart", { old: game.scenes.get(realm.map.sceneId)?.name ?? "?", scene: game.scenes.get(sceneId)?.name ?? "?" })}</p>`,
-        rejectClose: false
+      const ok = await confirmWithCode({
+        title: game.i18n.localize("UKM.Setup.MapHead"),
+        content: `<p>${game.i18n.format("UKM.Setup.MapRestart", { old: game.scenes.get(realm.map.sceneId)?.name ?? "?", scene: game.scenes.get(sceneId)?.name ?? "?" })}</p>`
       });
       if (!ok) return;
       const cleared = await sendRequest("gm", { op: "mapClear" });

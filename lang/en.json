@@ -1324,9 +1324,12 @@
         "nofarm": "No farmland",
         "terrain": "Terrain",
         "inspect": "Inspect",
-        "zone": "Zone"
+        "zone": "Zone",
+        "reveal": "Reveal",
+        "partly": "Partly reveal",
+        "hide": "Hide"
       },
-      "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain and Zone paint the terrain or zone picked in the lists. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
+      "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain and Zone paint the terrain or zone picked in the lists. With the fog on, Reveal, Partly reveal and Hide paint it. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
       "BrushOnHint": "Click or drag across hexes on the map. Press the lit brush again to put it down.",
       "PaintOn": "Click or drag across hexes on the map. Press the brush again on the GM tab to put it down.",
       "InspectOn": "Click a hex on the map to see and change everything about it.",
@@ -1439,7 +1442,29 @@
         "Load": "Load the map",
         "Loaded": "Loaded a map of {n} hexes.",
         "LoadedLog": "The GM loaded a map of {n} hexes"
+      },
+      "Fog": {
+        "Head": "Fog of war",
+        "IsOn": "on",
+        "Hint": "Hides the parts of the kingdom's map the party hasn't explored. Each hex is hidden, partly revealed (known about, not visited) or revealed; claimed hexes and settlements are always revealed. Paint it with the Reveal, Partly reveal and Hide brushes, or set Explored in Inspect. Players see the fog solid; you see through it.",
+        "TurnOn": "Turn the fog on",
+        "TurnOff": "Turn the fog off",
+        "Color": "Fog colour",
+        "Gm": "Your view (%)",
+        "Partial": "Partly revealed (%)",
+        "Save": "Save the fog",
+        "StartHidden": "Hexes nobody has marked are hidden.",
+        "StartRevealed": "Hexes nobody has marked are revealed (Hide covers them).",
+        "RevealAll": "Reveal everything",
+        "HideAll": "Hide everything",
+        "RevealAllText": "Every hex is revealed, and every hex's explored state is cleared. Use Hide to cover places again.",
+        "HideAllText": "Every hex is hidden again except claimed hexes and settlements, and every hex's explored state is cleared."
       }
+    },
+    "Safety": {
+      "Type": "This can't be undone. To go ahead, type {code} in the box below.",
+      "Go": "Go ahead",
+      "Wrong": "The code didn't match, so nothing was changed."
     }
   }
 }

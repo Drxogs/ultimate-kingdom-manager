@@ -25,6 +25,7 @@ import { scanCustomArt } from "./apps/panorama-custom.js";
 import { applyRulerTitle } from "./realm/ruler-title.js";
 import { registerMapPictures } from "./integrations/map-pictures.js";
 import { registerBorder } from "./integrations/map-border.js";
+import { registerFog } from "./integrations/map-fog.js";
 import { bindOpenButtons } from "./realm/month-card.js";
 
 const TEMPLATES = [
@@ -241,6 +242,7 @@ for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEn
 
 registerMapPictures();
 registerBorder();
+registerFog();
 
 Hooks.on("renderHexHUD", addHexHudLine);
 Hooks.on("renderKingmakerHexHUD", addHexHudLine);
