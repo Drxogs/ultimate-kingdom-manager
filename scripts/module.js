@@ -26,6 +26,7 @@ import { applyRulerTitle } from "./realm/ruler-title.js";
 import { registerMapPictures } from "./integrations/map-pictures.js";
 import { registerBorder } from "./integrations/map-border.js";
 import { registerFog } from "./integrations/map-fog.js";
+import { registerMapControls } from "./integrations/map-controls.js";
 import { bindOpenButtons } from "./realm/month-card.js";
 
 const TEMPLATES = [
@@ -243,6 +244,7 @@ for (const hook of ["createJournalEntry", "deleteJournalEntry", "createJournalEn
 registerMapPictures();
 registerBorder();
 registerFog();
+registerMapControls();
 
 Hooks.on("renderHexHUD", addHexHudLine);
 Hooks.on("renderKingmakerHexHUD", addHexHudLine);

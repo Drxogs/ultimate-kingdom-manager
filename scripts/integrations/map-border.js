@@ -10,7 +10,7 @@ import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
 import { sendRequest } from "../realm/requests.js";
 import { getAllHexStates, getClaimedHexes, hexTerrain, mapSource, ourMapScene } from "./map.js";
-import { UkmDialog } from "../apps/dialog.js";
+import { SHEET_CLASSES, UkmDialog } from "../apps/dialog.js";
 import { settlementHex } from "../realm/settlements.js";
 import { getTerrains } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
@@ -302,8 +302,20 @@ function removePad() {
   stroke = null;
 }
 
+/** The "Kingdom hexes" toggle: clicking a hex opens its card (everyone). A GM's brush takes precedence. */
+let viewing = false;
+export const isViewing = () => viewing;
+
+export function setViewing(on) {
+  const was = viewing;
+  viewing = !!on;
+  if (viewing && !was) ui.notifications.info(game.i18n.localize("UKM.Map.Card.On"));
+  removePad();
+  ensurePad();
+}
+
 function ensurePad() {
-  if (!brush || !onOurMap()) return removePad();
+  if ((!brush && !viewing) || !onOurMap()) return removePad();
   if (pad && !pad.destroyed) return;
   const d = canvas.dimensions;
   pad = new PIXI.Container();
@@ -328,7 +340,7 @@ function hexShape(key) {
 
 function drawMarks(hover) {
   if (!marks || marks.destroyed) return;
-  const color = BRUSH_COLOR[brush] ?? 0xffffff;
+  const color = brush ? BRUSH_COLOR[brush] ?? 0xffffff : 0xffffff;
   const w = Math.max(2, (canvas.grid.size ?? 100) * 0.025);
   marks.clear();
   for (const key of stroke ?? []) marks.beginFill(color, 0.35).drawPolygon(hexShape(key)).endFill();
@@ -346,6 +358,10 @@ function onDown(event) {
   }
   if (brush === "inspect") {
     inspectHex(key);
+    return;
+  }
+  if (!brush) {
+    showHexCard(key);
     return;
   }
   stroke = new Set([key]);
@@ -366,6 +382,25 @@ function onUp(event) {
   drawMarks(null);
   const changes = changesFor(brush);
   if (changes) sendRequest("gm", { op: "mapEdit", keys, changes });
+}
+
+/** The hex card: what a hex says about itself, as the person looking may see it. The GM can open Inspect from it. */
+let card = null;
+async function showHexCard(key) {
+  const gm = game.user.isGM;
+  const { hexCardData } = await import("./hex-card.js");
+  const data = hexCardData(key, { gm });
+  const esc = Handlebars.escapeExpression;
+  const content = `<div class="ukm-hex-card">
+    ${data.rows.map((r) => `<div class="ukm-hex-card-row"><span>${esc(r.label)}</span><span>${esc(r.value)}</span></div>`).join("")}
+    ${data.note ? `<p class="hint">${esc(data.note)}</p>` : ""}
+  </div>`;
+  card?.close?.();
+  const buttons = [{ action: "close", label: game.i18n.localize("UKM.Map.Card.Close"), default: !gm }];
+  if (gm) buttons.unshift({ action: "edit", label: game.i18n.localize("UKM.Map.Card.Edit"), icon: "fa-solid fa-pen", default: true, callback: () => "edit" });
+  const DialogV2 = foundry.applications.api.DialogV2;
+  card = new DialogV2({ window: { title: data.title }, content, buttons, classes: [...SHEET_CLASSES, "ukm-dialog"], position: { width: 340 }, submit: (result) => (result === "edit" ? inspectHex(key) : null) });
+  card.render({ force: true });
 }
 
 /** The inspect form: everything about one hex, for the GM to change. */

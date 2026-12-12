@@ -916,3 +916,6 @@
 .ukm-sheet .ukm-fog-grid label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9em; }
 .ukm-sheet .ukm-fog-grid input[type="number"] { width: 4rem; flex: none; }
 .ukm-sheet .ukm-fog-grid input[type="color"] { width: 3rem; flex: none; }
+.ukm-hex-card { display: grid; gap: 0.25rem; margin: 0.2rem 0 0.4rem; }
+.ukm-hex-card-row { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; border-bottom: 1px solid rgba(90, 74, 53, 0.15); padding-bottom: 0.15rem; }
+.ukm-hex-card-row > span:first-child { font-weight: bold; color: #5a4a35; }
