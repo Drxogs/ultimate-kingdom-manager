@@ -121,6 +121,8 @@ ok(hexTerrain("4006") === "swamp", "a hex with no terrain of its own takes its z
   const { pxWalls } = await import(`${R}/apps/panorama.js`);
   const pal = pxWalls({ id: "p", tracks: { homes: 1, walls: 0 } });
   const towers = (pal.match(/walls-0-tower/g) ?? []).length;
-  ok(towers === 2 && pal.includes("scaleX(-1)"), `palisade has a watchtower at each end, the right one facing in (${towers})`);
+  ok(towers === 4 && pal.includes("scaleX(-1)"), `palisade towers at each end, each drawn behind and in front of the stakes (${towers})`);
+  const tile = pal.indexOf("walls-0-tile"), clips = [...pal.matchAll(/walls-0-tower[^>]*clip-path/g)].length;
+  ok(clips === 2 && pal.indexOf("walls-0-tower") < tile && pal.lastIndexOf("clip-path") > pal.lastIndexOf("walls-0-tile"), "whole towers behind the wall, cut-away towers in front");
   ok(!pxWalls({ id: "q", tracks: { homes: 1, walls: 1 } }).includes("walls-0-tower"), "earthworks don't use the palisade towers");
 }

@@ -296,7 +296,7 @@ const artUrl = (name) => artSrc(name).replace(/'/g, "%27").replace(/"/g, "%22");
 const pct = (v, of) => `${+((v / of) * 100).toFixed(4)}%`;
 
 /** One sprite box. x and y are grid pixels: x is the left edge, y the bottom edge. */
-export function pxSprite(name, x, y, { flip = false, cls = "", width = null, height = null } = {}) {
+export function pxSprite(name, x, y, { flip = false, cls = "", width = null, height = null, clip = null } = {}) {
   const size = artSize(name);
   if (!size) return "";
   const w = width ?? size[0];
@@ -309,6 +309,7 @@ export function pxSprite(name, x, y, { flip = false, cls = "", width = null, hei
     `background-image:url('${artUrl(name)}')`
   ];
   if (flip) style.push("transform:scaleX(-1)");
+  if (clip) style.push(`clip-path:${clip}`);
   // The GM's own art may not be pixel art, so it's scaled smoothly rather than kept blocky.
   const own = customArt(name) ? " ukm-px-custom" : "";
   return `<i class="ukm-px${own}${cls ? ` ${cls}` : ""}" style="${style.join(";")}"></i>`;
@@ -424,6 +425,9 @@ function pxKeep(settlement) {
   return { x, w: artSize("walls-3-keep")[0], html: pxSprite("walls-3-keep", x, y, { cls: "ukm-px-keep" }) };
 }
 
+/** The part of a palisade tower drawn in front of the stakes: roof and lookout whole, then only the outer leg. */
+const TOWER_FRONT = "polygon(0 0, 100% 0, 100% 52%, 50% 52%, 50% 100%, 0 100%)";
+
 /**
  * The walls by stage across the front of the town, from left to right: palisade with a watchtower at each end, earth-and-timber wall
  * with end caps, stone wall with towers, citadel wall with taller towers.
@@ -438,13 +442,20 @@ export function pxWalls(settlement, { left, right } = {}) {
   const [tw] = artSize(tile);
   const wallY = pxWallY(settlement);
   let wall = "";
-  for (let x = left; x < right; x += tw) wall += pxSprite(tile, Math.min(x, right - tw), wallY, { cls: "ukm-px-wall" });
+  // The palisade's watchtowers straddle its ends: a whole tower behind the stakes, then the same tower in
+  // front with its inner leg cut away, so the wall runs between the legs. The right one is mirrored, and
+  // the cut is in the sprite's own coordinates, so the same cut keeps the outer leg on both.
+  let front = "";
   if (stage === 0 && artSize("walls-0-tower")) {
-    // A wooden watchtower at each end of the palisade, overlapping the last stakes.
     const [ow] = artSize("walls-0-tower");
-    wall += pxSprite("walls-0-tower", left - ow + 4, wallY + 1, { cls: "ukm-px-tower" });
-    wall += pxSprite("walls-0-tower", right - 4, wallY + 1, { cls: "ukm-px-tower", flip: true });
+    const ends = [[left - ow / 2, false], [right - ow / 2, true]];
+    for (const [x, flip] of ends) {
+      wall += pxSprite("walls-0-tower", x, wallY + 1, { cls: "ukm-px-tower", flip });
+      front += pxSprite("walls-0-tower", x, wallY + 1, { cls: "ukm-px-tower", flip, clip: TOWER_FRONT });
+    }
   }
+  for (let x = left; x < right; x += tw) wall += pxSprite(tile, Math.min(x, right - tw), wallY, { cls: "ukm-px-wall" });
+  wall += front;
   if (stage === 1) {
     wall += pxSprite("walls-1-cap-left", left - artSize("walls-1-cap-left")[0] + 2, wallY, { cls: "ukm-px-wall" });
     wall += pxSprite("walls-1-cap-right", right - 2, wallY, { cls: "ukm-px-wall" });
