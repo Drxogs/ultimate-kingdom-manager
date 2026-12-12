@@ -4,7 +4,7 @@
  * everyone can turn it on and click a hex to see its card. Anywhere else, Kingmaker's tool is left alone.
  */
 import { MODULE_ID } from "../constants.js";
-import { mapSource, ourMapScene } from "./map.js";
+import { mapSource, ourMapScene, quietKingmakerMap } from "./map.js";
 import { isViewing, setViewing } from "./map-border.js";
 import { takeOverHexTool } from "./hex-card.js";
 import { MAP_CHANGED } from "./hexmap.js";
@@ -21,8 +21,10 @@ function addTool(controls) {
   if (!tools) return;
   if (!onOurMapScene()) {
     if (isViewing()) setViewing(false);
+    quietKingmakerMap(false);
     return;
   }
+  quietKingmakerMap(true);
   const hidden = takeOverHexTool(tools, {
     name: "ukmHexes",
     title: "UKM.Map.Card.Tool",
@@ -30,6 +32,7 @@ function addTool(controls) {
     toggle: true,
     active: isViewing(),
     visible: true,
+    hideZoneGlow: true,
     onChange: (event, active) => setViewing(active)
   });
   if (!reported) {

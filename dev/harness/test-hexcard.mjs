@@ -46,9 +46,24 @@ const tools = {
   zones: { name: "zones", title: "KINGMAKER.ToggleZoneBoundaries", toggle: true, active: true, icon: "fa-solid fa-chart-area" },
   ukmKingdom: { name: "ukmKingdom", order: 7, button: true, title: "UKM.Manager.Open" }
 };
-const hidden = takeOverHexTool(tools, { name: "ukmHexes", toggle: true });
+const keepZones = structuredClone(tools);
+takeOverHexTool(keepZones, { name: "ukmHexes", toggle: true });
+ok(keepZones.zones.visible !== false, "asked only for the hex tool, the zone toggle is left alone");
+const hidden = takeOverHexTool(tools, { name: "ukmHexes", toggle: true, hideZoneGlow: true });
 ok(hidden === "hex" && tools.hex.visible === false, "Kingmaker's hex tool is hidden");
-ok(tools.zones.visible !== false, "but its zone boundaries toggle stays, so the GM can still turn those off");
+ok(tools.zones.visible === false, "and on the kingdom's own map, its zone glow toggle too (the glow is switched off there)");
+
+// Quieting Kingmaker's own drawing on our map, and putting it back.
+const { quietKingmakerMap } = await import(`${R}/integrations/map.js`);
+const region = globalThis.kingmaker.region ?? (globalThis.kingmaker.region = {});
+region.zoneGraphics = { visible: true };
+region.kingdomLayer = { visible: true };
+let closed = false;
+region.hud = { close: () => (closed = true) };
+ok(quietKingmakerMap(true) && !region.zoneGraphics.visible && !region.kingdomLayer.visible && closed, "the zone glow and Kingmaker's territory overlay are switched off, and its hex card closed");
+quietKingmakerMap(true);
+quietKingmakerMap(false);
+ok(region.zoneGraphics.visible && region.kingdomLayer.visible, "leaving the map puts them back as they were");
 ok(tools.ukmHexes && tools.ukmKingdom.visible !== false && tools.select.visible !== false, "Kingdom hexes is added; other tools are left alone");
 const tools3 = { select: { name: "select", order: 0 } };
 ok(takeOverHexTool(tools3, { name: "ukmHexes" }) === null && tools3.ukmHexes.order === 1, "without Kingmaker, Kingdom hexes is just added");

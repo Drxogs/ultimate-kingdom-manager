@@ -31,6 +31,9 @@ export const ourMapIsCopy = () => ours.isCopy();
 /** The Kingmaker module's map scene, if it's there (whichever map is in use). */
 export const kingmakerScene = () => kingmaker.getRegionScene();
 
+/** Quiet (or restore) the Kingmaker module's own zone glow and territory overlay, while our map is on screen. */
+export const quietKingmakerMap = (quiet) => kingmaker.quietMap(quiet);
+
 /** The scene our map draws on (whichever map is in use). */
 export const ourMapScene = () => ours.getRegionScene();
 

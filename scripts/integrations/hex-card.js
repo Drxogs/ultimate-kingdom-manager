@@ -87,6 +87,12 @@ export function takeOverHexTool(tools, ours) {
     // stays: it's how the GM turns Kingmaker's zone outlines on and off.
     const title = String(tool?.title ?? "");
     const isHexTool = title === "KINGMAKER.ToggleHexTool" || (name === "hex" && /kingmaker/i.test(title)) || (/kingmaker/i.test(title) && /hex/i.test(title) && !/zone/i.test(words));
+    // Its zone glow toggle too: on the kingdom's own map the glow is switched off (our map has its own zone outlines).
+    const isZoneGlow = title === "KINGMAKER.ToggleZoneBoundaries" || (name === "zones" && /kingmaker/i.test(title));
+    if (isZoneGlow && ours.hideZoneGlow) {
+      tool.visible = false;
+      continue;
+    }
     if (isHexTool) {
       tool.visible = false;
       hidden = name;

@@ -196,3 +196,32 @@ export function onRegionChange(callback) {
   Hooks.on("closeKingmakerHexEdit", () => callback());
 }
 
+/**
+ * While the kingdom's own map is on screen, quiet the Kingmaker module's own drawing on it: its zone glow
+ * under the mouse (region.zoneGraphics, which its "Toggle Zone Boundaries" tool shows and hides) and its
+ * kingdom territory overlay (region.kingdomLayer). Off saves how they were; on puts them back.
+ * Read from Kingmaker 2.3.3. Returns whether its map was there to quiet.
+ */
+let quieted = null;
+export function quietMap(quiet) {
+  const region = km()?.region;
+  const glow = region?.zoneGraphics;
+  const layer = region?.kingdomLayer;
+  if (!glow && !layer) return false;
+  if (quiet) {
+    if (!quieted) quieted = { glow: glow?.visible ?? null, layer: layer?.visible ?? null };
+    if (glow) glow.visible = false;
+    if (layer) layer.visible = false;
+    try {
+      region.hud?.close?.();
+    } catch {
+      /* its card may not be open */
+    }
+  } else if (quieted) {
+    if (glow && quieted.glow !== null) glow.visible = quieted.glow;
+    if (layer && quieted.layer !== null) layer.visible = quieted.layer;
+    quieted = null;
+  }
+  return true;
+}
+
