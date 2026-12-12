@@ -60,7 +60,7 @@ ok(lefts.every((l) => l >= 0 && l <= 100), "metropolis houses stay in frame");
 const { pxWalls, pxPinnacles, pxTown } = await import(`${R}/apps/panorama.js`);
 ok(pxWalls({ tracks: { homes: 1 } }) === "", "no walls, no wall");
 const w0 = pxWalls({ tracks: { homes: 0, walls: 0 } });
-ok(w0.includes("walls-0-tile") && !w0.includes("tower"), "palisade: tiles only");
+ok(w0.includes("walls-0-tile") && !/walls-[23]-tower/.test(w0), "palisade: wooden stakes, no stone towers");
 const w1 = pxWalls({ tracks: { homes: 1, walls: 1 } });
 ok(w1.includes("walls-1-cap-left") && w1.includes("walls-1-cap-right"), "stage 1: end caps");
 const w2 = pxWalls({ tracks: { homes: 2, walls: 2 } });
@@ -116,3 +116,11 @@ globalThis.kingmaker = { CONST: { HEXES: { "3.5": { zone: "HT", terrain: "forest
 const { hexTerrain } = await import(`${R}/integrations/kingmaker.js`);
 ok(hexTerrain("3005") === "swamp", "terrain set in the hex editor wins over the map's own");
 ok(hexTerrain("4006") === "swamp", "a hex with no terrain of its own takes its zone's");
+
+{
+  const { pxWalls } = await import(`${R}/apps/panorama.js`);
+  const pal = pxWalls({ id: "p", tracks: { homes: 1, walls: 0 } });
+  const towers = (pal.match(/walls-0-tower/g) ?? []).length;
+  ok(towers === 2 && pal.includes("scaleX(-1)"), `palisade has a watchtower at each end, the right one facing in (${towers})`);
+  ok(!pxWalls({ id: "q", tracks: { homes: 1, walls: 1 } }).includes("walls-0-tower"), "earthworks don't use the palisade towers");
+}

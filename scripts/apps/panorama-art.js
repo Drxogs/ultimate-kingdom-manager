@@ -70,6 +70,7 @@ export const ART_SIZES = Object.freeze({
   "publicworks-3": [41, 20],
   "publicworks-pinnacle": [96, 41],
   "walls-0-tile": [16, 12],
+  "walls-0-tower": [13, 22],
   "walls-1-cap-left": [13, 15],
   "walls-1-cap-right": [7, 15],
   "walls-1-tile": [28, 15],

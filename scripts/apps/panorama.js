@@ -425,7 +425,7 @@ function pxKeep(settlement) {
 }
 
 /**
- * The walls by stage across the front of the town, from left to right: palisade, earth-and-timber wall
+ * The walls by stage across the front of the town, from left to right: palisade with a watchtower at each end, earth-and-timber wall
  * with end caps, stone wall with towers, citadel wall with taller towers.
  */
 export function pxWalls(settlement, { left, right } = {}) {
@@ -439,6 +439,12 @@ export function pxWalls(settlement, { left, right } = {}) {
   const wallY = pxWallY(settlement);
   let wall = "";
   for (let x = left; x < right; x += tw) wall += pxSprite(tile, Math.min(x, right - tw), wallY, { cls: "ukm-px-wall" });
+  if (stage === 0 && artSize("walls-0-tower")) {
+    // A wooden watchtower at each end of the palisade, overlapping the last stakes.
+    const [ow] = artSize("walls-0-tower");
+    wall += pxSprite("walls-0-tower", left - ow + 4, wallY + 1, { cls: "ukm-px-tower" });
+    wall += pxSprite("walls-0-tower", right - 4, wallY + 1, { cls: "ukm-px-tower", flip: true });
+  }
   if (stage === 1) {
     wall += pxSprite("walls-1-cap-left", left - artSize("walls-1-cap-left")[0] + 2, wallY, { cls: "ukm-px-wall" });
     wall += pxSprite("walls-1-cap-right", right - 2, wallY, { cls: "ukm-px-wall" });
