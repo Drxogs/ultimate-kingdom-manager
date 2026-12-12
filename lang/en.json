@@ -1542,6 +1542,12 @@
       "Type": "This can't be undone. To go ahead, type {code} in the box below.",
       "Go": "Go ahead",
       "Wrong": "The code didn't match, so nothing was changed."
+    },
+    "TownView": {
+      "Title": "{name}",
+      "Open": "Click to look closer",
+      "Hint": "Scroll to zoom in, drag to look around, double-click to see the whole town.",
+      "Gone": "This settlement is gone."
     }
   }
 }

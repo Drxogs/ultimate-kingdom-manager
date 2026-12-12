@@ -19,6 +19,7 @@ import { failedThisMonth, isHexProject, projectDiscount, projectQuote, projectsF
 import { hasPinnacle, missingNeeds, nextStep, PINNACLE, sizeFor, stageDef, trackBonuses, trackStage } from "../realm/tracks.js";
 import { getTracks } from "../content/data.js";
 import { renderPanorama } from "./panorama.js";
+import { TownViewer } from "./town-viewer.js";
 import { hasTenements, inQuietStart, troubleOptions } from "../realm/troubles.js";
 import { getTroubleData } from "../content/data.js";
 import { tapCostBP, tapLimit, tapMode } from "../realm/treasury.js";
@@ -248,6 +249,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 860, height: 720 },
     actions: {
       openCard: KingdomManager.#openCard,
+      openTownView: KingdomManager.#openTownView,
       openAdventure: KingdomManager.#openAdventure,
       focusHex: KingdomManager.#focusHex,
       drawEvents: KingdomManager.#drawEvents,
@@ -804,6 +806,10 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static #openAdventure(event, target) {
     const heading = target.dataset.heading ?? getCardEvent(getRealm().cards.find((c) => c.id === target.closest("[data-card]")?.dataset.card))?.apHeading;
     if (!openAdventurePage(heading)) ui.notifications.info(game.i18n.localize("UKM.Card.NoAdventure"));
+  }
+
+  static #openTownView(event, target) {
+    TownViewer.show(target.dataset.settlement);
   }
 
   static #openCard(event, target) {

@@ -919,3 +919,12 @@
 .ukm-hex-card { display: grid; gap: 0.25rem; margin: 0.2rem 0 0.4rem; }
 .ukm-hex-card-row { display: grid; grid-template-columns: 9rem 1fr; gap: 0.5rem; border-bottom: 1px solid rgba(90, 74, 53, 0.15); padding-bottom: 0.15rem; }
 .ukm-hex-card-row > span:first-child { font-weight: bold; color: #5a4a35; }
+
+/* Town viewer: one settlement's picture, larger, to zoom and pan. */
+.ukm-sheet .ukm-panorama[data-action="openTownView"] { cursor: zoom-in; }
+.ukm-town-viewer .window-content { padding: 0.5rem; }
+.ukm-town-viewer .ukm-tv-frame { position: relative; width: 100%; aspect-ratio: 576 / 120; overflow: hidden; border: 1px solid var(--ukm-divider); border-radius: 4px; cursor: zoom-in; touch-action: none; user-select: none; line-height: 0; background: #cfe3ee; }
+.ukm-town-viewer .ukm-tv-frame.zoomed { cursor: grab; }
+.ukm-town-viewer .ukm-tv-frame.dragging { cursor: grabbing; }
+.ukm-town-viewer .ukm-tv-zoom { position: absolute; left: 0; top: 0; width: 100%; }
+.ukm-town-viewer .ukm-tv-hint { margin: 0.35rem 0 0; text-align: center; }

@@ -30,7 +30,7 @@
           {{/if}}
         </span>
       </header>
-      <div class="ukm-panorama">{{{panorama}}}</div>
+      <div class="ukm-panorama" data-action="openTownView" data-settlement="{{id}}" data-tooltip="{{localize "UKM.TownView.Open"}}">{{{panorama}}}</div>
       <div class="ukm-settlement-facts row">
         <span><i class="fa-solid fa-wheat-awn"></i> {{localize "UKM.Track.FoodNeed" n=consumption}}</span>
         {{#if waterside}}<span><i class="fa-solid fa-water"></i> {{localize "UKM.Settlement.Waterside"}}</span>{{/if}}
