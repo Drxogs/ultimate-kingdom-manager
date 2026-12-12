@@ -40,8 +40,11 @@ export function fogSettings(realm = getRealm()) {
  * The picture the fog shows, or null for plain colour: the GM's own picture if they chose one, else on Kingmaker's
  * Stolen Lands scene Kingmaker's faded map. It's stretched over the whole scene, so it must be a picture of that map.
  */
-export function fogPicture(settings = fogSettings(), sceneId = ourMapScene()?.id, kmSceneId = kingmakerScene()?.id) {
-  if (settings.look !== "picture") return null;
+/** Picture fog is switched off until it draws correctly in Foundry's map layer (1.99.25 drew it fixed to the screen). */
+export const PICTURE_FOG_READY = false;
+
+export function fogPicture(settings = fogSettings(), sceneId = ourMapScene()?.id, kmSceneId = kingmakerScene()?.id, ready = PICTURE_FOG_READY) {
+  if (!ready || settings.look !== "picture") return null;
   if (settings.picture) return settings.picture;
   return sceneId && kmSceneId && sceneId === kmSceneId ? KINGMAKER_FOG : null;
 }

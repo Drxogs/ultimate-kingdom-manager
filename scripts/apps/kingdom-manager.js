@@ -9,7 +9,7 @@ import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
 import { EVENT_OVERRIDES, changedRows, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
-import { fogPicture, fogSettings, KINGMAKER_FOG } from "../integrations/map-fog.js";
+import { fogPicture, fogSettings, KINGMAKER_FOG, PICTURE_FOG_READY } from "../integrations/map-fog.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -242,6 +242,7 @@ function fogContext(realm) {
     gmPct: Math.round(f.gm * 100),
     partialPct: Math.round(f.partial * 100),
     lookPicture: f.look === "picture",
+    pictureReady: PICTURE_FOG_READY,
     picturePlaceholder: L("PicturePlaceholder"),
     lookNote
   };

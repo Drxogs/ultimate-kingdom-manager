@@ -80,10 +80,10 @@ env.advance(0);
 {
   const base = F.fogSettings({ map: { fog: { on: true } } });
   ok(base.look === "picture" && base.picture === "", "the fog looks like a picture of the map unless the GM picks plain colour");
-  ok(F.fogPicture(base, "km", "km") === F.KINGMAKER_FOG, "on Kingmaker's Stolen Lands scene, the fog is Kingmaker's faded map");
-  ok(F.fogPicture(base, "other", "km") === null, "on another scene with no picture chosen, it's the plain colour");
+  ok(F.fogPicture(base, "km", "km", true) === F.KINGMAKER_FOG, "on Kingmaker's Stolen Lands scene, the fog is Kingmaker's faded map");
+  ok(F.fogPicture(base, "other", "km", true) === null, "on another scene with no picture chosen, it's the plain colour");
   const own = F.fogSettings({ map: { fog: { picture: "worlds/x/fog.webp" } } });
-  ok(F.fogPicture(own, "other", "km") === "worlds/x/fog.webp" && F.fogPicture(own, "km", "km") === "worlds/x/fog.webp", "the GM's own picture is used on any scene");
+  ok(F.fogPicture(own, "other", "km", true) === "worlds/x/fog.webp" && F.fogPicture(own, "km", "km", true) === "worlds/x/fog.webp", "the GM's own picture is used on any scene");
   ok(F.fogPicture(F.fogSettings({ map: { fog: { look: "colour" } } }), "km", "km") === null, "plain colour when the GM picks it");
   ok(F.KINGMAKER_FOG.startsWith("modules/pf2e-kingmaker/"), "Kingmaker's picture is read from the Kingmaker module, not shipped with ours");
 }
@@ -97,3 +97,5 @@ env.advance(0);
   const src = (await import("node:fs")).readFileSync(`${R}/integrations/map-fog.js`, "utf8");
   ok(!/\.mask\s*=/.test(src), "the fog uses no masks");
 }
+
+ok(F.fogPicture(F.fogSettings({ map: { fog: {} } }), "km", "km") === null, "picture fog stays off until it draws right in Foundry (plain colour meanwhile)");

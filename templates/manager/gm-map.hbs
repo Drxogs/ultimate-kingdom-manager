@@ -37,16 +37,16 @@
       {{#if map.fog.on}}
         <p class="hint">{{#if map.fog.startsRevealed}}{{localize "UKM.Map.Fog.StartRevealed"}}{{else}}{{localize "UKM.Map.Fog.StartHidden"}}{{/if}}</p>
         <div class="ukm-fog-grid">
-          <label><span>{{localize "UKM.Map.Fog.Look"}}</span><select name="fogLook">
+          {{#if map.fog.pictureReady}}<label><span>{{localize "UKM.Map.Fog.Look"}}</span><select name="fogLook">
             <option value="picture" {{#if map.fog.lookPicture}}selected{{/if}}>{{localize "UKM.Map.Fog.LookPicture"}}</option>
             <option value="colour" {{#unless map.fog.lookPicture}}selected{{/unless}}>{{localize "UKM.Map.Fog.LookColour"}}</option>
           </select></label>
-          <label><span>{{localize "UKM.Map.Fog.Picture"}}</span><span class="ukm-file-field"><input type="text" name="fogPicture" value="{{map.fog.picture}}" placeholder="{{map.fog.picturePlaceholder}}"><button type="button" data-action="mapFogPicture" data-tooltip="{{localize "UKM.Map.Fog.Browse"}}"><i class="fa-solid fa-folder-open"></i></button></span></label>
+          <label><span>{{localize "UKM.Map.Fog.Picture"}}</span><span class="ukm-file-field"><input type="text" name="fogPicture" value="{{map.fog.picture}}" placeholder="{{map.fog.picturePlaceholder}}"><button type="button" data-action="mapFogPicture" data-tooltip="{{localize "UKM.Map.Fog.Browse"}}"><i class="fa-solid fa-folder-open"></i></button></span></label>{{/if}}
           <label><span>{{localize "UKM.Map.Fog.Color"}}</span><input type="color" name="fogColor" value="{{map.fog.color}}"></label>
           <label><span>{{localize "UKM.Map.Fog.Gm"}}</span><input type="number" name="fogGm" min="0" max="100" step="10" value="{{map.fog.gmPct}}"></label>
           <label><span>{{localize "UKM.Map.Fog.Partial"}}</span><input type="number" name="fogPartial" min="0" max="100" step="10" value="{{map.fog.partialPct}}"></label>
         </div>
-        <p class="hint">{{map.fog.lookNote}}</p>
+        {{#if map.fog.pictureReady}}<p class="hint">{{map.fog.lookNote}}</p>{{/if}}
         <div class="ukm-button-row">
           <button type="button" data-action="mapFogSave"><i class="fa-solid fa-floppy-disk"></i> {{localize "UKM.Map.Fog.Save"}}</button>
         </div>
