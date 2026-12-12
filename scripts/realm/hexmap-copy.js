@@ -234,12 +234,16 @@ export function parseFeatures(text) {
     .map((line) => line.trim())
     .filter(Boolean)
     .slice(0, 20)
-    .map((line) => {
+    .map((raw) => {
+      // "(hidden)" at the end: not found yet, so players don't see it.
+      const hidden = /\s*\(hidden\)\s*$/i.test(raw);
+      const line = raw.replace(/\s*\(hidden\)\s*$/i, "").trim();
       const m = line.match(/^([a-z ]+):\s*(.*)$/i);
       const kind = m ? m[1].trim().toLowerCase() : "";
       const type = FEATURE_TYPES.includes(kind) ? kind : m && !kind.includes(" ") && kind.length <= 20 ? kind : "other";
       const name = (m ? m[2] : line).trim().slice(0, 60);
-      return name ? { type, name } : { type };
+      const f = name ? { type, name } : { type };
+      return hidden ? { ...f, discovered: false } : f;
     });
 }
 
@@ -247,7 +251,7 @@ export function parseFeatures(text) {
 export function featuresText(features) {
   return (features ?? [])
     .filter((f) => f?.type && !OWN_CONTROLS.includes(f.type))
-    .map((f) => (f.name ? `${f.type}: ${f.name}` : f.type))
+    .map((f) => `${f.name ? `${f.type}: ${f.name}` : f.type}${f.discovered === false ? " (hidden)" : ""}`)
     .join("\n");
 }
 
@@ -275,9 +279,11 @@ export function applyHexChanges(hex, changes) {
     // feature's discovered flag.
     const old = features.filter((f) => !OWN_CONTROLS.includes(f.type));
     const kept = features.filter((f) => OWN_CONTROLS.includes(f.type));
+    // "(hidden)" says it isn't found yet; without it, it's found (or, for one copied from Kingmaker, as it was).
     const next = parseFeatures(changes.features).map((f) => {
+      if (f.discovered === false) return f;
       const was = old.find((o) => o.type === f.type && (o.name ?? "") === (f.name ?? ""));
-      return was?.discovered !== undefined ? { ...f, discovered: was.discovered } : f;
+      return was && was.discovered !== false && was.discovered !== undefined ? { ...f, discovered: was.discovered } : f;
     });
     features.splice(0, features.length, ...kept, ...next);
   }

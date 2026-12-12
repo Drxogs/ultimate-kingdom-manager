@@ -1414,8 +1414,8 @@
           "2": "Explored"
         },
         "features": "Features",
-        "FeaturesPlaceholder": "landmark: The Old Beacon\nlair: Tuskgutter's den",
-        "FeaturesHint": "One per line: a kind and a name, like \"ruin: Old Watchtower\". Kinds: landmark, ruin, lair, refuge, structure, resource, other. Roads, farmland and settlements have their own controls above.",
+        "FeaturesPlaceholder": "landmark: The Old Beacon\nlair: Tuskgutter's den (hidden)",
+        "FeaturesHint": "One per line: a kind and a name, like \"ruin: Old Watchtower\". Kinds: landmark, ruin, lair, refuge, structure, resource, other. Add \"(hidden)\" at the end for one the party hasn't found yet: players don't see it until you take that off. Roads, farmland and settlements have their own controls above.",
         "notes": "GM notes",
         "NotesHint": "Not shown to players."
       },

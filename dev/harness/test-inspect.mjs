@@ -34,3 +34,11 @@ ok(hex().notes === null && hex().travel === null && hex().exploration === 0 && h
 await H.editHexes({ keys: ["1002"], changes: { travel: "warp speed" } });
 ok(hex().travel === null, "a travel rating that isn't one of ours isn't saved");
 env.advance(0);
+
+// "(hidden)": a feature the party hasn't found yet.
+const hid = H.parseFeatures("lair: Tuskgutter's den (hidden)\nlandmark: Old Beacon");
+ok(hid[0].discovered === false && hid[0].name === "Tuskgutter's den" && hid[1].discovered === undefined, "\"(hidden)\" marks a feature not found yet");
+ok(H.featuresText(hid) === "lair: Tuskgutter's den (hidden)\nlandmark: Old Beacon", "and Inspect shows it the same way");
+await H.editHexes({ keys: ["1002"], changes: { features: "lair: Tuskgutter's den (hidden)" } });
+await H.editHexes({ keys: ["1002"], changes: { features: "lair: Tuskgutter's den" } });
+ok(hex().features.find((f) => f.type === "lair").discovered !== false, "taking \"(hidden)\" off makes it found");
