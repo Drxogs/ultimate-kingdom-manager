@@ -83,8 +83,11 @@ export function takeOverHexTool(tools, ours) {
   for (const [name, tool] of Object.entries(tools ?? {})) {
     const words = `${name} ${tool?.title ?? ""}`.toLowerCase();
     if (name === ours.name) continue;
-    // Kingmaker's tool: named for Kingmaker, or a toggle about hexes ("Toggle Hex Controls").
-    if (words.includes("kingmaker") || (tool?.toggle && /\bhex/.test(words))) {
+    // Kingmaker's hex tool only ("hex", KINGMAKER.ToggleHexTool). Its other toggle, "zones" (zone boundaries),
+    // stays: it's how the GM turns Kingmaker's zone outlines on and off.
+    const title = String(tool?.title ?? "");
+    const isHexTool = title === "KINGMAKER.ToggleHexTool" || (name === "hex" && /kingmaker/i.test(title)) || (/kingmaker/i.test(title) && /hex/i.test(title) && !/zone/i.test(words));
+    if (isHexTool) {
       tool.visible = false;
       hidden = name;
       if (Number.isFinite(tool.order)) order = tool.order;

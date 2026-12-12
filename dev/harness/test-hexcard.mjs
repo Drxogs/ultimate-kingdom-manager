@@ -39,13 +39,17 @@ ok(hexCardData("1004", { realm, gm: true }).rows.length > 0, "the GM sees hidden
 realm.map.fog.on = false;
 ok(hexCardData("1004", { realm }).rows.length > 0, "with the fog off, players see every hex");
 
-// The tool swap.
-const tools = { select: { name: "select", order: 0 }, kmHex: { name: "kmHex", title: "Toggle Hex Controls", toggle: true, order: 6 }, ukmKingdom: { name: "ukmKingdom", order: 9, button: true, title: "UKM.Manager.Open" } };
+// The tool swap, with the tools the Kingmaker module really adds (read from Jason's world, 1.99.16).
+const tools = {
+  select: { name: "select", order: 1 },
+  hex: { name: "hex", title: "KINGMAKER.ToggleHexTool", toggle: true, icon: "fa-solid fa-hexagon-image" },
+  zones: { name: "zones", title: "KINGMAKER.ToggleZoneBoundaries", toggle: true, active: true, icon: "fa-solid fa-chart-area" },
+  ukmKingdom: { name: "ukmKingdom", order: 7, button: true, title: "UKM.Manager.Open" }
+};
 const hidden = takeOverHexTool(tools, { name: "ukmHexes", toggle: true });
-ok(hidden === "kmHex" && tools.kmHex.visible === false, "Kingmaker's Toggle Hex Controls is hidden");
-ok(tools.ukmHexes?.order === 6 && tools.ukmKingdom.visible !== false && tools.select.visible !== false, "Kingdom hexes takes its place; other tools are left alone");
-const tools2 = { select: { name: "select", order: 0 }, kingmakerHexes: { name: "kingmakerHexes", title: "KINGMAKER.Hexes", order: 4 } };
-ok(takeOverHexTool(tools2, { name: "ukmHexes" }) === "kingmakerHexes", "a tool named for Kingmaker is found too");
+ok(hidden === "hex" && tools.hex.visible === false, "Kingmaker's hex tool is hidden");
+ok(tools.zones.visible !== false, "but its zone boundaries toggle stays, so the GM can still turn those off");
+ok(tools.ukmHexes && tools.ukmKingdom.visible !== false && tools.select.visible !== false, "Kingdom hexes is added; other tools are left alone");
 const tools3 = { select: { name: "select", order: 0 } };
 ok(takeOverHexTool(tools3, { name: "ukmHexes" }) === null && tools3.ukmHexes.order === 1, "without Kingmaker, Kingdom hexes is just added");
 env.advance(0);
