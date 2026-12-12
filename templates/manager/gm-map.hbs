@@ -1,0 +1,116 @@
+<section class="tab ukm-gm ukm-gm-map {{tab.cssClass}}" data-tab="gmMap" data-group="primary">
+    <header class="ukm-major">{{localize "UKM.Map.Head"}}</header>
+    <p class="hint">{{map.status}}</p>
+    <div class="ukm-button-row">
+      <button type="button" data-action="openSetup"><i class="fa-solid fa-map"></i> {{localize "UKM.Map.Choose"}}</button>
+      {{#if map.canCopy}}<button type="button" data-action="mapCopy" data-tooltip="{{localize "UKM.Map.CopyHint"}}"><i class="fa-solid fa-copy"></i> {{localize "UKM.Map.Copy"}}</button>{{/if}}
+      {{#unless map.usingOurs}}{{#if map.copied}}{{#unless map.free}}<button type="button" data-action="mapSource" data-source="ours" data-tooltip="{{localize "UKM.Map.UseOursHint"}}"><i class="fa-solid fa-map-location-dot"></i> {{localize "UKM.Map.UseOurs"}}</button>{{/unless}}{{/if}}{{/unless}}
+      {{#if map.canUseKingmaker}}<button type="button" data-action="mapSource" data-source="kingmaker" data-tooltip="{{localize "UKM.Map.UseKingmakerHint"}}"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Map.UseKingmaker"}}</button>{{/if}}
+      {{#if map.usingOurs}}
+        <button type="button" data-action="mapSaveFile" data-tooltip="{{localize "UKM.Map.File.Hint"}}"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Map.File.Save"}}</button>
+        <button type="button" data-action="mapLoadFile" data-tooltip="{{localize "UKM.Map.File.Hint"}}"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Map.File.LoadButton"}}</button>
+      {{/if}}
+    </div>
+    <p class="hint">{{localize "UKM.Map.Intro"}}</p>
+
+    {{#if map.usingOurs}}
+      <header class="ukm-major">{{localize "UKM.Map.Brush.Head"}}</header>
+      <p class="hint">{{#if map.brush}}{{localize "UKM.Map.BrushOnHint"}}{{else}}{{localize "UKM.Map.BrushHint"}}{{/if}}</p>
+      <div class="ukm-button-row ukm-brushes">
+        {{#each map.brushes}}<button type="button" data-action="mapBrush" data-brush="{{name}}" class="{{#if active}}active{{/if}}" data-tooltip="{{label}}"><i class="fa-solid {{icon}}"></i> {{label}}</button>{{/each}}
+      </div>
+      <div class="ukm-button-row">
+        <label class="ukm-inline-field"><span>{{localize "UKM.Map.Brush.terrain"}}</span><select name="ukm-map-terrain">{{#each map.terrains}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="ukm-inline-field"><span>{{localize "UKM.Map.Brush.zone"}}</span><select name="ukm-map-zone"><option value="">{{localize "UKM.Map.Zones.NoZone"}}</option>{{#each map.zoneChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      </div>
+      {{#if map.kingmakerHere}}<p class="hint">{{localize "UKM.Map.KingmakerLayerHint"}}</p>{{/if}}
+
+      <header class="ukm-major">{{localize "UKM.Map.Fog.Head"}}{{#if map.fog.on}} <span class="ukm-tag">{{localize "UKM.Map.Fog.IsOn"}}</span>{{/if}}</header>
+      <p class="hint">{{localize "UKM.Map.Fog.Hint"}}</p>
+      <div class="ukm-button-row">
+        <button type="button" data-action="mapFogToggle"><i class="fa-solid {{#if map.fog.on}}fa-cloud-sun{{else}}fa-cloud{{/if}}"></i> {{#if map.fog.on}}{{localize "UKM.Map.Fog.TurnOff"}}{{else}}{{localize "UKM.Map.Fog.TurnOn"}}{{/if}}</button>
+        {{#if map.fog.on}}
+          <button type="button" data-action="mapFogReset" data-start="revealed"><i class="fa-solid fa-sun"></i> {{localize "UKM.Map.Fog.RevealAll"}}</button>
+          <button type="button" data-action="mapFogReset" data-start="hidden"><i class="fa-solid fa-cloud"></i> {{localize "UKM.Map.Fog.HideAll"}}</button>
+        {{/if}}
+      </div>
+      {{#if map.fog.on}}
+        <p class="hint">{{#if map.fog.startsRevealed}}{{localize "UKM.Map.Fog.StartRevealed"}}{{else}}{{localize "UKM.Map.Fog.StartHidden"}}{{/if}}</p>
+        <div class="ukm-fog-grid">
+          <label><span>{{localize "UKM.Map.Fog.Look"}}</span><select name="fogLook">
+            <option value="picture" {{#if map.fog.lookPicture}}selected{{/if}}>{{localize "UKM.Map.Fog.LookPicture"}}</option>
+            <option value="colour" {{#unless map.fog.lookPicture}}selected{{/unless}}>{{localize "UKM.Map.Fog.LookColour"}}</option>
+          </select></label>
+          <label><span>{{localize "UKM.Map.Fog.Picture"}}</span><span class="ukm-file-field"><input type="text" name="fogPicture" value="{{map.fog.picture}}" placeholder="{{map.fog.picturePlaceholder}}"><button type="button" data-action="mapFogPicture" data-tooltip="{{localize "UKM.Map.Fog.Browse"}}"><i class="fa-solid fa-folder-open"></i></button></span></label>
+          <label><span>{{localize "UKM.Map.Fog.Color"}}</span><input type="color" name="fogColor" value="{{map.fog.color}}"></label>
+          <label><span>{{localize "UKM.Map.Fog.Gm"}}</span><input type="number" name="fogGm" min="0" max="100" step="10" value="{{map.fog.gmPct}}"></label>
+          <label><span>{{localize "UKM.Map.Fog.Partial"}}</span><input type="number" name="fogPartial" min="0" max="100" step="10" value="{{map.fog.partialPct}}"></label>
+        </div>
+        <p class="hint">{{map.fog.lookNote}}</p>
+        <div class="ukm-button-row">
+          <button type="button" data-action="mapFogSave"><i class="fa-solid fa-floppy-disk"></i> {{localize "UKM.Map.Fog.Save"}}</button>
+        </div>
+      {{/if}}
+
+      <header class="ukm-major">{{localize "UKM.Map.Zones.Head"}}</header>
+      <p class="hint">{{localize "UKM.Map.Zones.Hint"}}</p>
+      <div class="ukm-button-row">
+        <button type="button" data-action="mapShowZones"><i class="fa-solid {{#if map.showZones}}fa-eye-slash{{else}}fa-eye{{/if}}"></i> {{#if map.showZones}}{{localize "UKM.Map.Zones.Hide"}}{{else}}{{localize "UKM.Map.Zones.Show"}}{{/if}}</button>
+        <button type="button" data-action="zoneEdit"><i class="fa-solid fa-plus"></i> {{localize "UKM.Map.Zones.Add"}}</button>
+      </div>
+      <details class="ukm-fold" data-keep-open="zones">
+        <summary>{{localize "UKM.Map.Zones.List" n=map.zoneList.length}}</summary>
+        <ul class="ukm-terrain-list">
+          {{#each map.zoneList}}
+            <li>
+              <span class="ukm-swatch" style="background: {{color}}"></span>
+              <strong>{{label}}</strong>
+              <span class="hint">{{localize "UKM.Map.Zones.Line" level=level hexes=hexes}}</span>
+              <button type="button" data-action="zoneEdit" data-zone="{{id}}" data-tooltip="{{localize "UKM.Map.Terrains.Edit"}}"><i class="fa-solid fa-pen"></i></button>
+              <button type="button" data-action="zoneRemove" data-zone="{{id}}" data-tooltip="{{localize "UKM.Map.Terrains.Remove"}}"><i class="fa-solid fa-trash"></i></button>
+            </li>
+          {{else}}
+            <li class="hint">{{localize "UKM.Map.Zones.None"}}</li>
+          {{/each}}
+        </ul>
+      </details>
+
+      <header class="ukm-major">{{localize "UKM.Map.Terrains.Head"}}</header>
+      <p class="hint">{{localize "UKM.Map.Terrains.Hint"}}</p>
+      <div class="ukm-button-row">
+        <button type="button" data-action="mapShowTerrain"><i class="fa-solid {{#if map.showTerrain}}fa-eye-slash{{else}}fa-eye{{/if}}"></i> {{#if map.showTerrain}}{{localize "UKM.Map.Terrains.Hide"}}{{else}}{{localize "UKM.Map.Terrains.Show"}}{{/if}}</button>
+        <button type="button" data-action="terrainEdit"><i class="fa-solid fa-plus"></i> {{localize "UKM.Map.Terrains.Add"}}</button>
+      </div>
+      <details class="ukm-fold" data-keep-open="terrains">
+        <summary>{{localize "UKM.Map.Terrains.List" n=map.terrainList.length}}</summary>
+        <ul class="ukm-terrain-list">
+          {{#each map.terrainList}}
+            <li>
+              <span class="ukm-swatch" style="background: {{color}}"></span>
+              <strong>{{label}}</strong>
+              <span class="hint">{{travelLabel}} · {{lookLabel}}{{#unless builtin}} · {{localize "UKM.Map.Terrains.Own"}}{{/unless}}</span>
+              <button type="button" data-action="terrainEdit" data-terrain="{{id}}" data-tooltip="{{localize "UKM.Map.Terrains.Edit"}}"><i class="fa-solid fa-pen"></i></button>
+              {{#if changed}}<button type="button" data-action="terrainRemove" data-terrain="{{id}}" data-tooltip="{{#if builtin}}{{localize "UKM.Map.Terrains.Reset"}}{{else}}{{localize "UKM.Map.Terrains.Remove"}}{{/if}}"><i class="fa-solid {{#if builtin}}fa-rotate-left{{else}}fa-trash{{/if}}"></i></button>{{/if}}
+            </li>
+          {{/each}}
+        </ul>
+      </details>
+    {{/if}}
+
+    {{#if map.free}}
+      <header class="ukm-major">{{localize "UKM.Map.CountsHead"}}</header>
+      <p class="hint">{{localize "UKM.Map.CountsHint"}}</p>
+      <div class="ukm-map-count-grid">
+        {{#each map.counts}}<label><span>{{label}}</span><input type="number" min="0" step="1" data-count="{{field}}" value="{{value}}"></label>{{/each}}
+      </div>
+      <div class="ukm-button-row">
+        <button type="button" data-action="mapCounts"><i class="fa-solid fa-floppy-disk"></i> {{localize "UKM.Map.CountsSave"}}</button>
+      </div>
+    {{/if}}
+
+    <header class="ukm-major">{{localize "UKM.GmTab.MapDataHead"}}</header>
+    <p class="hint">{{localize "UKM.GmTab.MapDataHint"}}</p>
+    <div class="ukm-button-row">
+      <button type="button" data-action="saveMapData"><i class="fa-solid fa-map"></i> {{localize "UKM.GmTab.MapData"}}</button>
+    </div>
+</section>

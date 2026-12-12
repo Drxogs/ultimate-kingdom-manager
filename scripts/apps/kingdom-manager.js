@@ -9,7 +9,7 @@ import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
 import { EVENT_OVERRIDES, changedRows, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
-import { fogSettings } from "../integrations/map-fog.js";
+import { fogPicture, fogSettings, KINGMAKER_FOG } from "../integrations/map-fog.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -149,7 +149,7 @@ function mapContext(realm) {
     zoneList: listZones(realm),
     zoneChoices: listZones(realm).map((z) => ({ value: z.id, label: `${z.label} (${z.level})`, selected: z.id === currentZone() })),
     showZones: realm.map?.showZones === true,
-    fog: { ...fogSettings(realm), startsRevealed: fogSettings(realm).start === "revealed", gmPct: Math.round(fogSettings(realm).gm * 100), partialPct: Math.round(fogSettings(realm).partial * 100) },
+    fog: fogContext(realm),
     status,
     counts: [
       { field: "size", value: counts.size },
@@ -227,6 +227,24 @@ function writeFold(name, open) {
   } catch {
     /* storage unavailable */
   }
+}
+
+/** The fog section's values, with what the fog will actually look like on this map. */
+function fogContext(realm) {
+  const f = fogSettings(realm);
+  const shows = fogPicture(f);
+  const L = (k, d) => game.i18n.format(`UKM.Map.Fog.${k}`, d ?? {});
+  let lookNote = L("LookNoteColour");
+  if (f.look === "picture") lookNote = shows === KINGMAKER_FOG ? L("LookNoteKingmaker") : shows ? L("LookNoteOwn") : L("LookNoteNone");
+  return {
+    ...f,
+    startsRevealed: f.start === "revealed",
+    gmPct: Math.round(f.gm * 100),
+    partialPct: Math.round(f.partial * 100),
+    lookPicture: f.look === "picture",
+    picturePlaceholder: L("PicturePlaceholder"),
+    lookNote
+  };
 }
 
 export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -332,6 +350,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapShowZones: () => sendRequest("gm", { op: "mapShowZones", show: getRealm().map?.showZones !== true }),
       mapFogToggle: () => sendRequest("gm", { op: "mapFog", fog: { on: !fogSettings().on } }),
       mapFogSave: KingdomManager.#mapFogSave,
+      mapFogPicture: KingdomManager.#mapFogPicture,
       mapFogReset: KingdomManager.#mapFogReset,
       zoneEdit: KingdomManager.#zoneEdit,
       mapSaveFile: () => {
@@ -351,7 +370,9 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     settlements: { template: `modules/${MODULE_ID}/templates/manager/settlements.hbs`, scrollable: [""] },
     council: { template: `modules/${MODULE_ID}/templates/manager/council.hbs`, scrollable: [""] },
     log: { template: `modules/${MODULE_ID}/templates/manager/log.hbs`, scrollable: [""] },
-    gm: { template: `modules/${MODULE_ID}/templates/manager/gm.hbs`, scrollable: [""] }
+    gm: { template: `modules/${MODULE_ID}/templates/manager/gm.hbs`, scrollable: [""] },
+    gmMap: { template: `modules/${MODULE_ID}/templates/manager/gm-map.hbs`, scrollable: [""] },
+    gmEvents: { template: `modules/${MODULE_ID}/templates/manager/gm-events.hbs`, scrollable: [""] }
   };
 
   static TABS = {
@@ -362,22 +383,26 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
         { id: "settlements", icon: "fa-solid fa-city", label: "UKM.Manager.Tab.Settlements" },
         { id: "council", icon: "fa-solid fa-crown", label: "UKM.Manager.Tab.Council" },
         { id: "log", icon: "fa-solid fa-scroll", label: "UKM.Manager.Tab.Log" },
-        { id: "gm", icon: "fa-solid fa-user-secret", label: "UKM.Manager.Tab.Gm" }
+        { id: "gm", icon: "fa-solid fa-user-secret", label: "UKM.Manager.Tab.Gm" },
+        { id: "gmMap", icon: "fa-solid fa-map-location-dot", label: "UKM.Manager.Tab.GmMap" },
+        { id: "gmEvents", icon: "fa-solid fa-book-skull", label: "UKM.Manager.Tab.GmEvents" }
       ],
       initial: "desks"
     }
   };
 
-  /** The GM tab is only for the GM. */
+  /** The GM's tabs (setup, map, events) are only for the GM. */
+  static GM_TABS = ["gm", "gmMap", "gmEvents"];
+
   _configureRenderParts(options) {
     const parts = super._configureRenderParts(options);
-    if (!game.user.isGM) delete parts.gm;
+    if (!game.user.isGM) for (const id of KingdomManager.GM_TABS) delete parts[id];
     return parts;
   }
 
   _prepareTabs(group) {
     const tabs = super._prepareTabs(group);
-    if (group === "primary" && !game.user.isGM) delete tabs.gm;
+    if (group === "primary" && !game.user.isGM) for (const id of KingdomManager.GM_TABS) delete tabs[id];
     return tabs;
   }
 
@@ -1765,9 +1790,17 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The fog's colour and opacities, from the Fog section's boxes. */
   static async #mapFogSave(event, target) {
-    const box = target.closest(".ukm-fog");
+    const box = target.closest(".ukm-gm-map");
     const v = (name) => box?.querySelector(`[name=${name}]`)?.value;
-    await sendRequest("gm", { op: "mapFog", fog: { color: v("fogColor"), gm: Number(v("fogGm")) / 100, partial: Number(v("fogPartial")) / 100 } });
+    await sendRequest("gm", { op: "mapFog", fog: { color: v("fogColor"), gm: Number(v("fogGm")) / 100, partial: Number(v("fogPartial")) / 100, look: v("fogLook"), picture: v("fogPicture") ?? "" } });
+  }
+
+  /** Browse for the GM's own fog picture; it fills the field, and Save the fog keeps it. */
+  static #mapFogPicture(event, target) {
+    const field = target.closest(".ukm-file-field")?.querySelector("input[name=fogPicture]");
+    const Picker = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+    if (!field || !Picker) return;
+    new Picker({ type: "image", current: field.value || KINGMAKER_FOG, callback: (path) => (field.value = path) }).render(true);
   }
 
   /** Reveal or hide the whole map, after the typed safety code. */
@@ -1841,7 +1874,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Map-free mode: the GM's corrections to the kingdom's counts. */
   static async #mapCounts(event, target) {
-    const box = target.closest(".ukm-map-counts");
+    const box = target.closest(".ukm-gm-map");
     const counts = {};
     for (const input of box?.querySelectorAll("input[data-count]") ?? []) counts[input.dataset.count] = Number(input.value);
     const result = await sendRequest("gm", { op: "mapCounts", counts });

@@ -151,13 +151,13 @@
       "AdvisorSeatsNone": "An advisor needs at least one desk.",
       "MapHead": "Kingdom map",
       "Map": "The kingdom's map",
-      "MapHint": "Where the kingdom's land is read from. The Kingmaker module's map is the default. The kingdom's own map (2.0 preview) works on any scene with a hex grid and draws the kingdom's border; on the Stolen Lands map it starts from a copy of Kingmaker's. No map: the kingdom keeps its own counts of hexes, farmland, roads and work sites.",
+      "MapHint": "Where the kingdom's land is read from. The Kingmaker module's map is the default. The kingdom map works on any scene with a hex grid and draws the kingdom's border; on the Stolen Lands map it starts from a copy of Kingmaker's. No map: the kingdom keeps its own counts of hexes, farmland, roads and work sites.",
       "MapKingmaker": "The Kingmaker module's map",
       "MapKingmakerOff": "The Kingmaker module's map (module not active)",
-      "MapOurs": "The kingdom's own map, on {scene}",
-      "MapOursKingmaker": "The kingdom's own map, on {scene} (copied from Kingmaker)",
+      "MapOurs": "The kingdom map, on {scene}",
+      "MapOursKingmaker": "The kingdom map, on {scene} (copied from Kingmaker)",
       "MapNone": "No map: the kingdom keeps its own counts",
-      "MapRestart": "The kingdom's own map is on {old}, and its hexes only fit that scene. Start a new, empty map on {scene}? The old one is thrown away (on the Stolen Lands map you can copy Kingmaker's again)."
+      "MapRestart": "The kingdom map is on {old}, and its hexes only fit that scene. Start a new, empty map on {scene}? The old one is thrown away (on the Stolen Lands map you can copy Kingmaker's again)."
     },
     "Import": {
       "Title": "Import Story Content",
@@ -192,7 +192,9 @@
         "Log": "Chronicle",
         "Council": "Court",
         "Settlements": "Settlements",
-        "Gm": "GM"
+        "Gm": "Setup",
+        "GmMap": "Map",
+        "GmEvents": "Events"
       },
       "Level": "Level",
       "Size": "Size",
@@ -867,7 +869,9 @@
       "MapData": "Save map data",
       "MapDataHint": "Saves a copy of the Kingmaker map's hex data to a file, for building the module's own map in 2.0. Read-only: nothing in the world changes. Open the Stolen Lands map first so it can compare hex positions too.",
       "MapDataSaved": "Map data saved ({n} edited hexes) to ukm-map-data.json in your downloads.",
-      "MapDataNone": "There's no Kingmaker map to read in this world."
+      "MapDataNone": "There's no Kingmaker map to read in this world.",
+      "MapDataHead": "Kingmaker's map data",
+      "EventsHint": "Events come on their own each month. These put one on the desks now."
     },
     "Start": {
       "Title": "Joining mid-campaign",
@@ -1090,8 +1094,8 @@
         "resource": "Resources"
       },
       "FoodShort": "The treasury buys the other {short} (−{bp} BP a week).",
-      "HintOurs": "Read from the kingdom's own map (2.0 preview). Changes made in Kingmaker's hex editor don't count until you copy the Kingmaker map again on the GM tab.",
-      "HintFree": "No map: these are the kingdom's own counts. Land projects add to them; the GM can correct them on the GM tab.",
+      "HintOurs": "Read from the kingdom map. Changes made in Kingmaker's hex editor don't count until you copy the Kingmaker map again on the Map tab.",
+      "HintFree": "No map: these are the kingdom's own counts. Land projects add to them; the GM can correct them on the Map tab.",
       "SettlementsFree": "{n} settlements"
     },
     "Proficiency": {
@@ -1131,7 +1135,7 @@
       "Save": "Save event",
       "Saved": "Saved {name}.",
       "Problems": "Not saved. Check: {list}.",
-      "Intro": "Your own kingdom event. Once saved it works like the module's: it can come up in the monthly draw, you can put it on a desk from the GM tab, an advisor or a character handles it, and the result does what you set below. Anything the module can't do for you goes to you as a GM task.",
+      "Intro": "Your own kingdom event. Once saved it works like the module's: it can come up in the monthly draw, you can put it on a desk from the Events tab, an advisor or a character handles it, and the result does what you set below. Anything the module can't do for you goes to you as a GM task.",
       "NoSecondSkill": "(no second skill)",
       "Section": {
         "Card": "The card",
@@ -1263,7 +1267,7 @@
       "Module": {
         "Head": "The module's events",
         "Hint": "The kingdom events that come with the module. Change any of them (rename, reword, other skills, other results), turn them off, or put them back as they shipped. Export them to a spreadsheet, edit there, and import the sheet again: rows keep their Id, so each one changes its own event. Your changes are kept apart from the module, so updates don't wipe them.",
-        "List": "{n} events ({changed} changed)",
+        "List": "Edit, turn off or reset any of the {n} events ({changed} changed)",
         "Changed": "changed",
         "Off": "off",
         "Was": "was {name}",
@@ -1310,22 +1314,22 @@
       "CopiedLog": "Copied the Kingmaker map ({claimed} claimed hexes)",
       "Source": {
         "kingmaker": "The kingdom uses the Kingmaker module's map",
-        "ours": "The kingdom uses its own map",
+        "ours": "The kingdom map",
         "none": "The kingdom uses no map: it keeps its own counts"
       },
-      "Head": "The kingdom's own map (2.0 preview)",
-      "Intro": "2.0 gives the kingdom its own record of every hex, so building and events can change the map without the GM editing hexes. Choose the kingdom's map in Setup: the Kingmaker module's, the kingdom's own on any scene with a hex grid, or none.",
+      "Head": "Which map",
+      "Intro": "The kingdom's land comes from the map chosen here: Kingmaker's map, the kingdom map (the kingdom's own record of every hex, on any scene with a hex grid, so building and events can change it without you editing hexes), or no map.",
       "StatusNone": "The kingdom reads the Kingmaker map. No copy of it yet.",
       "StatusCopied": "Copied on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. The kingdom still reads the Kingmaker map.",
-      "StatusOurs": "In use: the kingdom's own map, copied from Kingmaker on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Change hexes with the hex tools below; changes in Kingmaker's hex editor don't count unless you copy again, which replaces the kingdom's map.",
+      "StatusOurs": "In use: the kingdom map, copied from Kingmaker on {date}: {n} hexes, {claimed} claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites. Change hexes with the hex tools below; changes in Kingmaker's hex editor don't count unless you copy again, which replaces the kingdom's map.",
       "Copy": "Copy the Kingmaker map",
-      "CopyHint": "Copies every hex (zones, terrain, claimed, settlements, farms, roads, camps, exploration) into the kingdom's own record. Doesn't change the Kingmaker map, and doesn't switch until you say.",
+      "CopyHint": "Copies every hex (zones, terrain, claimed, settlements, farms, roads, camps, exploration) into the kingdom map's record. Doesn't change the Kingmaker map, and doesn't switch until you say.",
       "CopyAgain": "Copy the Kingmaker map again? It replaces the kingdom's current copy.",
-      "UseOurs": "Use the kingdom's own map",
+      "UseOurs": "Use the kingdom map",
       "UseOursHint": "The kingdom reads its own copy instead of the Kingmaker map. Size, income and everything else should come out the same. You can switch back at any time.",
       "UseKingmaker": "Use the Kingmaker map again",
       "UseKingmakerHint": "Go back to reading the Kingmaker module's map. The kingdom's copy is kept.",
-      "StatusOursScene": "In use: the kingdom's own map on {scene}: {claimed} hexes claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites.",
+      "StatusOursScene": "In use: the kingdom map on {scene}: {claimed} hexes claimed. On claimed hexes: {settlements} settlements, {farmland} farmland, {roads} roads, {camps} work sites.",
       "StatusFree": "In use: no map. The kingdom keeps its own counts below; land projects add to them when they succeed.",
       "Choose": "Choose the kingdom's map",
       "ChooseHint": "Opens Setup, where the Kingdom map choice is.",
@@ -1351,9 +1355,9 @@
         "establish-farmland": "The kingdom has one more farmland.",
         "establish-work-site": "The kingdom has one more work site, counted as on its commodity (the GM can correct this)."
       },
-      "TaskOursClaim": "On the kingdom's own map: GM tab, the Claim brush, then click the hex.",
-      "TaskOursOther": "On the kingdom's own map: GM tab, use the Road or Farmland brush, or Inspect the hex to add a work site or fortify it.",
-      "ClearedLog": "The kingdom's own map was cleared",
+      "TaskOursClaim": "On the kingdom map: Map tab, the Claim brush, then click the hex.",
+      "TaskOursOther": "On the kingdom map: Map tab, use the Road or Farmland brush, or Inspect the hex to add a work site or fortify it.",
+      "ClearedLog": "The kingdom map was cleared",
       "Brush": {
         "claim": "Claim",
         "unclaim": "Unclaim",
@@ -1366,11 +1370,12 @@
         "zone": "Zone",
         "reveal": "Reveal",
         "partly": "Partly reveal",
-        "hide": "Hide"
+        "hide": "Hide",
+        "Head": "Hex tools"
       },
       "BrushHint": "Hex tools for the kingdom's map. Pick a brush, then click or drag across hexes on the map: Claim and Unclaim change the kingdom's border, Road and Farmland add them (No road and No farmland take them away), Terrain and Zone paint the terrain or zone picked in the lists. With the fog on, Reveal, Partly reveal and Hide paint it. Inspect opens one hex to change anything about it. Only you have the tools; everyone sees the map change.",
       "BrushOnHint": "Click or drag across hexes on the map. Press the lit brush again to put it down.",
-      "PaintOn": "Click or drag across hexes on the map. Press the brush again on the GM tab to put it down.",
+      "PaintOn": "Click or drag across hexes on the map. Press the brush again on the Map tab to put it down.",
       "InspectOn": "Click a hex on the map to see and change everything about it.",
       "Terrain": {
         "plains": "Plains",
@@ -1449,7 +1454,8 @@
           "hills": "Hills",
           "mountains": "Mountains",
           "swamp": "Swamp"
-        }
+        },
+        "List": "Terrains ({n})"
       },
       "Zones": {
         "Head": "Zones",
@@ -1467,7 +1473,8 @@
         "Color": "Outline colour",
         "Save": "Save the zone",
         "FormHint": "The level is what matters: events and desk matters land near the kingdom's level, and work in zones far above the party's level costs more.",
-        "SavedLog": "The map has a zone: {name}, level {level}"
+        "SavedLog": "The map has a zone: {name}, level {level}",
+        "List": "Zones ({n})"
       },
       "File": {
         "Save": "Save this map to a file",
@@ -1476,11 +1483,12 @@
         "LoadTitle": "Load a map",
         "Holds": "The file holds {hexes} hexes, {zones} zones and {claimed} claimed hexes.",
         "GridDiffers": "It was made on a scene ({name}) with a different grid from this one, so its hexes may not line up.",
-        "Replaces": "Loading replaces the kingdom's own map on this scene: its hexes and zones. Your terrains are kept, and the file's are added.",
+        "Replaces": "Loading replaces the kingdom map on this scene: its hexes and zones. Your terrains are kept, and the file's are added.",
         "Claims": "Load its claimed hexes, work sites, commodities and fortifications too (untick to start the map unclaimed)",
         "Load": "Load the map",
         "Loaded": "Loaded a map of {n} hexes.",
-        "LoadedLog": "The GM loaded a map of {n} hexes"
+        "LoadedLog": "The GM loaded a map of {n} hexes",
+        "Head": "Map files"
       },
       "Fog": {
         "Head": "Fog of war",
@@ -1497,7 +1505,17 @@
         "RevealAll": "Reveal everything",
         "HideAll": "Hide everything",
         "RevealAllText": "Every hex is revealed, and every hex's explored state is cleared. Use Hide to cover places again.",
-        "HideAllText": "Every hex is hidden again except claimed hexes and settlements, and every hex's explored state is cleared."
+        "HideAllText": "Every hex is hidden again except claimed hexes and settlements, and every hex's explored state is cleared.",
+        "Look": "Fog looks like",
+        "LookPicture": "A picture of the map",
+        "LookColour": "Plain colour",
+        "Picture": "Picture",
+        "PicturePlaceholder": "Kingmaker's faded map (on its own scene)",
+        "Browse": "Choose a picture",
+        "LookNoteKingmaker": "Hidden hexes show Kingmaker's faded, tan Stolen Lands, the same picture Kingmaker uses for unexplored land.",
+        "LookNoteOwn": "Hidden hexes show your picture, stretched over the whole scene, so it should be a picture of this same map.",
+        "LookNoteNone": "There's no picture for this map (Kingmaker's faded map only fits its own Stolen Lands scene), so the fog is the plain colour. Choose a picture of this map to use one.",
+        "LookNoteColour": "Hidden hexes are covered in the colour."
       },
       "Card": {
         "Tool": "Kingdom hexes",
@@ -1536,7 +1554,8 @@
           "resource": "resource",
           "other": "other"
         }
-      }
+      },
+      "CountsHead": "The kingdom's counts"
     },
     "Safety": {
       "Type": "This can't be undone. To go ahead, type {code} in the box below.",

@@ -203,15 +203,38 @@ export function onRegionChange(callback) {
  * Read from Kingmaker 2.3.3. Returns whether its map was there to quiet.
  */
 let quieted = null;
+/**
+ * Kingmaker's own tan "unexplored" overlay: whatever on the canvas draws its fog picture (maps-regions/.../fog.*).
+ * Found by the picture rather than by name, so it survives Kingmaker renaming its layers.
+ */
+function kingmakerFogObjects(root = globalThis.canvas?.stage, out = [], depth = 0) {
+  if (!root || depth > 8) return out;
+  for (const child of root.children ?? []) {
+    // Our own fog draws the same picture: skip it.
+    if (child === globalThis.canvas?.ukmFog || child?.name?.startsWith?.("ultimate-kingdom-manager")) continue;
+    const base = child?.texture?.baseTexture;
+    const src = `${base?.resource?.src ?? base?.resource?.url ?? base?.cacheId ?? ""}`;
+    if (src.includes("pf2e-kingmaker") && /maps-regions\/.*fog\./.test(src)) out.push(child);
+    kingmakerFogObjects(child, out, depth + 1);
+  }
+  return out;
+}
+
 export function quietMap(quiet) {
   const region = km()?.region;
   const glow = region?.zoneGraphics;
   const layer = region?.kingdomLayer;
   if (!glow && !layer) return false;
   if (quiet) {
-    if (!quieted) quieted = { glow: glow?.visible ?? null, layer: layer?.visible ?? null };
+    if (!quieted) quieted = { glow: glow?.visible ?? null, layer: layer?.visible ?? null, fog: new Map() };
     if (glow) glow.visible = false;
     if (layer) layer.visible = false;
+    // Kingmaker may rebuild its fog sprite, so look again each time.
+    for (const obj of kingmakerFogObjects()) {
+      if (obj === undefined || obj.destroyed) continue;
+      if (!quieted.fog.has(obj)) quieted.fog.set(obj, obj.visible);
+      obj.visible = false;
+    }
     try {
       region.hud?.close?.();
     } catch {
@@ -220,6 +243,7 @@ export function quietMap(quiet) {
   } else if (quieted) {
     if (glow && quieted.glow !== null) glow.visible = quieted.glow;
     if (layer && quieted.layer !== null) layer.visible = quieted.layer;
+    for (const [obj, was] of quieted.fog ?? []) if (!obj.destroyed) obj.visible = was;
     quieted = null;
   }
   return true;

@@ -928,3 +928,20 @@
 .ukm-town-viewer .ukm-tv-frame.dragging { cursor: grabbing; }
 .ukm-town-viewer .ukm-tv-zoom { position: absolute; left: 0; top: 0; width: 100%; }
 .ukm-town-viewer .ukm-tv-hint { margin: 0.35rem 0 0; text-align: center; }
+
+/* GM tabs: every section is a heading, a line of explanation, then rows of buttons (wrapping, left-aligned). */
+.ukm-sheet .ukm-button-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; margin: 0.3rem 0 0.5rem; }
+.ukm-sheet .ukm-button-row > button { flex: 0 0 auto; width: auto; }
+.ukm-sheet .ukm-button-row > select { flex: 0 1 18rem; width: auto; }
+.ukm-sheet .ukm-button-row.ukm-brushes button { padding: 0 0.5rem; }
+.ukm-sheet .ukm-button-row.ukm-brushes button.active { background: rgba(201, 162, 74, 0.35); border-color: #c9a24a; }
+.ukm-sheet .ukm-inline-field { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9em; }
+.ukm-sheet .ukm-inline-field select { width: auto; }
+.ukm-sheet .ukm-fold { margin: 0.2rem 0 0.75rem; }
+.ukm-sheet .ukm-fold > summary { cursor: pointer; font-weight: bold; }
+.ukm-sheet .ukm-fold > ul { margin-top: 0.3rem; }
+.ukm-sheet .ukm-file-field { display: flex; gap: 0.25rem; align-items: center; }
+.ukm-sheet .ukm-file-field input { width: 18rem; }
+.ukm-sheet .ukm-file-field button { flex: none; width: 2rem; }
+.ukm-sheet .ukm-gm-map .ukm-fog-grid { margin-left: 0; }
+.ukm-sheet .ukm-gm-map .ukm-map-count-grid { margin: 0.3rem 0; }

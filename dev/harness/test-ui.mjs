@@ -39,6 +39,7 @@ if (process.env.MAPMODE) {
   const H = await import(`${R}/realm/hexmap-copy.js`);
   if (process.env.MAPMODE === "ours") await H.copyFromKingmaker();
   await H.setMapSource({ source: process.env.MAPMODE });
+  if (process.env.FOGON) await (await import(`${R}/realm/gm.js`)).gmAction({ op: "mapFog", userId: "gm", fog: { on: true } });
 }
 game.actors.filter = () => [];
 game.actors.find = () => null;
@@ -48,20 +49,21 @@ const ctx = await app._prepareContext({});
 const helpers = { localize: (k, o) => (o?.hash && Object.keys(o.hash).length ? game.i18n.format(k, o.hash) : game.i18n.localize(k)), ukmSigned: (n) => (n > 0 ? `+${n}` : `${n}`), concat: (...a) => a.slice(0, -1).join(""), gt: (a, b) => a > b, lt: (a, b) => a < b, eq: (a, b) => a === b };
 for (const [n, f] of Object.entries(helpers)) Handlebars.registerHelper(n, f);
 const out = {};
-for (const part of ["header", "overview", "desks", "settlements", "council", "log", "gm"]) {
+for (const part of ["header", "overview", "desks", "settlements", "council", "log", "gm", "gm-map", "gm-events"]) {
   const tpl = Handlebars.compile(fs.readFileSync(`/home/claude/ukm-repo/templates/manager/${part}.hbs`, "utf8"));
   const html = tpl({ ...ctx, tab: { cssClass: part === (process.env.TAB ?? "desks") ? "active" : "" } });
+  if (/^gm/.test(part) && /UKM\.[A-Z][A-Za-z]*\.[A-Za-z.]+/.test(html)) console.log("FAIL", part, "has untranslated text", html.match(/UKM\.[A-Z][A-Za-z]*\.[A-Za-z.]+/)[0]);
   out[part] = html;
   console.log(part, html.length, (html.match(/UKM\.[A-Za-z.]+/g) ?? []).slice(0, 5));
   if (part === "desks") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 1400));
   if (part === "overview") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 2600));
   if (part === "council") console.log(html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 400));
   if (part === "settlements") { const t = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); const i = t.indexOf("The land"); console.log("LAND@", i, t.slice(i, i + 200)); }
-  if (part === "gm") { const t = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); const i = t.indexOf("own map (2.0"); console.log("MAP@", t.slice(i, i + (process.env.MAPMODE ? 1400 : 300))); }
+  if (part === "gm-map") { const t = html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " "); const i = t.indexOf("Which map"); console.log("MAP@", t.slice(i, i + (process.env.MAPMODE ? 1400 : 300))); }
 }
 if (process.env.PREVIEW) {
-  const tabs = ["overview", "desks", "settlements", "council", "log", "gm"].map((t) => `<a class="${t === (process.env.TAB ?? "desks") ? "active" : ""}" data-tab="${t}"><i></i><span>${game.i18n.localize(`UKM.Manager.Tab.${{ overview: "Overview", desks: "Desks", settlements: "Settlements", council: "Council", log: "Log", gm: "Gm" }[t]}`)}</span></a>`).join("");
+  const tabs = ["overview", "desks", "settlements", "council", "log", "gm", "gm-map", "gm-events"].map((t) => `<a class="${t === (process.env.TAB ?? "desks") ? "active" : ""}" data-tab="${t}"><i></i><span>${game.i18n.localize(`UKM.Manager.Tab.${{ overview: "Overview", desks: "Desks", settlements: "Settlements", council: "Council", log: "Log", gm: "Gm", "gm-map": "GmMap", "gm-events": "GmEvents" }[t]}`)}</span></a>`).join("");
   const page = `<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="modules/${env.id}/styles/ukm.css"><style>body{margin:0;background:#333;font-family:Roboto,sans-serif;font-size:14px}.window-app{width:860px;height:${process.env.H ?? 900}px;display:flex;flex-direction:column;margin:10px}.window-header{background:#222;color:#eee;padding:4px 8px}button{cursor:pointer}</style></head><body>
-  <div class="application ukm ukm-sheet ukm-manager themed theme-light window-app"><header class="window-header">Ultimate Kingdom Manager</header><section class="window-content">${out.header}<nav class="tabs">${tabs}</nav>${out.overview}${out.desks}${out.settlements}${out.council}${out.log}${out.gm}</section></div></body></html>`;
+  <div class="application ukm ukm-sheet ukm-manager themed theme-light window-app"><header class="window-header">Ultimate Kingdom Manager</header><section class="window-content">${out.header}<nav class="tabs">${tabs}</nav>${out.overview}${out.desks}${out.settlements}${out.council}${out.log}${out.gm}${out["gm-map"]}${out["gm-events"]}</section></div></body></html>`;
   fs.writeFileSync(process.env.PREVIEW, page);
 }

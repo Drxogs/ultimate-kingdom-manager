@@ -1,0 +1,114 @@
+<section class="tab ukm-gm {{tab.cssClass}}" data-tab="gmEvents" data-group="primary">
+    <header class="ukm-major">{{localize "UKM.GmTab.EventsHead"}}</header>
+    <p class="hint">{{localize "UKM.GmTab.EventsHint"}}</p>
+    <div class="ukm-button-row">
+      <button type="button" data-action="drawEvents" data-tooltip="{{localize "UKM.GmTab.DrawNow"}}"><i class="fa-solid fa-layer-group"></i> {{localize "UKM.Manager.DrawNow"}}</button>
+      <button type="button" data-action="drawAudience" data-tooltip="{{localize "UKM.GmTab.DrawAudience"}}"><i class="fa-solid fa-comments"></i> {{localize "UKM.Manager.DrawAudience"}}</button>
+      <button type="button" data-action="drawMatter" data-tooltip="{{localize "UKM.GmTab.DrawMatter"}}"><i class="fa-solid fa-inbox"></i> {{localize "UKM.Manager.DrawMatter"}}</button>
+    </div>
+    <div class="ukm-button-row">
+      <select name="ukm-deck-event" aria-label="{{localize "UKM.Manager.PickEvent"}}">{{#each deckEvents}}<option value="{{id}}">{{label}}</option>{{/each}}</select>
+      <button type="button" data-action="deckEvent" data-tooltip="{{localize "UKM.GmTab.PickEvent"}}"><i class="fa-solid fa-hand-pointer"></i> {{localize "UKM.Manager.PickEvent"}}</button>
+    </div>
+
+    <header class="ukm-major">{{localize "UKM.Manager.StoryEvents"}}</header>
+    <p class="hint">{{localize "UKM.Manager.StoryEventsHint"}}</p>
+    <div class="form-group ukm-gm-chapter">
+      <label>{{localize "UKM.Manager.StoryChapter"}}</label>
+      <select name="ukm-story-chapter">{{#each story.chapters}}<option value="{{n}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      <label class="ukm-gm-hide-done"><input type="checkbox" name="ukm-story-hide-done" {{#if story.hideDone}}checked{{/if}}> {{localize "UKM.Manager.StoryHideDone"}}</label>
+    </div>
+    {{#if story.events.length}}
+      <ul class="ukm-gm-story">
+        {{#each story.events}}
+          <li class="{{#if done}}ukm-done{{/if}}">
+            <div class="ukm-gm-story-text">
+              <strong>{{name}}</strong>{{#if done}} <span class="ukm-tag ukm-done-tag" data-tooltip="{{doneDate}}"><i class="fa-solid fa-check"></i> {{localize "UKM.Manager.StoryDone"}}</span>{{/if}} {{hook}}
+              {{#if gmNote}}<br><span class="hint">{{gmNote}}</span>{{/if}}
+              {{#if heading}}<br><a data-action="openAdventure" data-heading="{{heading}}"><i class="fa-solid fa-book-open"></i> {{localize "UKM.Card.InAdventure"}}</a>{{/if}}
+            </div>
+            <div class="ukm-gm-story-buttons">
+              <button type="button" data-action="storyEvent" data-event-id="{{id}}"><i class="fa-solid fa-book-skull"></i> {{#if done}}{{localize "UKM.Manager.StorySendAgain"}}{{else}}{{localize "UKM.Manager.PickEventGo"}}{{/if}}</button>
+              {{#if done}}
+                <button type="button" data-action="storyDone" data-event-id="{{id}}" data-done="0"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Manager.StoryUndo"}}</button>
+              {{else}}
+                <button type="button" data-action="storyDone" data-event-id="{{id}}" data-done="1"><i class="fa-solid fa-check"></i> {{localize "UKM.Manager.StoryMarkDone"}}</button>
+              {{/if}}
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    {{else if story.hideDone}}
+      <p class="hint">{{localize "UKM.Manager.StoryAllDone"}}</p>
+    {{else}}
+      <p class="hint">{{localize "UKM.Manager.StoryNone"}}</p>
+    {{/if}}
+    {{#if story.note}}<p class="hint">{{story.note}}</p>{{/if}}
+
+    <header class="ukm-major">{{localize "UKM.Custom.Your"}}</header>
+    <p class="hint">{{localize "UKM.Custom.YourHint"}}</p>
+    {{#if customEvents.length}}
+      <ul class="ukm-gm-story ukm-gm-custom">
+        {{#each customEvents}}
+          <li>
+            <div class="ukm-gm-story-text">
+              <strong>{{name}}</strong> <span class="ukm-tag {{kind}}">{{kindLabel}}</span> <span class="hint">{{seatLabel}} · {{weightLabel}}</span>
+              {{#if hook}}<br>{{hook}}{{/if}}
+            </div>
+            <div class="ukm-gm-story-buttons">
+              <button type="button" data-action="customPut" data-event-id="{{id}}"><i class="fa-solid fa-book-skull"></i> {{localize "UKM.Custom.Put"}}</button>
+              <span class="ukm-gm-custom-row">
+                <button type="button" data-action="customEdit" data-event-id="{{id}}"><i class="fa-solid fa-pen"></i> {{localize "UKM.Custom.Edit"}}</button>
+                <button type="button" data-action="customDelete" data-event-id="{{id}}" data-tooltip="{{localize "UKM.Custom.Delete"}}"><i class="fa-solid fa-trash"></i></button>
+              </span>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    {{else}}
+      <p class="hint">{{localize "UKM.Custom.None"}}</p>
+    {{/if}}
+    <div class="ukm-button-row">
+      <button type="button" data-action="customNew"><i class="fa-solid fa-feather"></i> {{localize "UKM.Custom.New"}}</button>
+      <button type="button" data-action="customTemplate" data-tooltip="{{localize "UKM.Custom.Csv.TemplateHint"}}"><i class="fa-solid fa-file-csv"></i> {{localize "UKM.Custom.Csv.Template"}}</button>
+      <button type="button" data-action="customImport" data-tooltip="{{localize "UKM.Custom.Csv.ImportHint"}}"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Custom.Csv.Import"}}</button>
+      {{#if customEvents.length}}
+        <button type="button" data-action="customExport" data-tooltip="{{localize "UKM.Custom.Csv.ExportHint"}}"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Custom.Csv.Export"}}</button>
+        <button type="button" data-action="customRemoveAll"><i class="fa-solid fa-trash-can"></i> {{localize "UKM.Custom.Csv.RemoveAll"}}</button>
+      {{/if}}
+    </div>
+    {{#if customBackup}}
+      <div class="ukm-gm-custom-undo">
+        <button type="button" data-action="customUndo"><i class="fa-solid fa-rotate-left"></i> {{customBackup.label}}</button>
+        <span class="hint">{{customBackup.hint}}</span>
+      </div>
+    {{/if}}
+
+    <header class="ukm-major">{{localize "UKM.Custom.Module.Head"}}</header>
+    <p class="hint">{{localize "UKM.Custom.Module.Hint"}}</p>
+    <div class="ukm-button-row">
+      <button type="button" data-action="moduleExport" data-tooltip="{{localize "UKM.Custom.Module.ExportHint"}}"><i class="fa-solid fa-file-export"></i> {{localize "UKM.Custom.Module.Export"}}</button>
+      <button type="button" data-action="customImport" data-tooltip="{{localize "UKM.Custom.Module.ImportHint"}}"><i class="fa-solid fa-file-import"></i> {{localize "UKM.Custom.Csv.Import"}}</button>
+      {{#if moduleChanged}}<button type="button" data-action="moduleResetAll"><i class="fa-solid fa-rotate-left"></i> {{localize "UKM.Custom.Module.ResetAll"}}</button>{{/if}}
+    </div>
+    <details class="ukm-fold" data-keep-open="module-events">
+      <summary>{{localize "UKM.Custom.Module.List" n=moduleEvents.length changed=moduleChanged}}</summary>
+      <ul class="ukm-gm-story ukm-gm-custom ukm-module-events">
+        {{#each moduleEvents}}
+          <li class="{{#if off}}ukm-off{{/if}}">
+            <div class="ukm-gm-story-text">
+              <strong>{{name}}</strong>{{#if changed}} <span class="ukm-tag">{{localize "UKM.Custom.Module.Changed"}}</span>{{/if}}{{#if off}} <span class="ukm-tag">{{localize "UKM.Custom.Module.Off"}}</span>{{/if}}
+              <span class="hint">{{seatLabel}} · {{weightLabel}}{{#if was}} · {{localize "UKM.Custom.Module.Was" name=was}}{{/if}}</span>
+            </div>
+            <div class="ukm-gm-story-buttons">
+              <span class="ukm-gm-custom-row">
+                <button type="button" data-action="moduleEdit" data-event-id="{{id}}"><i class="fa-solid fa-pen"></i> {{localize "UKM.Custom.Edit"}}</button>
+                <button type="button" data-action="moduleOff" data-event-id="{{id}}" data-tooltip="{{#if off}}{{localize "UKM.Custom.Module.TurnOn"}}{{else}}{{localize "UKM.Custom.Module.TurnOff"}}{{/if}}"><i class="fa-solid {{#if off}}fa-toggle-off{{else}}fa-toggle-on{{/if}}"></i></button>
+                {{#if changed}}<button type="button" data-action="moduleReset" data-event-id="{{id}}" data-tooltip="{{localize "UKM.Custom.Module.Reset"}}"><i class="fa-solid fa-rotate-left"></i></button>{{/if}}
+              </span>
+            </div>
+          </li>
+        {{/each}}
+      </ul>
+    </details>
+</section>

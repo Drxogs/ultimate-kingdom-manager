@@ -11,10 +11,12 @@
  */
 import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
-import { mapSource, ourMapScene } from "./map.js";
+import { kingmakerScene, mapSource, ourMapScene, quietKingmakerMap } from "./map.js";
 import { keyOf, MAP_CHANGED } from "./hexmap.js";
 
-export const FOG_DEFAULTS = { on: false, start: "hidden", color: "#1d1a17", gm: 0.5, partial: 0.5 };
+export const FOG_DEFAULTS = { on: false, start: "hidden", color: "#1d1a17", gm: 0.5, partial: 0.5, look: "picture", picture: "" };
+/** Kingmaker's faded, tan "unexplored" Stolen Lands, read from the Kingmaker module the GM owns (never shipped with ours). */
+export const KINGMAKER_FOG = "modules/pf2e-kingmaker/assets/maps-regions/stolen-lands/fog.webp";
 export const HIDDEN = 0;
 export const PARTIAL = 1;
 export const REVEALED = 2;
@@ -28,8 +30,35 @@ export function fogSettings(realm = getRealm()) {
     start: f.start === "revealed" ? "revealed" : "hidden",
     color: /^#[0-9a-f]{6}$/i.test(f.color ?? "") ? f.color : FOG_DEFAULTS.color,
     gm: num(f.gm, FOG_DEFAULTS.gm),
-    partial: num(f.partial, FOG_DEFAULTS.partial)
+    partial: num(f.partial, FOG_DEFAULTS.partial),
+    look: f.look === "colour" ? "colour" : "picture",
+    picture: typeof f.picture === "string" ? f.picture.trim() : ""
   };
+}
+
+/**
+ * The picture the fog shows, or null for plain colour: the GM's own picture if they chose one, else on Kingmaker's
+ * Stolen Lands scene Kingmaker's faded map. It's stretched over the whole scene, so it must be a picture of that map.
+ */
+export function fogPicture(settings = fogSettings(), sceneId = ourMapScene()?.id, kmSceneId = kingmakerScene()?.id) {
+  if (settings.look !== "picture") return null;
+  if (settings.picture) return settings.picture;
+  return sceneId && kmSceneId && sceneId === kmSceneId ? KINGMAKER_FOG : null;
+}
+
+/** Fog pictures, loaded once: a texture, null while loading, false if it wouldn't load. */
+const pictures = new Map();
+function pictureTexture(path) {
+  if (pictures.has(path)) return pictures.get(path) || null;
+  pictures.set(path, null);
+  const load = foundry.canvas?.loadTexture ?? globalThis.loadTexture;
+  Promise.resolve(load?.(path))
+    .then((tex) => {
+      pictures.set(path, tex ?? false);
+      if (tex) redrawFog();
+    })
+    .catch(() => pictures.set(path, false));
+  return null;
 }
 
 /** How much a hex is revealed: HIDDEN, PARTIAL or REVEALED. Claimed hexes and settlement hexes are always revealed. */
@@ -103,6 +132,14 @@ function makeLayerClass() {
     }
     async _draw() {
       // Hidden and partly revealed hexes, each drawn solid and faded as a whole, so hexes don't darken where they meet.
+      // With a fog picture, the hexes' shapes cut the picture out (the shapes are masks); without one, they are the fog.
+      this.hiddenPic = this.addChild(new PIXI.Sprite());
+      this.partialPic = this.addChild(new PIXI.Sprite());
+      for (const p of [this.hiddenPic, this.partialPic]) {
+        p.name = `${MODULE_ID}-fog-picture`;
+        p.eventMode = "none";
+        p.visible = false;
+      }
       this.hiddenFog = this.addChild(new PIXI.Graphics());
       this.partialFog = this.addChild(new PIXI.Graphics());
       // Nothing of the fog shows past the map's edge, in the scene's padding.
@@ -116,6 +153,8 @@ function makeLayerClass() {
     async _tearDown() {
       this.hiddenFog = null;
       this.partialFog = null;
+      this.hiddenPic = null;
+      this.partialPic = null;
       this.edgeMask = null;
       return super._tearDown?.();
     }
@@ -130,6 +169,11 @@ export function drawFog() {
   if (!hiddenG || hiddenG.destroyed || !partialG || partialG.destroyed) return;
   hiddenG.clear();
   partialG.clear();
+  for (const pic of [layer.hiddenPic, layer.partialPic]) {
+    if (!pic || pic.destroyed) continue;
+    pic.mask = null;
+    pic.visible = false;
+  }
   const realm = getRealm();
   const settings = fogSettings(realm);
   const scene = ourMapScene();
@@ -146,13 +190,36 @@ export function drawFog() {
   const part = gm ? settings.gm * settings.partial : settings.partial;
   const shape = (cell) => (grid.getVertices({ i: cell.i, j: cell.j }) ?? []).flatMap((p) => [p.x, p.y]);
   const Fade = PIXI.AlphaFilter ?? PIXI.filters?.AlphaFilter;
-  for (const [g, keys, alpha] of [
-    [hiddenG, hidden, full],
-    [partialG, partial, part]
+  const path = fogPicture(settings, scene.id);
+  const tex = path ? pictureTexture(path) : null;
+  // Kingmaker draws its own tan fog for players from its exploration data; on the kingdom map ours is the fog.
+  quietKingmakerMap(true);
+  for (const [g, pic, keys, alpha] of [
+    [hiddenG, layer.hiddenPic, hidden, full],
+    [partialG, layer.partialPic, partial, part]
   ]) {
     // A thin edge in the same colour closes the hairline gaps between neighbouring hexes.
-    g.lineStyle({ width: 2, color, alpha: 1 });
-    for (const cell of keys) g.beginFill(color, 1).drawPolygon(shape(cell)).endFill();
+    g.lineStyle({ width: 2, color: tex ? 0xffffff : color, alpha: 1 });
+    for (const cell of keys) g.beginFill(tex ? 0xffffff : color, 1).drawPolygon(shape(cell)).endFill();
+    if (tex && pic && !pic.destroyed) {
+      // The picture over the whole scene, shown only inside these hexes.
+      g.mask = null;
+      g.filters = null;
+      g.alpha = 1;
+      pic.texture = tex;
+      pic.position.set(rect.x, rect.y);
+      pic.width = rect.width;
+      pic.height = rect.height;
+      pic.alpha = alpha;
+      pic.mask = g;
+      pic.visible = keys.length > 0;
+      continue;
+    }
+    if (pic && !pic.destroyed) {
+      pic.mask = null;
+      pic.visible = false;
+    }
+    g.mask = layer.edgeMask;
     if (Fade) {
       g.alpha = 1;
       g.filters = alpha < 1 ? [new Fade(alpha)] : null;
