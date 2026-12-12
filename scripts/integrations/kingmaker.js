@@ -212,6 +212,7 @@ function kingmakerFogObjects(root = globalThis.canvas?.stage, out = [], depth = 
   for (const child of root.children ?? []) {
     // Our own fog draws the same picture: skip it.
     if (child === globalThis.canvas?.ukmFog || child?.name?.startsWith?.("ultimate-kingdom-manager")) continue;
+    // A Graphics filled with the picture carries it in its fill, not a texture of its own.
     const base = child?.texture?.baseTexture;
     const src = `${base?.resource?.src ?? base?.resource?.url ?? base?.cacheId ?? ""}`;
     if (src.includes("pf2e-kingmaker") && /maps-regions\/.*fog\./.test(src)) out.push(child);

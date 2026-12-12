@@ -132,30 +132,19 @@ function makeLayerClass() {
     }
     async _draw() {
       // Hidden and partly revealed hexes, each drawn solid and faded as a whole, so hexes don't darken where they meet.
-      // With a fog picture, the hexes' shapes cut the picture out (the shapes are masks); without one, they are the fog.
-      this.hiddenPic = this.addChild(new PIXI.Sprite());
-      this.partialPic = this.addChild(new PIXI.Sprite());
-      for (const p of [this.hiddenPic, this.partialPic]) {
-        p.name = `${MODULE_ID}-fog-picture`;
-        p.eventMode = "none";
-        p.visible = false;
-      }
+      // No masks: Foundry's primary group doesn't apply them. Each hex is filled with the colour or with its
+      // own piece of the fog picture, and hexes are trimmed to the scene's edge before they're drawn.
       this.hiddenFog = this.addChild(new PIXI.Graphics());
       this.partialFog = this.addChild(new PIXI.Graphics());
-      // Nothing of the fog shows past the map's edge, in the scene's padding.
-      this.edgeMask = this.addChild(new PIXI.Graphics());
       for (const g of [this.hiddenFog, this.partialFog]) {
         g.eventMode = "none";
-        g.mask = this.edgeMask;
+        g.name = `${MODULE_ID}-fog`;
       }
       drawFog();
     }
     async _tearDown() {
       this.hiddenFog = null;
       this.partialFog = null;
-      this.hiddenPic = null;
-      this.partialPic = null;
-      this.edgeMask = null;
       return super._tearDown?.();
     }
   };
@@ -169,11 +158,6 @@ export function drawFog() {
   if (!hiddenG || hiddenG.destroyed || !partialG || partialG.destroyed) return;
   hiddenG.clear();
   partialG.clear();
-  for (const pic of [layer.hiddenPic, layer.partialPic]) {
-    if (!pic || pic.destroyed) continue;
-    pic.mask = null;
-    pic.visible = false;
-  }
   const realm = getRealm();
   const settings = fogSettings(realm);
   const scene = ourMapScene();
@@ -181,50 +165,64 @@ export function drawFog() {
   const grid = canvas.grid;
   const rect = canvas.dimensions?.sceneRect;
   if (!grid?.getVertices || !rect) return;
-  const mask = layer.edgeMask;
-  if (mask && !mask.destroyed) mask.clear().beginFill(0xffffff, 1).drawRect(rect.x, rect.y, rect.width, rect.height).endFill();
   const { hidden, partial } = fogCells(grid, rect, realm);
   const color = Number.parseInt(settings.color.slice(1), 16);
   const gm = game.user.isGM;
   const full = gm ? settings.gm : 1;
   const part = gm ? settings.gm * settings.partial : settings.partial;
-  const shape = (cell) => (grid.getVertices({ i: cell.i, j: cell.j }) ?? []).flatMap((p) => [p.x, p.y]);
+  const shape = (cell) => clipToRect(grid.getVertices({ i: cell.i, j: cell.j }) ?? [], rect).flatMap((p) => [p.x, p.y]);
   const Fade = PIXI.AlphaFilter ?? PIXI.filters?.AlphaFilter;
   const path = fogPicture(settings, scene.id);
   const tex = path ? pictureTexture(path) : null;
+  // The picture is laid over the whole scene; each hex shows the part of it that lies under that hex.
+  const matrix = tex ? new PIXI.Matrix().scale(rect.width / tex.width, rect.height / tex.height).translate(rect.x, rect.y) : null;
   // Kingmaker draws its own tan fog for players from its exploration data; on the kingdom map ours is the fog.
   quietKingmakerMap(true);
-  for (const [g, pic, keys, alpha] of [
-    [hiddenG, layer.hiddenPic, hidden, full],
-    [partialG, layer.partialPic, partial, part]
+  for (const [g, keys, alpha] of [
+    [hiddenG, hidden, full],
+    [partialG, partial, part]
   ]) {
-    // A thin edge in the same colour closes the hairline gaps between neighbouring hexes.
-    g.lineStyle({ width: 2, color: tex ? 0xffffff : color, alpha: 1 });
-    for (const cell of keys) g.beginFill(tex ? 0xffffff : color, 1).drawPolygon(shape(cell)).endFill();
-    if (tex && pic && !pic.destroyed) {
-      // The picture over the whole scene, shown only inside these hexes.
-      g.mask = null;
-      g.filters = null;
-      g.alpha = 1;
-      pic.texture = tex;
-      pic.position.set(rect.x, rect.y);
-      pic.width = rect.width;
-      pic.height = rect.height;
-      pic.alpha = alpha;
-      pic.mask = g;
-      pic.visible = keys.length > 0;
-      continue;
+    // A thin edge in the same fill closes the hairline gaps between neighbouring hexes.
+    if (tex) g.lineTextureStyle({ width: 2, texture: tex, matrix, alpha: 1 });
+    else g.lineStyle({ width: 2, color, alpha: 1 });
+    for (const cell of keys) {
+      const pts = shape(cell);
+      if (pts.length < 6) continue;
+      if (tex) g.beginTextureFill({ texture: tex, matrix, alpha: 1 });
+      else g.beginFill(color, 1);
+      g.drawPolygon(pts).endFill();
     }
-    if (pic && !pic.destroyed) {
-      pic.mask = null;
-      pic.visible = false;
-    }
-    g.mask = layer.edgeMask;
+    // Drawn solid and faded as a whole, so overlapping edges don't darken.
     if (Fade) {
       g.alpha = 1;
       g.filters = alpha < 1 ? [new Fade(alpha)] : null;
     } else g.alpha = alpha;
   }
+}
+
+/** A polygon trimmed to a rectangle (Sutherland-Hodgman), so fog never reaches into the scene's padding. */
+export function clipToRect(points, rect) {
+  const edges = [
+    [(p) => p.x >= rect.x, (a, b) => ({ x: rect.x, y: a.y + ((b.y - a.y) * (rect.x - a.x)) / (b.x - a.x) })],
+    [(p) => p.x <= rect.x + rect.width, (a, b) => ({ x: rect.x + rect.width, y: a.y + ((b.y - a.y) * (rect.x + rect.width - a.x)) / (b.x - a.x) })],
+    [(p) => p.y >= rect.y, (a, b) => ({ x: a.x + ((b.x - a.x) * (rect.y - a.y)) / (b.y - a.y), y: rect.y })],
+    [(p) => p.y <= rect.y + rect.height, (a, b) => ({ x: a.x + ((b.x - a.x) * (rect.y + rect.height - a.y)) / (b.y - a.y), y: rect.y + rect.height })]
+  ];
+  let out = points.map((p) => ({ x: p.x, y: p.y }));
+  for (const [inside, cross] of edges) {
+    const input = out;
+    out = [];
+    for (let k = 0; k < input.length; k++) {
+      const cur = input[k];
+      const prev = input[(k + input.length - 1) % input.length];
+      if (inside(cur)) {
+        if (!inside(prev)) out.push(cross(prev, cur));
+        out.push(cur);
+      } else if (inside(prev)) out.push(cross(prev, cur));
+    }
+    if (!out.length) break;
+  }
+  return out;
 }
 
 let timer = null;

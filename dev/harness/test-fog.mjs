@@ -87,3 +87,13 @@ env.advance(0);
   ok(F.fogPicture(F.fogSettings({ map: { fog: { look: "colour" } } }), "km", "km") === null, "plain colour when the GM picks it");
   ok(F.KINGMAKER_FOG.startsWith("modules/pf2e-kingmaker/"), "Kingmaker's picture is read from the Kingmaker module, not shipped with ours");
 }
+
+// Fog is trimmed to the scene's edge in the drawing itself (no masks: Foundry's primary group ignores them).
+{
+  const r = { x: 0, y: 0, width: 100, height: 100 };
+  const tri = F.clipToRect([{ x: 50, y: -50 }, { x: 150, y: 50 }, { x: 50, y: 150 }, { x: -50, y: 50 }], r);
+  ok(tri.length >= 4 && tri.every((p) => p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100), "a hex poking past the edge is trimmed to the scene");
+  ok(F.clipToRect([{ x: 200, y: 200 }, { x: 250, y: 200 }, { x: 225, y: 250 }], r).length === 0, "a hex wholly outside draws nothing");
+  const src = (await import("node:fs")).readFileSync(`${R}/integrations/map-fog.js`, "utf8");
+  ok(!/\.mask\s*=/.test(src), "the fog uses no masks");
+}
