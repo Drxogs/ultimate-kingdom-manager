@@ -219,6 +219,18 @@ function onOurMap(map, key) {
   return !!p && (!rect || rect.contains(p.x, p.y));
 }
 
+/**
+ * Whether any part of a hex lies on the map's scene. Kingmaker's copied map lists only whole hexes, but the
+ * part-hexes along its edges show on the scene too, so the fog brushes may mark them.
+ */
+function touchesScene(map, key) {
+  const scene = map.sceneId ? game.scenes?.get(map.sceneId) : null;
+  const rect = scene?.dimensions?.sceneRect;
+  const corners = scene?.grid?.getVertices?.(offsetOf(key)) ?? [];
+  if (!rect) return false;
+  return corners.some((p) => p.x > rect.x && p.x < rect.x + rect.width && p.y > rect.y && p.y < rect.y + rect.height);
+}
+
 /** Kinds of named feature the GM can put on a hex (Kingmaker's own kinds are kept as they are). */
 export const FEATURE_TYPES = ["landmark", "ruin", "lair", "refuge", "structure", "resource", "other"];
 /** Features that have their own controls (roads, farms, settlements), not the features list. */
@@ -304,7 +316,9 @@ export async function editHexes({ keys, changes }) {
   if (!changes || typeof changes !== "object") return { ok: false, reason: "Unknown" };
   if (!list.length) return { ok: false, reason: "OffMap" };
   const map = getRealm().map ?? {};
-  const good = list.filter((k) => onOurMap(map, k));
+  // Fog alone (the explored mark) may go on any hex that shows on the scene; everything else only on the map's hexes.
+  const fogOnly = Object.keys(changes).every((k) => k === "exploration");
+  const good = list.filter((k) => onOurMap(map, k) || (fogOnly && touchesScene(map, k)));
   if (!good.length) return { ok: false, reason: "OffMap" };
   await updateRealm((r) => {
     const hexes = { ...(r.map?.hexes ?? {}) };

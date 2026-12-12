@@ -12,7 +12,7 @@
 import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
 import { mapSource, ourMapScene } from "./map.js";
-import { keyOf, MAP_CHANGED, offsetOf } from "./hexmap.js";
+import { keyOf, MAP_CHANGED } from "./hexmap.js";
 
 export const FOG_DEFAULTS = { on: false, start: "hidden", color: "#1d1a17", gm: 0.5, partial: 0.5 };
 export const HIDDEN = 0;
@@ -57,16 +57,28 @@ export function hexesInRect(grid, rect) {
   return keys;
 }
 
-/** The fog to draw: { hidden: [keys], partial: [keys] } for the map's scene. */
+/**
+ * The fog to draw: { hidden: [cells], partial: [cells] }, each cell { i, j, key }. Every hex that reaches into
+ * the scene counts, the part-hexes along the edges too. A part-hex with no key of its own (above the first row or
+ * left of the first column) follows its neighbour one step in, so the edges fog and clear with the map.
+ */
 export function fogCells(grid, rect, realm = getRealm()) {
   const { start } = fogSettings(realm);
   const hexes = realm?.map?.hexes ?? {};
   const hidden = [];
   const partial = [];
-  for (const key of hexesInRect(grid, rect)) {
-    const s = fogState(hexes[key], start);
-    if (s === HIDDEN) hidden.push(key);
-    else if (s === PARTIAL) partial.push(key);
+  const a = grid.getOffset({ x: rect.x, y: rect.y });
+  const b = grid.getOffset({ x: rect.x + rect.width, y: rect.y + rect.height });
+  const inside = (p) => p.x > rect.x && p.x < rect.x + rect.width && p.y > rect.y && p.y < rect.y + rect.height;
+  for (let i = Math.min(a.i, b.i) - 1; i <= Math.max(a.i, b.i) + 1; i++) {
+    for (let j = Math.min(a.j, b.j) - 1; j <= Math.max(a.j, b.j) + 1; j++) {
+      const corners = grid.getVertices?.({ i, j }) ?? [];
+      if (!inside(grid.getCenterPoint({ i, j })) && !corners.some(inside)) continue;
+      const key = keyOf(Math.max(0, i), Math.min(999, Math.max(0, j)));
+      const s = fogState(hexes[key], start);
+      if (s === HIDDEN) hidden.push({ i, j, key });
+      else if (s === PARTIAL) partial.push({ i, j, key });
+    }
   }
   return { hidden, partial };
 }
@@ -93,12 +105,18 @@ function makeLayerClass() {
       // Hidden and partly revealed hexes, each drawn solid and faded as a whole, so hexes don't darken where they meet.
       this.hiddenFog = this.addChild(new PIXI.Graphics());
       this.partialFog = this.addChild(new PIXI.Graphics());
-      for (const g of [this.hiddenFog, this.partialFog]) g.eventMode = "none";
+      // Nothing of the fog shows past the map's edge, in the scene's padding.
+      this.edgeMask = this.addChild(new PIXI.Graphics());
+      for (const g of [this.hiddenFog, this.partialFog]) {
+        g.eventMode = "none";
+        g.mask = this.edgeMask;
+      }
       drawFog();
     }
     async _tearDown() {
       this.hiddenFog = null;
       this.partialFog = null;
+      this.edgeMask = null;
       return super._tearDown?.();
     }
   };
@@ -119,12 +137,14 @@ export function drawFog() {
   const grid = canvas.grid;
   const rect = canvas.dimensions?.sceneRect;
   if (!grid?.getVertices || !rect) return;
+  const mask = layer.edgeMask;
+  if (mask && !mask.destroyed) mask.clear().beginFill(0xffffff, 1).drawRect(rect.x, rect.y, rect.width, rect.height).endFill();
   const { hidden, partial } = fogCells(grid, rect, realm);
   const color = Number.parseInt(settings.color.slice(1), 16);
   const gm = game.user.isGM;
   const full = gm ? settings.gm : 1;
   const part = gm ? settings.gm * settings.partial : settings.partial;
-  const shape = (key) => (grid.getVertices(offsetOf(key)) ?? []).flatMap((p) => [p.x, p.y]);
+  const shape = (cell) => (grid.getVertices({ i: cell.i, j: cell.j }) ?? []).flatMap((p) => [p.x, p.y]);
   const Fade = PIXI.AlphaFilter ?? PIXI.filters?.AlphaFilter;
   for (const [g, keys, alpha] of [
     [hiddenG, hidden, full],
@@ -132,7 +152,7 @@ export function drawFog() {
   ]) {
     // A thin edge in the same colour closes the hairline gaps between neighbouring hexes.
     g.lineStyle({ width: 2, color, alpha: 1 });
-    for (const key of keys) g.beginFill(color, 1).drawPolygon(shape(key)).endFill();
+    for (const cell of keys) g.beginFill(color, 1).drawPolygon(shape(cell)).endFill();
     if (Fade) {
       g.alpha = 1;
       g.filters = alpha < 1 ? [new Fade(alpha)] : null;

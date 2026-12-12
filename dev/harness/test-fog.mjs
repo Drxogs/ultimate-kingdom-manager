@@ -29,7 +29,13 @@ const all = F.hexesInRect(grid, rect);
 ok(all.length === 15 && all.includes("2004") && !all.includes("3000"), "every hex with its centre inside the scene, and none in the padding");
 const realm = { map: { fog: { on: true }, hexes: { 1001: { claimed: true }, 1002: { exploration: 1 }, 1003: { exploration: 2 } } } };
 const cells = F.fogCells(grid, rect, realm);
-ok(cells.hidden.length === 12 && cells.partial.join() === "1002", "fog covers the unexplored hexes; one is partly revealed");
+ok(cells.hidden.length === 12 && cells.partial.map((c) => c.key).join() === "1002", "fog covers the unexplored hexes; one is partly revealed");
+// A hex grid whose edge hexes poke past the scene: the part-hexes fog too, and those with no key follow the hex inside.
+const hexGrid = { ...grid, getVertices: ({ i, j }) => [[0, -60], [60, 0], [0, 60], [-60, 0]].map(([dx, dy]) => ({ x: j * 100 + 50 + dx, y: i * 100 + 50 + dy })) };
+const edge = F.fogCells(hexGrid, { x: 0, y: 0, width: 500, height: 290 }, { map: { fog: { on: true }, hexes: { 2: { exploration: 2 } } } });
+const all2 = [...edge.hidden, ...edge.partial];
+ok(all2.some((c) => c.i === -1 && c.j === 0 && c.key === "0") && all2.some((c) => c.i === 2), "part-hexes past the top edge are fogged, following the hex below; the bottom row that pokes out counts too");
+ok(!edge.hidden.some((c) => c.key === "2"), "a revealed hex clears its part-hex neighbour above the edge too");
 
 // Brushes and Inspect store explored states, 0 included.
 await H.copyFromKingmaker();
@@ -53,3 +59,19 @@ ok(F.fogSettings().start === "hidden", "Hide everything");
 const codes = new Set(Array.from({ length: 50 }, () => safetyCode()));
 ok([...codes].every((c) => /^[A-HJKMNP-Z]{4}$/.test(c)) && codes.size > 40, "safety codes are four letters with no I, L or O, and differ each time");
 env.advance(0);
+
+// On a map copied from Kingmaker, the part-hexes along the edges aren't Kingmaker hexes, but the fog brushes may mark them.
+{
+  const prev = game.scenes;
+  const scene = { id: "s1", dimensions: { sceneRect: { x: 0, y: 0, width: 1000, height: 1000 } }, grid: { getVertices: ({ i, j }) => [{ x: j * 100 - 40, y: i * 100 - 40 }, { x: j * 100 + 40, y: i * 100 + 40 }] } };
+  game.scenes = { get: (id) => (id === "s1" ? scene : null), find: () => null, contents: [scene] };
+  const { updateRealm } = await import(`${R}/realm/state.js`);
+  await updateRealm((r) => { r.map = { ...(r.map ?? {}), sceneId: "s1", importedAt: 1 }; });
+  const edgeKey = "9"; // row 0, column 9: on the scene but not one of Kingmaker's hexes
+  const before = getRealm().map.hexes[edgeKey];
+  const fog = await H.editHexes({ keys: [edgeKey], changes: { exploration: 2 } });
+  ok(!before && fog.ok && getRealm().map.hexes[edgeKey]?.exploration === 2, "the fog brushes reach part-hexes on the scene's edge");
+  const claim = await H.editHexes({ keys: ["50050"], changes: { claimed: true } });
+  ok(!claim.ok && claim.reason === "OffMap", "claiming stays limited to the map's own hexes");
+  game.scenes = prev;
+}
