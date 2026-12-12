@@ -73,3 +73,15 @@ ok(read.events.length === 40 && read.events.every((e) => e.stockId), "every row 
 const hidden = read.events.filter((e) => e.placementKey === "stock").length;
 ok(hidden === stock.filter((e) => O.placementKeyOf(e.placement) === "stock").length, `placements the form doesn't offer stay "As built in" (${hidden})`);
 env.advance(0);
+
+// Importing the exported sheet untouched changes nothing; one renamed row changes one event.
+const current = (id) => {
+  const e = sheetEvents.find((x) => x.id === id);
+  const f = C.formFromEvent(e);
+  const b = C.buildCustomEvent(f, e.id);
+  return b.ok ? O.overrideFromBuilt(b.event, f.placement) : null;
+};
+ok(O.changedRows(read.events, current).length === 0, "an exported sheet imported untouched changes none of the module's events");
+const edited = X.readCsv(csv.replace("Archaeological Find", "A Buried Shrine"));
+const changed = O.changedRows(edited.events, current);
+ok(changed.length === 1 && changed[0].stockId === "archaeological-find", "renaming one row changes just that event");

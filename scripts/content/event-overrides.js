@@ -69,6 +69,31 @@ export function overrideFromBuilt(built, placementKey) {
   };
 }
 
+/** JSON with keys in order, so two versions of an event compare by content, not key order. */
+export function stableJson(value) {
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value)
+      .filter((k) => value[k] !== undefined)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${stableJson(value[k])}`)
+      .join(",")}}`;
+  }
+  return JSON.stringify(value);
+}
+
+/**
+ * Which sheet rows really change a module event: each row's version is compared with the event as it reads
+ * now, put through the same form, so a sheet exported and imported untouched changes nothing.
+ * rows: built events with stockId and placementKey. current(id): that event as the form builds it now.
+ */
+export function changedRows(rows, current) {
+  return rows.filter((row) => {
+    const now = current(row.stockId);
+    return !now || stableJson(overrideFromBuilt(row, row.placementKey)) !== stableJson(now);
+  });
+}
+
 /** A line the GM wrote for what happened on a result of a module event, if any. */
 export function overrideStory(eventId, degree) {
   return getOverrides()[eventId]?.stories?.[degree] || null;

@@ -1247,7 +1247,9 @@
         "Undone": "Your events are back as they were.",
         "StockReady": "The sheet changes {n} of the module's events and has {own} events of your own.",
         "StockNote": "Changed events keep anything the sheet can't hold (escalation, choices and the like). Each one can be put back as it shipped from the list.",
-        "StockImported": "Changed {n} of the module's events and imported {own} of your own."
+        "StockImported": "Changed {n} of the module's events and imported {own} of your own.",
+        "StockSame": "{n} more rows are the same as now and are left alone.",
+        "StockNothing": "All {n} of the module's events in the sheet are the same as now, so nothing changes."
       },
       "EveryCheck": "Every event check",
       "Locked": "Also does (built in, kept as it is):",

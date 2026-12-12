@@ -50,7 +50,7 @@
         <p class="hint">{{localize "UKM.Map.Fog.Hint"}}</p>
         <p><button type="button" data-action="mapFogToggle"><i class="fa-solid {{#if map.fog.on}}fa-cloud-sun{{else}}fa-cloud{{/if}}"></i> {{#if map.fog.on}}{{localize "UKM.Map.Fog.TurnOff"}}{{else}}{{localize "UKM.Map.Fog.TurnOn"}}{{/if}}</button></p>
         {{#if map.fog.on}}
-          <div class="ukm-map-count-grid">
+          <div class="ukm-fog-grid">
             <label><span>{{localize "UKM.Map.Fog.Color"}}</span><input type="color" name="fogColor" value="{{map.fog.color}}"></label>
             <label><span>{{localize "UKM.Map.Fog.Gm"}}</span><input type="number" name="fogGm" min="0" max="100" step="10" value="{{map.fog.gmPct}}"></label>
             <label><span>{{localize "UKM.Map.Fog.Partial"}}</span><input type="number" name="fogPartial" min="0" max="100" step="10" value="{{map.fog.partialPct}}"></label>

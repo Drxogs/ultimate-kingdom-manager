@@ -6,7 +6,7 @@ import { focusHex, getHexDefinitions, getZone, hexTerrain, kingmakerMapAvailable
 import { mapCounts } from "../integrations/nomap.js";
 import { BRUSHES, currentBrush, currentTerrain, currentZone, pickBrush, pickTerrain, pickZone } from "../integrations/map-border.js";
 import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
-import { EVENT_OVERRIDES, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
+import { EVENT_OVERRIDES, changedRows, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
 import { fogSettings } from "../integrations/map-fog.js";
@@ -62,7 +62,7 @@ import { feastTargets, servicesView } from "../realm/services.js";
 import { getServices } from "../content/data.js";
 import { afterTurn, canAbdicate, canUseRoyal, favourPreview, favours, heirs, ROYAL_POWERS, rulerName, usesLeft } from "../realm/royal.js";
 import { readCsv, templateEvents, toCsv } from "../content/custom-csv.js";
-import { deleteCustomEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
+import { buildCustomEvent, deleteCustomEvent, formFromEvent, getCustomBackup, getCustomEvents, importCustomEvents, mergeImported, removeAllCustomEvents, undoCustomBulk } from "../content/custom-events.js";
 import { CustomEventForm } from "./custom-event-form.js";
 import { rescanSoon } from "./panorama-custom.js";
 import { currentTurn, spentThisTurn, turnCard, turnOn, turnView, waitingCards } from "../realm/turn.js";
@@ -1552,12 +1552,27 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
     const L = (k, d) => (d ? game.i18n.format(`UKM.Custom.Csv.${k}`, d) : game.i18n.localize(`UKM.Custom.Csv.${k}`));
     // Rows with the id of one of the module's events change that event; the rest are the GM's own.
     const stockIds = new Set(getStockEvents().map((e) => e.id));
-    const stockRows = read.events.filter((e) => e.stockId && stockIds.has(e.stockId));
+    // Only rows that differ from the event as it reads now: an untouched row changes nothing.
+    const stockRows = changedRows(
+      read.events.filter((e) => e.stockId && stockIds.has(e.stockId)),
+      (id) => {
+        const e = moduleEventsForSheet().find((x) => x.id === id);
+        if (!e) return null;
+        const f = formFromEvent(e);
+        const b = buildCustomEvent(f, e.id);
+        return b.ok ? overrideFromBuilt(b.event, f.placement) : null;
+      }
+    );
+    const unchanged = read.events.filter((e) => e.stockId && stockIds.has(e.stockId)).length - stockRows.length;
     const events = read.events.filter((e) => !(e.stockId && stockIds.has(e.stockId))).map(({ stockId, ...e }) => e);
     const problems = read.problems;
     const { added, replaced } = mergeImported(getCustomEvents(), events);
-    if (stockRows.length) {
-      const content = `<p>${L("StockReady", { n: stockRows.length, own: events.length })}</p>${problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : ""}<p class="hint">${L("StockNote")}</p>`;
+    if (stockRows.length || (unchanged && !events.length)) {
+      if (!stockRows.length) {
+        await UkmDialog.prompt({ window: { title: L("ImportTitle") }, content: `<p>${L("StockNothing", { n: unchanged })}</p>`, rejectClose: false });
+        return;
+      }
+      const content = `<p>${L("StockReady", { n: stockRows.length, own: events.length })}${unchanged ? ` ${L("StockSame", { n: unchanged })}` : ""}</p>${problems.length ? `<p>${L("Skipped", { n: problems.length })}</p><ul class="ukm-csv-problems">${problems.map((p) => KingdomManager.#csvProblem(p)).join("")}</ul>` : ""}<p class="hint">${L("StockNote")}</p>`;
       const go = await UkmDialog.confirm({ window: { title: L("ImportTitle") }, content, yes: { label: L("ImportGo", { n: stockRows.length + events.length }) }, rejectClose: false });
       if (!go) return;
       await saveOverrides(Object.fromEntries(stockRows.map((e) => [e.stockId, overrideFromBuilt(e, e.placementKey)])));
