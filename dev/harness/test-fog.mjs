@@ -76,16 +76,13 @@ env.advance(0);
   game.scenes = prev;
 }
 
-// The fog's look: Kingmaker's faded map on its own scene, the GM's own picture anywhere, or plain colour.
+// On Kingmaker's Stolen Lands the players have Kingmaker's own fog of war; ours is drawn for the GM only there.
+ok(F.fogForPlayers("km", "km") === false, "on Kingmaker's scene the kingdom map's fog is the GM's alone");
+ok(F.fogForPlayers("other", "km") === true && F.fogForPlayers("other", undefined) === true, "on any other scene players see it");
 {
-  const base = F.fogSettings({ map: { fog: { on: true } } });
-  ok(base.look === "picture" && base.picture === "", "the fog looks like a picture of the map unless the GM picks plain colour");
-  ok(F.fogPicture(base, "km", "km", true) === F.KINGMAKER_FOG, "on Kingmaker's Stolen Lands scene, the fog is Kingmaker's faded map");
-  ok(F.fogPicture(base, "other", "km", true) === null, "on another scene with no picture chosen, it's the plain colour");
-  const own = F.fogSettings({ map: { fog: { picture: "worlds/x/fog.webp" } } });
-  ok(F.fogPicture(own, "other", "km", true) === "worlds/x/fog.webp" && F.fogPicture(own, "km", "km", true) === "worlds/x/fog.webp", "the GM's own picture is used on any scene");
-  ok(F.fogPicture(F.fogSettings({ map: { fog: { look: "colour" } } }), "km", "km") === null, "plain colour when the GM picks it");
-  ok(F.KINGMAKER_FOG.startsWith("modules/pf2e-kingmaker/"), "Kingmaker's picture is read from the Kingmaker module, not shipped with ours");
+  const src = (await import("node:fs")).readFileSync(`${R}/integrations/map-fog.js`, "utf8");
+  ok(/if \(!game\.user\.isGM && !fogForPlayers\(scene\.id\)\) return;/.test(src), "drawFog skips players on Kingmaker's scene");
+  ok(!/beginTextureFill|lineTextureStyle/.test(src), "no picture fills (Foundry samples them in screen space)");
 }
 
 // Fog is trimmed to the scene's edge in the drawing itself (no masks: Foundry's primary group ignores them).
@@ -97,5 +94,3 @@ env.advance(0);
   const src = (await import("node:fs")).readFileSync(`${R}/integrations/map-fog.js`, "utf8");
   ok(!/\.mask\s*=/.test(src), "the fog uses no masks");
 }
-
-ok(F.fogPicture(F.fogSettings({ map: { fog: {} } }), "km", "km") === null, "picture fog stays off until it draws right in Foundry (plain colour meanwhile)");

@@ -11,12 +11,10 @@
  */
 import { MODULE_ID } from "../constants.js";
 import { getRealm } from "../realm/state.js";
-import { kingmakerScene, mapSource, ourMapScene, quietKingmakerMap } from "./map.js";
+import { kingmakerScene, mapSource, ourMapScene } from "./map.js";
 import { keyOf, MAP_CHANGED } from "./hexmap.js";
 
-export const FOG_DEFAULTS = { on: false, start: "hidden", color: "#1d1a17", gm: 0.5, partial: 0.5, look: "picture", picture: "" };
-/** Kingmaker's faded, tan "unexplored" Stolen Lands, read from the Kingmaker module the GM owns (never shipped with ours). */
-export const KINGMAKER_FOG = "modules/pf2e-kingmaker/assets/maps-regions/stolen-lands/fog.webp";
+export const FOG_DEFAULTS = { on: false, start: "hidden", color: "#1d1a17", gm: 0.5, partial: 0.5 };
 export const HIDDEN = 0;
 export const PARTIAL = 1;
 export const REVEALED = 2;
@@ -30,38 +28,17 @@ export function fogSettings(realm = getRealm()) {
     start: f.start === "revealed" ? "revealed" : "hidden",
     color: /^#[0-9a-f]{6}$/i.test(f.color ?? "") ? f.color : FOG_DEFAULTS.color,
     gm: num(f.gm, FOG_DEFAULTS.gm),
-    partial: num(f.partial, FOG_DEFAULTS.partial),
-    look: f.look === "colour" ? "colour" : "picture",
-    picture: typeof f.picture === "string" ? f.picture.trim() : ""
+    partial: num(f.partial, FOG_DEFAULTS.partial)
   };
 }
 
 /**
- * The picture the fog shows, or null for plain colour: the GM's own picture if they chose one, else on Kingmaker's
- * Stolen Lands scene Kingmaker's faded map. It's stretched over the whole scene, so it must be a picture of that map.
+ * Who sees the fog. On Kingmaker's Stolen Lands scene the players already have Foundry's fog of war, which
+ * Kingmaker shapes into hexes and covers with its faded map, clearing wherever their tokens go. There our fog is
+ * the GM's record of what the party knows, drawn for the GM only. On any other scene it's the players' fog too.
  */
-/** Picture fog is switched off until it draws correctly in Foundry's map layer (1.99.25 drew it fixed to the screen). */
-export const PICTURE_FOG_READY = false;
-
-export function fogPicture(settings = fogSettings(), sceneId = ourMapScene()?.id, kmSceneId = kingmakerScene()?.id, ready = PICTURE_FOG_READY) {
-  if (!ready || settings.look !== "picture") return null;
-  if (settings.picture) return settings.picture;
-  return sceneId && kmSceneId && sceneId === kmSceneId ? KINGMAKER_FOG : null;
-}
-
-/** Fog pictures, loaded once: a texture, null while loading, false if it wouldn't load. */
-const pictures = new Map();
-function pictureTexture(path) {
-  if (pictures.has(path)) return pictures.get(path) || null;
-  pictures.set(path, null);
-  const load = foundry.canvas?.loadTexture ?? globalThis.loadTexture;
-  Promise.resolve(load?.(path))
-    .then((tex) => {
-      pictures.set(path, tex ?? false);
-      if (tex) redrawFog();
-    })
-    .catch(() => pictures.set(path, false));
-  return null;
+export function fogForPlayers(sceneId = ourMapScene()?.id, kmSceneId = kingmakerScene()?.id) {
+  return !(sceneId && kmSceneId && sceneId === kmSceneId);
 }
 
 /** How much a hex is revealed: HIDDEN, PARTIAL or REVEALED. Claimed hexes and settlement hexes are always revealed. */
@@ -135,8 +112,8 @@ function makeLayerClass() {
     }
     async _draw() {
       // Hidden and partly revealed hexes, each drawn solid and faded as a whole, so hexes don't darken where they meet.
-      // No masks: Foundry's primary group doesn't apply them. Each hex is filled with the colour or with its
-      // own piece of the fog picture, and hexes are trimmed to the scene's edge before they're drawn.
+      // No masks or picture fills: Foundry's primary group ignores masks and samples fills in screen space.
+      // Hexes are plain colour, trimmed to the scene's edge before they're drawn.
       this.hiddenFog = this.addChild(new PIXI.Graphics());
       this.partialFog = this.addChild(new PIXI.Graphics());
       for (const g of [this.hiddenFog, this.partialFog]) {
@@ -165,6 +142,7 @@ export function drawFog() {
   const settings = fogSettings(realm);
   const scene = ourMapScene();
   if (!settings.on || mapSource() !== "ours" || !scene || canvas.scene?.id !== scene.id) return;
+  if (!game.user.isGM && !fogForPlayers(scene.id)) return;
   const grid = canvas.grid;
   const rect = canvas.dimensions?.sceneRect;
   if (!grid?.getVertices || !rect) return;
@@ -175,25 +153,15 @@ export function drawFog() {
   const part = gm ? settings.gm * settings.partial : settings.partial;
   const shape = (cell) => clipToRect(grid.getVertices({ i: cell.i, j: cell.j }) ?? [], rect).flatMap((p) => [p.x, p.y]);
   const Fade = PIXI.AlphaFilter ?? PIXI.filters?.AlphaFilter;
-  const path = fogPicture(settings, scene.id);
-  const tex = path ? pictureTexture(path) : null;
-  // The picture is laid over the whole scene; each hex shows the part of it that lies under that hex.
-  const matrix = tex ? new PIXI.Matrix().scale(rect.width / tex.width, rect.height / tex.height).translate(rect.x, rect.y) : null;
-  // Kingmaker draws its own tan fog for players from its exploration data; on the kingdom map ours is the fog.
-  quietKingmakerMap(true);
   for (const [g, keys, alpha] of [
     [hiddenG, hidden, full],
     [partialG, partial, part]
   ]) {
-    // A thin edge in the same fill closes the hairline gaps between neighbouring hexes.
-    if (tex) g.lineTextureStyle({ width: 2, texture: tex, matrix, alpha: 1 });
-    else g.lineStyle({ width: 2, color, alpha: 1 });
+    // A thin edge in the same colour closes the hairline gaps between neighbouring hexes.
+    g.lineStyle({ width: 2, color, alpha: 1 });
     for (const cell of keys) {
       const pts = shape(cell);
-      if (pts.length < 6) continue;
-      if (tex) g.beginTextureFill({ texture: tex, matrix, alpha: 1 });
-      else g.beginFill(color, 1);
-      g.drawPolygon(pts).endFill();
+      if (pts.length >= 6) g.beginFill(color, 1).drawPolygon(pts).endFill();
     }
     // Drawn solid and faded as a whole, so overlapping edges don't darken.
     if (Fade) {

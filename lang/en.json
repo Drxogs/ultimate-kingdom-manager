@@ -1506,16 +1506,7 @@
         "HideAll": "Hide everything",
         "RevealAllText": "Every hex is revealed, and every hex's explored state is cleared. Use Hide to cover places again.",
         "HideAllText": "Every hex is hidden again except claimed hexes and settlements, and every hex's explored state is cleared.",
-        "Look": "Fog looks like",
-        "LookPicture": "A picture of the map",
-        "LookColour": "Plain colour",
-        "Picture": "Picture",
-        "PicturePlaceholder": "Kingmaker's faded map (on its own scene)",
-        "Browse": "Choose a picture",
-        "LookNoteKingmaker": "Hidden hexes show Kingmaker's faded, tan Stolen Lands, the same picture Kingmaker uses for unexplored land.",
-        "LookNoteOwn": "Hidden hexes show your picture, stretched over the whole scene, so it should be a picture of this same map.",
-        "LookNoteNone": "There's no picture for this map (Kingmaker's faded map only fits its own Stolen Lands scene), so the fog is the plain colour. Choose a picture of this map to use one.",
-        "LookNoteColour": "Hidden hexes are covered in the colour."
+        "GmOnly": "On Kingmaker's Stolen Lands only you see this fog. Players have Kingmaker's own fog of war there: its faded map over land they haven't explored, clearing wherever their tokens go (with Token Vision on in the scene). Use this fog to keep track of what the party knows."
       },
       "Card": {
         "Tool": "Kingdom hexes",

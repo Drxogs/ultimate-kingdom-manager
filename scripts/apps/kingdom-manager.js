@@ -9,7 +9,7 @@ import { checkMapFile, exportOurMap, mapReport } from "../realm/hexmap-copy.js";
 import { EVENT_OVERRIDES, changedRows, getOverrides, overrideFromBuilt, placementKeyOf, resetOverride, saveOverrides, setEventOff } from "../content/event-overrides.js";
 import { getTerrains, LOOKS, TRAVEL } from "../realm/terrains.js";
 import { listZones } from "../realm/zones.js";
-import { fogPicture, fogSettings, KINGMAKER_FOG, PICTURE_FOG_READY } from "../integrations/map-fog.js";
+import { fogForPlayers, fogSettings } from "../integrations/map-fog.js";
 import { getControlDC, getFame, getKingdom, getPlayerCharacters, getRuin, getUnrest } from "../integrations/party.js";
 import { weeklyFoodShortfall } from "../realm/rules.js";
 import { advisorProficiency, canRankUp, companionAttitude, isHired, rankBonus, rankCap, rawSeatCompanionId, routinePoints, seatCompanionId, statProgress, weeklyIncome } from "../realm/rules.js";
@@ -229,22 +229,15 @@ function writeFold(name, open) {
   }
 }
 
-/** The fog section's values, with what the fog will actually look like on this map. */
+/** The fog section's values, and whether players see it on this map. */
 function fogContext(realm) {
   const f = fogSettings(realm);
-  const shows = fogPicture(f);
-  const L = (k, d) => game.i18n.format(`UKM.Map.Fog.${k}`, d ?? {});
-  let lookNote = L("LookNoteColour");
-  if (f.look === "picture") lookNote = shows === KINGMAKER_FOG ? L("LookNoteKingmaker") : shows ? L("LookNoteOwn") : L("LookNoteNone");
   return {
     ...f,
     startsRevealed: f.start === "revealed",
     gmPct: Math.round(f.gm * 100),
     partialPct: Math.round(f.partial * 100),
-    lookPicture: f.look === "picture",
-    pictureReady: PICTURE_FOG_READY,
-    picturePlaceholder: L("PicturePlaceholder"),
-    lookNote
+    gmOnly: !fogForPlayers()
   };
 }
 
@@ -351,7 +344,6 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
       mapShowZones: () => sendRequest("gm", { op: "mapShowZones", show: getRealm().map?.showZones !== true }),
       mapFogToggle: () => sendRequest("gm", { op: "mapFog", fog: { on: !fogSettings().on } }),
       mapFogSave: KingdomManager.#mapFogSave,
-      mapFogPicture: KingdomManager.#mapFogPicture,
       mapFogReset: KingdomManager.#mapFogReset,
       zoneEdit: KingdomManager.#zoneEdit,
       mapSaveFile: () => {
@@ -1793,15 +1785,7 @@ export class KingdomManager extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #mapFogSave(event, target) {
     const box = target.closest(".ukm-gm-map");
     const v = (name) => box?.querySelector(`[name=${name}]`)?.value;
-    await sendRequest("gm", { op: "mapFog", fog: { color: v("fogColor"), gm: Number(v("fogGm")) / 100, partial: Number(v("fogPartial")) / 100, look: v("fogLook"), picture: v("fogPicture") ?? "" } });
-  }
-
-  /** Browse for the GM's own fog picture; it fills the field, and Save the fog keeps it. */
-  static #mapFogPicture(event, target) {
-    const field = target.closest(".ukm-file-field")?.querySelector("input[name=fogPicture]");
-    const Picker = foundry.applications.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-    if (!field || !Picker) return;
-    new Picker({ type: "image", current: field.value || KINGMAKER_FOG, callback: (path) => (field.value = path) }).render(true);
+    await sendRequest("gm", { op: "mapFog", fog: { color: v("fogColor"), gm: Number(v("fogGm")) / 100, partial: Number(v("fogPartial")) / 100 } });
   }
 
   /** Reveal or hide the whole map, after the typed safety code. */
